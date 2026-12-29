@@ -12,9 +12,15 @@ const CATALOG = [
   'pe_vegas_casino', 'pe_blackstone_services', 'pe_lazarus_genomics', 'pe_apex_media',
 ]
 
+const REWARDS = [
+  'private_jet', 'art_collection', 'mega_yacht', 'ferrari_f1_team',
+  'la_lakers', 'star_wars_franchise', 'greenland', 'gift',
+]
+
 export function AssetSprite({ id }: { id: string }) {
   const stock = SPRITES.includes(id)
-  const atlas = stock ? SPRITES : CATALOG
+  const reward = REWARDS.includes(id)
+  const atlas = stock ? SPRITES : reward ? REWARDS : CATALOG
   const index = atlas.indexOf(id)
   const row = Math.floor(index / 4)
   const rows = atlas.length / 4
@@ -22,7 +28,8 @@ export function AssetSprite({ id }: { id: string }) {
   return (
     <span
       className="arcade-sprite"
-      data-catalog={!stock || undefined}
+      data-catalog={(!stock && !reward) || undefined}
+      data-reward={reward || undefined}
       data-sprite={id}
       aria-hidden="true"
       style={{ backgroundPosition: `${index % 4 * 100 / 3}% ${row * 100 / (rows - 1)}%` }}

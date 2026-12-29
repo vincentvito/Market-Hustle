@@ -35,7 +35,7 @@ export function AchievementToast() {
     <div
       className={`
         fixed top-4 left-1/2 -translate-x-1/2 z-[400]
-        bg-[#1a2a3a] border-2 border-mh-news rounded-lg
+        play-achievement border-2 border-mh-news
         px-5 py-3 shadow-lg
         transition-all duration-300
         ${isExiting ? 'opacity-0 -translate-y-4' : 'opacity-100 translate-y-0'}
@@ -47,10 +47,10 @@ export function AchievementToast() {
     >
       <div className="text-center">
         <div className="text-mh-news text-xs font-bold tracking-wider mb-1">
-          🏆 ACHIEVEMENT UNLOCKED!
+          ACHIEVEMENT UNLOCKED
         </div>
         <div className="flex items-center justify-center gap-2">
-          <span className="text-2xl">{achievement.emoji}</span>
+          <span className="play-trophy" aria-hidden="true" />
           <div>
             <div className="text-mh-text-bright font-bold text-sm">
               {achievement.name}

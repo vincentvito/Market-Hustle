@@ -1,130 +1,45 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { GameDialog } from './ArcadePanel'
 import { useGame } from '@/hooks/useGame'
 import { ENCOUNTERS, getDivorceDescription, resolveSEC, resolveDivorce, resolveShitcoin, resolveKidney, resolveRoulette, resolveTax } from '@/lib/game/encounters'
 import type { EncounterResult } from '@/lib/game/encounters'
 import type { RouletteColor, EncounterType } from '@/lib/game/types'
 
-function ResultScreen({
-  result,
-  encounterType,
-  isWin,
-  onConfirm,
-  isRetro2,
-}: {
+function encounterArt(type: EncounterType) {
+  if (type === 'roulette') return 'casino'
+  if (type === 'sec' || type === 'tax') return 'investigation'
+  if (type === 'divorce') return 'realty'
+  return 'encounter'
+}
+
+function ResultScreen({ result, encounterType, isWin, onConfirm }: {
   result: EncounterResult
   encounterType: EncounterType
   isWin: boolean
   onConfirm: () => void
-  isRetro2: boolean
 }) {
-  const isGameOver = result.gameOver
-  const isNeutral = !result.cashChange || result.cashChange === 0
-
-  let borderColor = isRetro2 ? 'border-mh-accent-blue' : 'border-mh-profit-green'
-  let bgGradient = isRetro2 ? 'from-[#0a150d] to-[#0d1a10]' : 'from-[#0a200a] to-[#0d2a0d]'
-  let titleColor = 'text-mh-profit-green'
-  let emoji = '💰'
-  let title = 'SUCCESS'
-
-  if (isGameOver) {
-    borderColor = isRetro2 ? 'border-mh-accent-blue' : 'border-mh-loss-red'
-    bgGradient = isRetro2 ? 'from-[#0a150d] to-[#0d1a10]' : 'from-[#200a0a] to-[#2a0d0d]'
-    titleColor = 'text-mh-loss-red'
-    emoji = result.gameOverReason === 'DECEASED' ? '💀' : '⛓️'
-    title = result.gameOverReason === 'DECEASED' ? 'DECEASED' : 'IMPRISONED'
-  } else if (!isWin) {
-    borderColor = isRetro2 ? 'border-mh-accent-blue' : 'border-mh-loss-red'
-    bgGradient = isRetro2 ? 'from-[#0a150d] to-[#0d1a10]' : 'from-[#200a0a] to-[#2a0d0d]'
-    titleColor = 'text-mh-loss-red'
-    emoji = '📉'
-    title = 'OUCH'
-  } else if (isNeutral) {
-    borderColor = 'border-mh-accent-blue'
-    bgGradient = isRetro2 ? 'from-[#0a150d] to-[#0d1a10]' : 'from-[#0a1520] to-[#0d1a28]'
-    titleColor = 'text-mh-accent-blue'
-    emoji = '✨'
-    title = 'LUCKY'
-  }
-
-  if (encounterType === 'roulette' && result.spinResult !== undefined) {
-    const colorEmoji = result.spinColor === 'red' ? '🔴' : result.spinColor === 'black' ? '⚫' : '🟢'
-    emoji = colorEmoji
-    title = isWin ? 'WINNER!' : 'HOUSE WINS'
-  }
+  const spin = encounterType === 'roulette' && result.spinResult !== undefined
+  const change = result.cashChange ?? 0
+  let title = isWin ? (change ? 'Success' : 'Lucky') : 'Ouch'
+  if (spin) title = isWin ? 'Winner!' : 'House wins'
+  if (result.gameOver) title = result.gameOverReason === 'DECEASED' ? 'Deceased' : 'Imprisoned'
 
   return (
-    <div className="fixed inset-0 bg-black/90 z-[400] flex items-center justify-center p-5 select-none">
-      <div
-        className={`bg-mh-bg border-2 ${borderColor} rounded-lg w-full max-w-[340px] overflow-hidden`}
-        style={isRetro2 ? { boxShadow: '0 0 15px rgba(0, 255, 136, 0.3)' } : undefined}
-      >
-
-        <div className={`p-4 bg-gradient-to-r ${bgGradient} border-b ${borderColor}/30`}>
-          <div className="flex items-center gap-3">
-            <span className="text-4xl">{emoji}</span>
-            <div>
-              <div className={`${titleColor} text-lg font-bold`}>
-                {title}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-6 text-center">
-          {encounterType === 'roulette' && result.spinResult !== undefined && (
-            <div className="mb-4">
-              <div className="text-mh-text-dim text-xs mb-2">THE BALL LANDED ON</div>
-              <div className={`text-5xl font-bold ${
-                result.spinColor === 'red' ? 'text-red-500' :
-                result.spinColor === 'black' ? 'text-white' :
-                'text-green-500'
-              }`}>
-                {result.spinResult}
-              </div>
-              <div className="text-mh-text-dim text-sm mt-1">
-                {result.spinColor?.toUpperCase()}
-              </div>
-            </div>
-          )}
-
-          {!isGameOver && result.cashChange !== undefined && result.cashChange !== 0 && (
-            <div className={`text-3xl font-bold mb-3 ${
-              result.cashChange > 0 ? 'text-mh-profit-green' : 'text-mh-loss-red'
-            }`}>
-              {result.cashChange > 0 ? '+' : ''}{result.cashChange < 0 ? '-' : ''}${Math.abs(result.cashChange).toLocaleString('en-US')}
-            </div>
-          )}
-
-          <div className="text-mh-text-main text-sm leading-relaxed">
-            {result.headline}
-          </div>
-
-          {isGameOver && (
-            <div className="mt-4 text-mh-loss-red text-xs">
-              Your career has ended.
-            </div>
-          )}
-        </div>
-
-        <div className="p-4 border-t border-mh-border">
-          <button
-            onClick={onConfirm}
-            className={`w-full py-3 font-bold cursor-pointer transition-all rounded
-              ${isGameOver
-                ? 'bg-mh-loss-red/20 border border-mh-loss-red text-mh-loss-red hover:bg-mh-loss-red/30'
-                : isWin
-                  ? 'bg-mh-profit-green/20 border border-mh-profit-green text-mh-profit-green hover:bg-mh-profit-green/30'
-                  : 'bg-mh-loss-red/20 border border-mh-loss-red text-mh-loss-red hover:bg-mh-loss-red/30'
-              }
-            `}
-          >
-            {isGameOver ? 'ACCEPT FATE' : 'CONTINUE'}
-          </button>
-        </div>
+    <GameDialog art={encounterArt(encounterType)} title={title} className={isWin ? '' : 'play-loss'}>
+      <div className="menu-stack text-center">
+        {spin && <p className="play-headline">{result.spinResult} · {result.spinColor?.toUpperCase()}</p>}
+        {!result.gameOver && change !== 0 && (
+          <p className={change > 0 ? 'play-balance' : 'play-balance play-danger'}>
+            {change > 0 ? '+' : '−'}${Math.abs(change).toLocaleString('en-US')}
+          </p>
+        )}
+        <p className="menu-lead">{result.headline}</p>
+        {result.gameOver && <p className="play-danger">Your career has ended.</p>}
+        <button className="arcade-key" onClick={onConfirm}>{result.gameOver ? 'Accept fate' : 'Continue'}</button>
       </div>
-    </div>
+    </GameDialog>
   )
 }
 
@@ -219,7 +134,7 @@ function RouletteSpinner({
     'bg-gray-800'
 
   return (
-    <div className="fixed inset-0 bg-black/95 z-[400] flex items-center justify-center p-5 select-none">
+    <GameDialog art="casino" title="Roulette">
       <div className="flex flex-col items-center">
         <div className="text-mh-text-dim text-sm mb-6">
           ${betAmount.toLocaleString('en-US')} on {selectedColor.toUpperCase()}
@@ -248,7 +163,7 @@ function RouletteSpinner({
           {phase === 'done' ? 'LANDED!' : 'SPINNING...'}
         </div>
       </div>
-    </div>
+    </GameDialog>
   )
 }
 
@@ -351,7 +266,7 @@ export function EncounterPopup() {
     }
   }
 
-  const isWin = encounterResult ? (encounterResult.cashChange ?? 0) >= 0 && !encounterResult.gameOver && !encounterResult.liquidationRequired && !encounterResult.liquidationRequired : false
+  const isWin = encounterResult ? (encounterResult.cashChange ?? 0) >= 0 && !encounterResult.gameOver && !encounterResult.liquidationRequired : false
 
   if (encounterResult) {
     return (
@@ -360,7 +275,6 @@ export function EncounterPopup() {
         encounterType={pendingEncounter.type}
         isWin={isWin}
         onConfirm={handleConfirm}
-        isRetro2={isRetro2}
       />
     )
   }
@@ -385,206 +299,63 @@ export function EncounterPopup() {
     ]
 
     return (
-      <div className="fixed inset-0 bg-black/90 z-[400] flex items-center justify-center p-5 select-none">
-        <div
-          className={`bg-mh-bg border-2 ${isRetro2 ? 'border-mh-accent-blue' : 'border-yellow-500'} rounded-lg w-full max-w-[340px] overflow-hidden`}
-          style={isRetro2 ? { boxShadow: '0 0 15px rgba(0, 255, 136, 0.3)' } : undefined}
-        >
-  
-          <div className={`p-4 ${isRetro2 ? 'bg-gradient-to-r from-[#0a150d] to-[#0d1a10] border-b border-mh-accent-blue/30' : 'bg-gradient-to-r from-[#1a1500] to-[#2a2000] border-b border-yellow-500/30'}`}>
-            <div className="flex items-center gap-3">
-              <span className="text-4xl">🎰</span>
-              <div>
-                <div className={`${isRetro2 ? 'text-mh-accent-blue' : 'text-yellow-500'} text-lg font-bold`}>PLACE YOUR BET</div>
-                <div className="text-mh-text-dim text-xs">How much are you risking?</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 space-y-2">
-            {betOptions.map((option) => {
-              const canAfford = option.value <= cash
-              const displayValue = option.label === 'ALL IN'
-                ? `ALL IN ($${cash.toLocaleString('en-US')})`
-                : option.label
-              return (
-                <button
-                  key={option.label}
-                  onClick={() => canAfford && handleRouletteBet(option.value)}
-                  disabled={!canAfford}
-                  className={`
-                    w-full py-3 rounded font-bold text-base transition-all
-                    ${canAfford
-                      ? isRetro2
-                        ? 'bg-mh-accent-blue/20 border border-mh-accent-blue text-mh-accent-blue hover:bg-mh-accent-blue/30 cursor-pointer'
-                        : 'bg-yellow-500/20 border border-yellow-500 text-yellow-500 hover:bg-yellow-500/30 cursor-pointer'
-                      : 'bg-mh-border/50 border border-mh-border text-mh-text-dim cursor-not-allowed opacity-50'
-                    }
-                  `}
-                >
-                  {displayValue}
-                </button>
-              )
-            })}
-          </div>
-
-          <div className="px-4 pb-2 text-center">
-            <div className="text-mh-text-dim text-xs">
-              Available: ${cash.toLocaleString('en-US')}
-            </div>
-          </div>
-
-          <div className="p-4 border-t border-mh-border">
-            <button
-              onClick={handleRouletteDecline}
-              className="w-full py-3 border border-mh-border bg-transparent text-mh-text-dim font-bold cursor-pointer hover:bg-mh-border/20 transition-all"
-            >
-              LEAVE THE TABLE
+      <GameDialog title="Place your bet" art="casino">
+        <div className="menu-stack">
+          <p className="menu-lead">Available cash <strong>${cash.toLocaleString('en-US')}</strong></p>
+          {betOptions.map(option => (
+            <button key={option.label} className="arcade-frame menu-secondary" disabled={!option.value || option.value > cash} onClick={() => handleRouletteBet(option.value)}>
+              {option.label === 'ALL IN' ? `All in · $${option.value.toLocaleString('en-US')}` : option.label}
             </button>
-          </div>
+          ))}
+          <button className="menu-link" onClick={handleRouletteDecline}>Leave the table</button>
         </div>
-      </div>
+      </GameDialog>
     )
   }
 
   if (pendingEncounter.type === 'roulette' && rouletteStep === 'color') {
     return (
-      <div className="fixed inset-0 bg-black/90 z-[400] flex items-center justify-center p-5 select-none">
-        <div
-          className={`bg-mh-bg border-2 ${isRetro2 ? 'border-mh-accent-blue' : 'border-yellow-500'} rounded-lg w-full max-w-[340px] overflow-hidden`}
-          style={isRetro2 ? { boxShadow: '0 0 15px rgba(0, 255, 136, 0.3)' } : undefined}
-        >
-  
-          <div className={`p-4 ${isRetro2 ? 'bg-gradient-to-r from-[#0a150d] to-[#0d1a10] border-b border-mh-accent-blue/30' : 'bg-gradient-to-r from-[#1a1500] to-[#2a2000] border-b border-yellow-500/30'}`}>
-            <div className="flex items-center gap-3">
-              <span className="text-4xl">🎰</span>
-              <div>
-                <div className={`${isRetro2 ? 'text-mh-accent-blue' : 'text-yellow-500'} text-lg font-bold`}>PICK YOUR COLOR</div>
-                <div className="text-mh-text-dim text-xs">Betting ${rouletteBet.toLocaleString('en-US')}</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 space-y-3">
-            <button
-              onClick={() => handleRouletteColor('red')}
-              className="w-full py-4 rounded-lg font-bold text-lg bg-red-600 hover:bg-red-500 text-white cursor-pointer transition-all border-2 border-red-400"
-            >
-              🔴 RED
-              <div className="text-xs font-normal opacity-80">48.6% - 2x payout</div>
+      <GameDialog title="Pick your color" art="casino">
+        <div className="menu-stack">
+          <p className="menu-lead">Betting <strong>${rouletteBet.toLocaleString('en-US')}</strong></p>
+          {(['red', 'black', 'zero'] as const).map(color => (
+            <button className="arcade-frame play-choice" key={color} data-bet={color} onClick={() => handleRouletteColor(color)}>
+              <strong>{color}</strong>
+              {color === 'zero' ? '2.7% · 35× payout' : '48.6% · 2× payout'}
             </button>
-            <button
-              onClick={() => handleRouletteColor('black')}
-              className="w-full py-4 rounded-lg font-bold text-lg bg-gray-800 hover:bg-gray-700 text-white cursor-pointer transition-all border-2 border-gray-600"
-            >
-              ⚫ BLACK
-              <div className="text-xs font-normal opacity-80">48.6% - 2x payout</div>
-            </button>
-            <button
-              onClick={() => handleRouletteColor('zero')}
-              className="w-full py-4 rounded-lg font-bold text-lg bg-green-700 hover:bg-green-600 text-white cursor-pointer transition-all border-2 border-green-500"
-            >
-              🟢 ZERO
-              <div className="text-xs font-normal opacity-80">2.7% - 35x payout</div>
-            </button>
-          </div>
-
-          <div className="p-4 border-t border-mh-border">
-            <button
-              onClick={() => setRouletteStep('bet')}
-              className="w-full py-3 border border-mh-border bg-transparent text-mh-text-dim font-bold cursor-pointer hover:bg-mh-border/20 transition-all"
-            >
-              CHANGE BET
-            </button>
-          </div>
+          ))}
+          <button className="menu-link" onClick={() => setRouletteStep('bet')}>Change bet</button>
         </div>
-      </div>
+      </GameDialog>
     )
   }
 
   return (
-    <div className="fixed inset-0 bg-black/90 z-[400] flex items-center justify-center p-5 select-none">
-      <div
-        className={`bg-mh-bg border-2 ${isRetro2 ? 'border-mh-accent-blue' : 'border-mh-loss-red'} rounded-lg w-full max-w-[340px] overflow-hidden`}
-        style={isRetro2 ? { boxShadow: '0 0 15px rgba(0, 255, 136, 0.3)' } : undefined}
-      >
-
-        <div className={`p-4 ${isRetro2 ? 'bg-gradient-to-r from-[#0a150d] to-[#0d1a10] border-b border-mh-accent-blue/30' : 'bg-gradient-to-r from-[#200a0a] to-[#2a0d0d] border-b border-mh-loss-red/30'}`}>
-          <div className="flex items-center gap-3">
-            <span className="text-4xl">{encounter.emoji}</span>
-            <div>
-              <div className={`${isRetro2 ? 'text-mh-accent-blue' : 'text-mh-loss-red'} text-[10px] font-bold tracking-wider uppercase`}>
-                RANDOM ENCOUNTER
-              </div>
-              <div className="text-mh-text-bright text-lg font-bold">
-                {encounter.title}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 border-b border-mh-border bg-[#0a0d10]">
-          <p className="text-mh-text-main text-sm leading-relaxed">
-            {description}
-          </p>
-          {encounter.flavor && (
-            <p className="text-mh-text-dim text-xs italic mt-3">
-              {encounter.flavor}
-            </p>
-          )}
-        </div>
-
-        {(pendingEncounter.type === 'sec' || pendingEncounter.type === 'divorce' || pendingEncounter.type === 'tax') && (
-          <div className="px-4 py-2 bg-[#0d0808] border-b border-mh-border">
-            <div className="text-mh-text-dim text-xs text-center">
-              Your net worth: <span className="text-mh-text-bright">${netWorth.toLocaleString('en-US')}</span>
-              {trustFundBalance > 0 && (
-                <>
-                  <br />
-                  Exposed: <span className="text-mh-accent-blue">${Math.max(0, netWorth - trustFundBalance).toLocaleString('en-US')}</span>
-                  <span className="text-mh-text-dim"> (${trustFundBalance.toLocaleString('en-US')} sheltered)</span>
-                </>
-              )}
-            </div>
+    <GameDialog title={encounter.title} art={encounterArt(pendingEncounter.type)}>
+      <div className="menu-stack">
+        <p className="menu-lead">{description}</p>
+        {encounter.flavor && <p className="menu-muted">{encounter.flavor}</p>}
+        {['sec', 'divorce', 'tax'].includes(pendingEncounter.type) && (
+          <div className="play-inset play-projection">
+            <p className="play-split">Net worth<strong>${netWorth.toLocaleString('en-US')}</strong></p>
+            {trustFundBalance > 0 && (
+              <>
+                <p className="play-split">Exposed<strong>${Math.max(0, netWorth - trustFundBalance).toLocaleString('en-US')}</strong></p>
+                <p className="play-split">Sheltered<strong>${trustFundBalance.toLocaleString('en-US')}</strong></p>
+              </>
+            )}
           </div>
         )}
-
-        <div className="p-4 space-y-3">
-          {encounter.choices.map((choice, index) => {
-            // Check if this choice requires cash
-            const requiresCash = pendingEncounter.type === 'shitcoin' && index === 0
-            const canAfford = !requiresCash || cash >= 5000
-            const isPassOption = index === 1
-
-            return (
-              <button
-                key={choice.label}
-                onClick={() => canAfford && handleChoice(index as 0 | 1)}
-                disabled={!canAfford}
-                className={`
-                  w-full py-3 px-4 rounded font-bold text-sm transition-all text-left
-                  ${!canAfford
-                    ? 'bg-mh-border/50 border border-mh-border text-mh-text-dim cursor-not-allowed opacity-50'
-                    : isPassOption
-                      ? 'bg-transparent border border-mh-border text-mh-text-main hover:bg-mh-border/20 cursor-pointer'
-                      : isRetro2
-                        ? 'bg-mh-accent-blue/20 border border-mh-accent-blue text-mh-accent-blue hover:bg-mh-accent-blue/30 cursor-pointer'
-                        : 'bg-mh-loss-red/20 border border-mh-loss-red text-mh-loss-red hover:bg-mh-loss-red/30 cursor-pointer'
-                  }
-                `}
-              >
-                <div className="flex items-center justify-between">
-                  <span>{choice.label}</span>
-                  {!canAfford && <span className="text-xs">Need $5K</span>}
-                </div>
-                <div className="text-xs font-normal mt-1 opacity-80">
-                  {choice.description}
-                </div>
-              </button>
-            )
-          })}
-        </div>
+        {encounter.choices.map((choice, index) => {
+          const locked = pendingEncounter.type === 'shitcoin' && index === 0 && cash < 5000
+          return (
+            <button className="arcade-frame play-choice" key={choice.label} disabled={locked} onClick={() => handleChoice(index as 0 | 1)}>
+              <strong>{choice.label}{locked && ' · Need $5K'}</strong>
+              {choice.description}
+            </button>
+          )
+        })}
       </div>
-    </div>
+    </GameDialog>
   )
 }

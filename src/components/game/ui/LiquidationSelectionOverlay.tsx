@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { AssetSprite } from './AssetSprite'
+import { GameDialog } from './ArcadePanel'
 import { useGame } from '@/hooks/useGame'
 import { LIFESTYLE_ASSETS, LUXURY_ASSETS } from '@/lib/game/lifestyleAssets'
 import { ASSETS } from '@/lib/game/assets'
@@ -9,7 +11,7 @@ interface SelectableAsset {
   type: 'luxury' | 'lifestyle' | 'leveraged' | 'short' | 'trading'
   id: string
   name: string
-  emoji: string
+  assetId?: string
   currentValue: number
   quantity: number
 }
@@ -69,7 +71,6 @@ export function LiquidationSelectionOverlay() {
         type: 'luxury' as const,
         id: luxuryId,
         name: asset?.name || 'Unknown',
-        emoji: asset?.emoji || '💎',
         currentValue: asset?.basePrice || 0,
         quantity: 1,
       }
@@ -80,7 +81,6 @@ export function LiquidationSelectionOverlay() {
         type: 'lifestyle' as const,
         id: owned.assetId,
         name: asset?.name || 'Unknown Asset',
-        emoji: asset?.emoji || '?',
         currentValue: lifestylePrices[owned.assetId] || 0,
         quantity: 1,
       }
@@ -93,8 +93,8 @@ export function LiquidationSelectionOverlay() {
         return {
           type: 'leveraged' as const,
           id: pos.id,
+          assetId: pos.assetId,
           name: `${asset?.name || pos.assetId} (Leveraged)`,
-          emoji: '📊',
           currentValue: equity,
           quantity: pos.qty,
         }
@@ -109,8 +109,8 @@ export function LiquidationSelectionOverlay() {
         return {
           type: 'short' as const,
           id: pos.id,
+          assetId: pos.assetId,
           name: `${asset?.name || pos.assetId} (Short)`,
-          emoji: '📉',
           currentValue: profit,
           quantity: pos.qty,
         }
@@ -125,7 +125,6 @@ export function LiquidationSelectionOverlay() {
           type: 'trading' as const,
           id: assetId,
           name: asset?.name || assetId,
-          emoji: '📈',
           currentValue: currentPrice * qty,
           quantity: qty,
         }
@@ -219,38 +218,16 @@ export function LiquidationSelectionOverlay() {
   const accentForced = isRetro2 || isVoluntary
 
   return (
-    <div className="fixed inset-0 bg-black/95 z-[450] flex items-center justify-center p-5">
-      <div
-        className={`bg-mh-bg border-2 rounded-lg w-full max-w-[400px] overflow-hidden ${
-          accentForced ? 'border-mh-accent-blue' : 'border-mh-loss-red'
-        }`}
-        style={accentForced ? { boxShadow: '0 0 20px rgba(0, 170, 255, 0.3)' } : { boxShadow: '0 0 20px rgba(255, 82, 82, 0.3)' }}
-      >
-
-        <div
-          className={`p-4 border-b ${
-            accentForced
-              ? 'bg-gradient-to-r from-[#0a150d] to-[#0d1a10] border-mh-accent-blue/30'
-              : 'bg-gradient-to-r from-[#200a0a] to-[#2a0d0d] border-mh-loss-red/30'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-4xl">{isVoluntary ? '💼' : '⚖️'}</span>
-            <div>
-              <div className={`text-lg font-bold ${accentForced ? 'text-mh-accent-blue' : 'text-mh-loss-red'}`}>
-                {isVoluntary ? 'SELL ASSETS TO INVEST' : 'ASSET SEIZURE'}
-              </div>
-              <div className="text-mh-text-dim text-xs">
-                {isVoluntary
-                  ? `Need ${formatMoney(shortfall)} more to invest`
-                  : `${reasonText}: ${formatMoney(shortfall)} shortfall`
-                }
-                {cash > 0 && !isVoluntary && ` (${formatMoney(cash)} cash will be used)`}
-              </div>
-            </div>
-          </div>
-        </div>
-
+    <GameDialog
+      title={isVoluntary ? 'Sell assets to invest' : 'Asset seizure'}
+      art={isVoluntary ? 'portfolio' : 'investigation'}
+      className={isVoluntary ? '' : 'play-loss'}
+    >
+      <div className="play-liquidation">
+        <p className="menu-lead mb-3">
+          {reasonText} · {formatMoney(shortfall)} shortfall
+          {cash > 0 && !isVoluntary && ` (${formatMoney(cash)} cash will be used)`}
+        </p>
         <div className="px-4 py-3 bg-[#0a0d10] border-b border-mh-border">
           <div className="flex justify-between text-xs mb-2">
             <span className="text-mh-text-dim">Selected value</span>
@@ -278,7 +255,7 @@ export function LiquidationSelectionOverlay() {
           )}
         </div>
 
-        <div className="max-h-[300px] overflow-y-auto">
+        <div className="play-liquidation-list overflow-y-auto">
           {selectableAssets.length === 0 ? (
             <div className="p-6 text-center text-mh-text-dim">
               <div className="text-3xl mb-2">{isVoluntary ? '📭' : '💀'}</div>
@@ -322,7 +299,7 @@ export function LiquidationSelectionOverlay() {
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-lg">{asset.emoji}</span>
+                          <AssetSprite id={asset.assetId ?? asset.id} />
                           <span className="text-mh-text-bright font-bold text-sm truncate">
                             {asset.name}
                           </span>
@@ -366,8 +343,8 @@ export function LiquidationSelectionOverlay() {
                     <div className={`px-4 py-2.5 border-b border-mh-border/50 ${
                       accentForced ? 'bg-mh-accent-blue/5' : 'bg-mh-loss-red/5'
                     }`}>
-                      <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5">
+                      <div className="play-quantity">
+                        <div className="flex items-center gap-1.5">
                           <button
                             onClick={(e) => { e.stopPropagation(); updateQuantity(asset.id, asset.type, entry.sellQuantity - getStep(asset.id)) }}
                             disabled={entry.sellQuantity <= getStep(asset.id)}
@@ -434,41 +411,14 @@ export function LiquidationSelectionOverlay() {
           )}
         </div>
 
-        <div className="p-4 border-t border-mh-border space-y-2">
-          {selectableAssets.length > 0 && (
-            <button
-              onClick={selectAll}
-              className="w-full py-2 text-xs text-mh-text-dim border border-mh-border rounded hover:bg-mh-border/20 transition-all cursor-pointer"
-            >
-              SELECT ALL
-            </button>
-          )}
-          <button
-            onClick={handleConfirm}
-            disabled={!canConfirm}
-            className={`w-full py-3 rounded font-bold text-sm transition-all ${
-              canConfirm
-                ? accentForced
-                  ? 'bg-mh-accent-blue/20 border-2 border-mh-accent-blue text-mh-accent-blue hover:bg-mh-accent-blue/30 cursor-pointer'
-                  : 'bg-mh-loss-red/20 border-2 border-mh-loss-red text-mh-loss-red hover:bg-mh-loss-red/30 cursor-pointer'
-                : 'bg-mh-border/30 border-2 border-mh-border text-mh-text-dim cursor-not-allowed'
-            }`}
-          >
-            {canConfirm
-              ? isVoluntary ? 'CONFIRM & INVEST' : 'CONFIRM LIQUIDATION'
-              : 'SELECT MORE ASSETS'
-            }
+        <div className="menu-stack mt-3">
+          {selectableAssets.length > 0 && <button className="arcade-frame menu-secondary" onClick={selectAll}>Select all</button>}
+          <button onClick={handleConfirm} disabled={!canConfirm} className={isVoluntary ? 'arcade-key' : 'arcade-key arcade-sell'}>
+            {canConfirm ? isVoluntary ? 'Confirm & invest' : 'Confirm liquidation' : 'Select more assets'}
           </button>
-          {isVoluntary && (
-            <button
-              onClick={cancelStartupLiquidation}
-              className="w-full py-2 text-xs text-mh-text-dim border border-mh-border rounded hover:bg-mh-border/20 transition-all cursor-pointer"
-            >
-              CANCEL
-            </button>
-          )}
+          {isVoluntary && <button className="menu-link" onClick={cancelStartupLiquidation}>Cancel</button>}
         </div>
       </div>
-    </div>
+    </GameDialog>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { GameDialog } from './ArcadePanel'
 import { useGame } from '@/hooks/useGame'
 
 const SWING_STATES = ['Pennsylvania', 'Michigan', 'Wisconsin', 'Georgia', 'Arizona', 'Nevada']
@@ -130,7 +131,6 @@ function ResultPhase({ isWin, onConfirm }: { isWin: boolean; onConfirm: () => vo
     <div className="text-center space-y-6">
       {isWin ? (
         <>
-          <div className="text-6xl">🇺🇸</div>
           <div className="text-3xl font-black text-mh-profit-green animate-pulse">
             VICTORY
           </div>
@@ -147,7 +147,6 @@ function ResultPhase({ isWin, onConfirm }: { isWin: boolean; onConfirm: () => vo
         </>
       ) : (
         <>
-          <div className="text-6xl">📉</div>
           <div className="text-3xl font-black text-mh-loss-red">
             DEFEAT
           </div>
@@ -166,11 +165,7 @@ function ResultPhase({ isWin, onConfirm }: { isWin: boolean; onConfirm: () => vo
 
       <button
         onClick={onConfirm}
-        className={`w-full py-3 font-bold cursor-pointer transition-all rounded ${
-          isWin
-            ? 'bg-mh-profit-green/20 border border-mh-profit-green text-mh-profit-green hover:bg-mh-profit-green/30'
-            : 'bg-mh-loss-red/20 border border-mh-loss-red text-mh-loss-red hover:bg-mh-loss-red/30'
-        }`}
+        className={isWin ? 'arcade-key' : 'arcade-key arcade-sell'}
       >
         {isWin ? 'ENTER THE OVAL OFFICE' : 'ACCEPT DEFEAT'}
       </button>
@@ -179,10 +174,9 @@ function ResultPhase({ isWin, onConfirm }: { isWin: boolean; onConfirm: () => vo
 }
 
 export function ElectionPopup() {
-  const { pendingElection, confirmElectionResult, selectedTheme } = useGame()
+  const { pendingElection, confirmElectionResult } = useGame()
   const [phase, setPhase] = useState<'counting' | 'states' | 'result'>('counting')
 
-  const isRetro2 = selectedTheme === 'retro2'
 
   useEffect(() => {
     if (pendingElection) {
@@ -195,46 +189,12 @@ export function ElectionPopup() {
   const isWin = pendingElection.result === 'win'
 
   return (
-    <div className="fixed inset-0 bg-black/95 z-[500] flex items-center justify-center p-5 select-none">
-      <div
-        className={`bg-mh-bg border-2 ${
-          phase === 'result'
-            ? (isWin ? 'border-mh-profit-green' : 'border-mh-loss-red')
-            : 'border-amber-500'
-        } rounded-lg w-full max-w-[380px] overflow-hidden`}
-        style={isRetro2 ? { boxShadow: '0 0 20px rgba(0, 255, 136, 0.4)' } : undefined}
-      >
-
-        <div className={`p-4 bg-gradient-to-r ${
-          phase === 'result'
-            ? (isWin ? 'from-[#0a200a] to-[#0d2a0d]' : 'from-[#200a0a] to-[#2a0d0d]')
-            : 'from-[#1a1a0a] to-[#2a2a0d]'
-        } border-b border-mh-border`}>
-          <div className="flex items-center gap-3">
-            <span className="text-3xl">🗳️</span>
-            <div>
-              <div className="text-amber-400 text-lg font-bold">
-                ELECTION NIGHT
-              </div>
-              <div className="text-xs text-mh-text-dim">
-                Presidential Race
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-6 min-h-[280px] flex flex-col justify-center">
-          {phase === 'counting' && (
-            <VoteCountingPhase onComplete={() => setPhase('states')} />
-          )}
-          {phase === 'states' && (
-            <SwingStatesPhase isWin={isWin} onComplete={() => setPhase('result')} />
-          )}
-          {phase === 'result' && (
-            <ResultPhase isWin={isWin} onConfirm={confirmElectionResult} />
-          )}
-        </div>
+    <GameDialog art="election" title="Election night" className={phase === 'result' && !isWin ? 'play-loss' : ''}>
+      <div className="play-election" aria-live="polite">
+        {phase === 'counting' && <VoteCountingPhase onComplete={() => setPhase('states')} />}
+        {phase === 'states' && <SwingStatesPhase isWin={isWin} onComplete={() => setPhase('result')} />}
+        {phase === 'result' && <ResultPhase isWin={isWin} onConfirm={confirmElectionResult} />}
       </div>
-    </div>
+    </GameDialog>
   )
 }

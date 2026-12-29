@@ -1,0 +1,303 @@
+/* Each four-row illustration sheet shares the menu panel's framing. */
+:is([data-art=vault], [data-art=credit], [data-art=portfolio], [data-art=news]) { --sheet: url(/arcade/finance.webp); }
+:is([data-art=startup], [data-art=deal], [data-art=realty], [data-art=luxury]) { --sheet: url(/arcade/ventures.webp); }
+:is([data-art=investigation], [data-art=casino], [data-art=election], [data-art=encounter]) { --sheet: url(/arcade/events.webp); }
+:is([data-art=credit], [data-art=deal], [data-art=casino]) { --row: 33.333%; }
+:is([data-art=portfolio], [data-art=realty], [data-art=election]) { --row: 66.667%; }
+:is([data-art=news], [data-art=luxury], [data-art=encounter]) { --row: 100%; }
+
+.play-panel {
+  --mh-text-bright: #fff7da;
+  --mh-text-main: #d3e2f6;
+  --mh-text-dim: #afc7dc;
+  --mh-profit-green: #63fcb0;
+  --mh-loss-red: #ff7589;
+  --mh-news: #ffdb79;
+  --mh-accent-blue: #5fffc9;
+  --mh-bg: #04152a;
+  --mh-border: #254c66;
+  --gutter: clamp(14px, 4vw, 24px);
+  font-size: 14px;
+}
+.play-panel .menu-art { width: 100%; }
+.play-panel > header h2 {
+  font-size: clamp(32px, 5.3dvh, 43px);
+  text-wrap: balance;
+  padding-inline: 8px;
+  margin-block: clamp(10px, 1.8dvh, 17px);
+}
+.play-panel .menu-body { overflow-wrap: anywhere; }
+.play-panel :is(.text-\[10px\],.text-\[11px\]) { font-size: 12px; }
+.play-panel :is(.rounded, .rounded-lg, .rounded-md, .rounded-xl) { border-radius: 0; }
+.play-panel .arcade-sprite { width: 43px; flex: none; align-self: center; }
+.play-panel .menu-options { gap: 5px; }
+.play-panel .menu-tabs { gap: 0; margin-bottom: 14px; }
+.play-panel .arcade-key, .play-panel .menu-secondary { font-size: clamp(21px, 6.2vw, 26px); }
+.play-controls { display: flex; gap: 10px; align-items: stretch; margin-top: 16px; }
+.play-controls > button { flex: 1; min-width: 0; padding: 6px; }
+.play-panel .play-controls .menu-secondary { flex: .72; }
+.play-inset { padding: 12px 14px; background: #020f23; border: 1px solid #234861; }
+.play-balance {
+  font: 400 clamp(27px, 7.5vw, 36px)/1 var(--pixel);
+  color: var(--mint);
+  overflow-wrap: anywhere;
+}
+.play-danger { color: #ff7589; }
+.play-split { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.play-split > :last-child { text-align: right; }
+.play-split .menu-label { color: #bbd5e9; margin-bottom: 3px; font-size: 19px; }
+.play-slider {
+  display: block;
+  width: 100%;
+  margin: 3px 0 7px;
+  height: 34px;
+  cursor: pointer;
+  appearance: none;
+  background: linear-gradient(90deg, var(--mint) var(--fill), #24445b var(--fill)) center / 100% 8px no-repeat;
+}
+.play-slider::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--mint);
+  border: 3px solid #e3fff8;
+  box-shadow: 0 3px #018a77;
+  width: 18px;
+  height: 25px;
+}
+.play-slider::-moz-range-thumb { border-radius: 0; background: var(--mint); border: 3px solid white; width: 14px; height: 20px; }
+.play-slider:disabled { opacity: .48; }
+.play-projection { display: grid; gap: 6px; }
+.play-projection strong { color: var(--cream); }
+.play-projection .play-split { color: #b7cde3; }
+.play-panel .menu-stack { gap: 13px; }
+.play-panel .menu-stack .play-controls { margin-top: 0; }
+
+/* Results finish the same story that opens the game. */
+.phone-container:has(.arcade-ending) { width: 100%; max-width: none; border: none; }
+.game-result.arcade-ending {
+  --outcome: var(--mint);
+  display: flex;
+  height: 100%;
+  overflow: auto;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: linear-gradient(#010819cc, #000718ea), url(/arcade/garage.webp) center / cover var(--ink);
+  text-align: center;
+  font: 400 14px/1.45 var(--font-inter), sans-serif;
+}
+.arcade-ending[data-outcome=loss] { --outcome: #ff768c; --scene-row: 50%; }
+.arcade-ending[data-outcome=draw] { --outcome: #ffdd73; --scene-row: 100%; }
+.result-card {
+  --line: var(--outcome);
+  --panel: linear-gradient(#082a40, #04182c 58%, #031225);
+  padding: 2px;
+  margin: auto;
+  flex: none;
+  width: min(100%, 520px);
+}
+.result-score { background: #061b30; padding-bottom: 14px; }
+.result-art { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1.78; max-height: 31dvh; clip-path: var(--step); }
+.result-art > span {
+  position: absolute;
+  width: 100%;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  aspect-ratio: 1.69;
+  background: url(/arcade/ending.webp) center var(--scene-row, 0%) / 100% 300% no-repeat;
+}
+.result-caption { padding: 14px 16px; text-wrap: pretty; }
+.result-kicker, .result-score dt {
+  color: #b5cce5;
+  font: 400 20px/1 var(--pixel);
+  text-transform: uppercase;
+  letter-spacing: .045em;
+}
+.result-kicker { color: var(--outcome); }
+.result-caption h1 {
+  font: 400 clamp(40px, 11vw, 60px)/.88 var(--pixel);
+  color: var(--cream);
+  margin: 6px 0 11px;
+  text-shadow: 0 3px #006a62, 0 5px #010615;
+  text-wrap: balance;
+}
+.result-caption p { color: #d4e4f4; }
+.result-score dl { margin: 0 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+.result-score dl div { background: #020e22; padding: 8px 3px; }
+.result-score dl div:first-child { grid-column: span 2; }
+.result-score dd { font: 400 29px/1 var(--pixel); overflow-wrap: anywhere; }
+.result-score dd[data-long] { font-size: clamp(34px, 11vw, 54px); }
+.result-score dd[data-long=true] { font-size: clamp(24px, 7.8vw, 38px); }
+.result-score dd[data-sign="1"] { color: var(--mint); }
+.result-score dd[data-sign="-1"] { color: #ff768c; }
+.result-score .menu-muted { margin-top: 10px; }
+.result-controls { display: grid; gap: 10px; align-content: center; padding: 14px 16px 10px; }
+.result-controls .arcade-key { min-height: 48px; text-transform: uppercase; }
+.result-controls .menu-secondary { font-size: 23px; }
+.result-controls footer, .result-player, .result-name > div { display: flex; justify-content: center; gap: 12px; align-items: center; }
+.result-name .menu-label { font-size: 19px; }
+.result-name .menu-input { padding: 8px 10px; min-width: 0; }
+.result-name .menu-secondary { width: 30%; min-height: 42px; }
+.result-controls .menu-link { min-width: 65px; }
+.result-controls button:hover { filter: brightness(1.2); }
+.result-controls button:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+@media (min-width: 820px) {
+  .result-card { display: grid; width: min(94vw, 930px); grid-template-columns: 57% 43%; }
+  .result-score { align-self: center; }
+  .result-art { max-height: none; }
+  .result-controls { gap: 16px; padding: 28px; }
+  .result-controls::before {
+    content: "";
+    background: url(/arcade/candles.svg) center / contain no-repeat;
+    height: 62px;
+  }
+}
+@media (max-height: 730px) and (max-width: 819px) {
+  .result-art { max-height: 24dvh; }
+  .result-caption { padding-block: 9px; }
+  .result-controls { gap: 6px; padding-block: 9px; }
+  .result-score { padding-bottom: 9px; }
+}
+
+.play-loss { --line: #ff7589; }
+.play-headline, .play-asset h3 {
+  color: #ffdc7c;
+  text-align: center;
+  font: 400 clamp(25px, 6.7vw, 32px)/1 var(--pixel);
+  text-wrap: balance;
+  margin-bottom: 5px;
+}
+.play-asset { display: flex; justify-content: center; align-items: center; gap: 14px; }
+.play-asset .arcade-sprite { width: 58px; }
+.play-choice {
+  --panel: linear-gradient(110deg, #073345, #03162b);
+  --line: #438d9b;
+  text-align: left;
+  padding: 12px 16px;
+  color: #d3e2f6;
+  width: 100%;
+}
+.play-choice strong {
+  display: block;
+  font: 400 26px/1 var(--pixel);
+  color: var(--cream);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+.play-choice[data-bet=red] { --line: #ff7488; --panel: #661838; }
+.play-choice[data-bet=black] { --line: #bdcee3; --panel: #030d21; }
+.play-choice[data-bet=zero] { --line: var(--mint); --panel: #074c42; }
+.play-metrics { display: flex; gap: 3px; text-align: center; }
+.play-metrics > div { background: #020e22; padding: 10px 3px; flex: 1; }
+.play-metrics span { display: block; font-size: 13px; color: #bfd1e6; }
+.play-metrics strong { font: 400 27px/1 var(--pixel); }
+.play-election :is(.text-5xl, .text-3xl, .text-2xl) { font: 400 42px/1 var(--pixel); }
+.play-positions > div:not(.play-inset) { padding-inline: 0; }
+.play-positions .text-2xl { font: 400 30px/1 var(--pixel); }
+.play-positions .cursor-pointer { gap: 10px; padding-inline: 5px; }
+.play-positions .cursor-pointer:hover { background: #103449; }
+.play-liquidation-list { max-height: min(300px, 36dvh); }
+.play-quantity { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.play-quantity > div { flex: 1 0 auto; justify-content: space-between; }
+.play-quantity button { border: 1px solid #29516b; min-height: 34px; min-width: 36px; }
+.play-quantity > div:last-child button { flex: 1; white-space: nowrap; }
+
+/* The order ticket uses the live chart in place of a decorative banner. */
+.play-trade > header {
+  background: linear-gradient(90deg, #031123 3%, #031123c2 55%, #04122260), url(/arcade/news.webp) right top / 62% 400% no-repeat;
+  border-bottom: 2px solid #29516e;
+}
+.play-trade > header h2 {
+  display: flex;
+  padding: 0 57px 0 15px;
+  min-height: 48px;
+  align-items: center;
+  font-size: clamp(26px, 7vw, 36px);
+  text-align: left;
+  gap: 12px;
+  margin: 8px 0;
+}
+.play-trade .menu-art { display: none; }
+.play-trade .menu-body { padding-bottom: 13px; }
+.play-trade .trade-price { font: 400 28px/1 var(--pixel); padding-block: 6px; }
+.trade-price strong { color: var(--cream); font-weight: 400; }
+.trade-chart { background: #020c1f; display: flex; justify-content: center; }
+.trade-chart :is(svg,canvas) { max-width: 100%; }
+.trade-order {
+  --side-color: #5fffc9;
+  padding-top: 10px;
+  font-size: 13px;
+}
+.trade-order.trade-sell { --side-color: #ff8296; border-top: 1px solid #376078; margin-top: 12px; }
+.trade-order .menu-label, .trade-order p strong { color: var(--side-color); }
+.trade-order .menu-label { font-size: 24px; }
+.trade-order .play-slider { --mint: var(--side-color); margin: 0; height: 32px; }
+.trade-order .menu-options button { min-height: 35px; padding: 3px; font-size: 20px; }
+.trade-order .menu-options button:enabled:hover { color: var(--side-color); border-color: currentColor; }
+.trade-order p { text-align: center; padding: 5px 0; font-size: 13px; }
+.trade-order .arcade-key { min-height: 43px; }
+.trade-order .arcade-key:disabled { opacity: .46; }
+.trade-modes { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.trade-modes button, .trade-pro {
+  background: #132d47;
+  color: #daedff;
+  padding: 6px 12px;
+  font: 400 18px/1 var(--pixel);
+  text-transform: uppercase;
+}
+.trade-modes button[aria-pressed=true] { color: var(--side-color); box-shadow: inset 0 -2px currentColor; }
+.trade-pro { background: none; padding-inline: 3px; color: #ffda70; }
+@media (max-height: 760px) {
+  .play-panel .menu-art { max-height: min(12dvh, 78px); }
+  .play-panel .menu-stack { gap: 9px; }
+  .play-trade > header h2 { margin: 5px 0; }
+  .play-trade .trade-chart :is(svg,canvas) { max-height: 64px; }
+  .trade-order { padding-top: 6px; }
+  .trade-order.trade-sell { margin-top: 7px; }
+  .trade-order p { padding-block: 3px; }
+}
+
+.play-actions .menu-body { display: flex; flex-direction: column; min-height: 0; }
+.play-actions .menu-tabs { flex: none; }
+.play-tab { overflow-y: auto; scrollbar-color: #3caea7 #061125; scrollbar-width: thin; }
+.play-tab > .overflow-auto { padding: 0; }
+.play-tab > .overflow-auto > :is(button, div) { border-color: #29516b; }
+.play-tab .text-xs { font-size: 13px; }
+.play-tab .text-sm.font-bold { font: 400 23px/1.05 var(--pixel); }
+.play-tab button:not(.text-left, .play-choice) { font-family: var(--pixel); font-size: 21px; line-height: 1; min-height: 39px; }
+.play-tab .arcade-sprite { width: 42px; }
+.play-catalog .play-item .arcade-sprite { width: clamp(48px, 14vw, 78px); }
+.play-catalog .play-item .text-lg { font: 400 26px/1 var(--pixel); }
+.play-catalog .play-item .text-lg.text-mh-text-main { color: var(--mint); font-size: 30px; }
+.play-catalog .play-item .text-sm { font-size: 14px; }
+.play-catalog .play-item .flex.items-center { flex-wrap: wrap; gap: 6px; }
+.play-catalog .play-item { padding: 12px; background: #04152a; border-bottom: 2px solid #224762; }
+.play-catalog .play-item .flex-1 { min-width: 0; }
+.play-panel button:not(.menu-close):not(:disabled):active { transform: translateY(1px); }
+.play-standings { min-width: 0; text-align: left; }
+.play-standings > .text-lg { font: 400 29px/1 var(--pixel); }
+.play-standings .font-mono { font-family: inherit; }
+.play-standings .text-lg.font-mono { font-family: var(--pixel); }
+.play-standings .text-mh-text-main { color: var(--cream); }
+.play-standings .text-mh-text-dim { color: #b5cce5; }
+.play-standings .border { background: #020e22; border-color: #254c66; }
+.play-standings .border-b { border-color: #254c66; padding-inline: 10px; }
+.play-standings .text-sm.font-mono { font: 400 22px/1 var(--pixel); }
+.play-standings .border-b > span:last-child { max-width: 46%; overflow-wrap: anywhere; text-align: right; }
+.play-achievement {
+  background: #03162b;
+  width: min(94vw, 420px);
+  z-index: 450;
+}
+.play-achievement .text-mh-news { font: 400 24px/1 var(--pixel); }
+.play-trophy { flex: none; width: 52px; height: 48px; background: url(/arcade/menu.webp) center top / 192px 192px; }
+[data-theme=arcade] [data-sonner-toast] {
+  border-radius: 0 !important;
+  border-width: 2px !important;
+  border-color: currentColor !important;
+  font: 400 22px/1.05 var(--pixel) !important;
+  background: #03162b !important;
+}
+[data-theme=arcade] [data-sonner-toast] [data-title] { font-weight: 400; }
+.arcade-sprite[data-reward] {
+  background-image: url(/arcade/rewards.webp);
+  background-size: 400% 200%;
+}

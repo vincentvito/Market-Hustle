@@ -65,7 +65,7 @@
 [data-art="guide"], [data-art="profile"] { --row: 66.667%; }
 [data-art="settings"], [data-art="limit"] { --row: 100%; }
 [data-art="pro"] { --line: #ffda69; }
-.menu-panel h2 {
+.menu-panel > header h2 {
   text-align: center;
   text-transform: uppercase;
   color: var(--cream);
@@ -184,7 +184,7 @@
 .menu-scores output[data-loss] { color: #ff8491; }
 .menu-empty { text-align: center; color: #b7cde3; padding: 30px 12px; }
 @media (max-height: 520px) {
-  .menu-panel h2 { font-size: 32px; }
+  .menu-panel > header h2 { font-size: 32px; }
   .menu-art { max-height: 62px; }
 }
 @media (prefers-reduced-motion: no-preference) {

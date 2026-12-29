@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { AssetSprite } from '../ui/AssetSprite'
 import { useGame } from '@/hooks/useGame'
 import { capture } from '@/lib/posthog'
 import {
@@ -206,9 +207,9 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
     return (
       <div className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-[340px]">
-          <div className={`p-4 mb-4 rounded-lg ${isRetro2 ? 'bg-gradient-to-r from-[#0a150d] to-[#0d1a10]' : 'bg-gradient-to-r from-[#1a1500] to-[#2a2000]'}`}>
+          <div className="play-inset mb-4">
             <div className="flex items-center gap-3">
-              <span className="text-4xl">🃏</span>
+              <AssetSprite id="pe_vegas_casino" />
               <div>
                 <div className={`${isRetro2 ? 'text-mh-accent-blue' : 'text-yellow-500'} text-lg font-bold`}>BLACKJACK</div>
                 <div className="text-mh-text-dim text-xs">Place your bet to deal</div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { GameDialog } from './ArcadePanel'
 import { useGame } from '@/hooks/useGame'
 import { AssetSprite } from './AssetSprite'
 import { ASSETS } from '@/lib/game/assets'
@@ -69,41 +70,18 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
   const netWorth = getNetWorth()
 
   return (
-    <div
-      onClick={() => setShowPortfolio(false)}
-      className="fixed inset-0 bg-black/85 z-[200] flex items-center justify-center p-5"
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        className="game-dialog bg-mh-bg border border-mh-border rounded-lg w-full max-w-[340px] max-h-[80vh] overflow-auto"
-      >
-        <div className="p-4 border-b border-mh-border flex justify-between items-center">
-          <div>
-            <div className="text-mh-text-dim text-[10px]">PORTFOLIO VALUE</div>
-            <div className="text-mh-text-bright text-2xl font-bold">
-              {formatCompact(portfolioValue)}
-            </div>
-            <div className="flex gap-3 mt-1 text-[10px]">
-              <span className="text-mh-text-dim">
-                Today:{' '}
-                <span className={dailyChange >= 0 ? 'text-mh-profit-green' : 'text-mh-loss-red'}>
-                  {dailyChange >= 0 ? '+' : ''}{dailyChange.toFixed(1)}%
-                </span>
-              </span>
-              <span className="text-mh-text-dim">
-                Total:{' '}
-                <span className={totalChange >= 0 ? 'text-mh-profit-green' : 'text-mh-loss-red'}>
-                  {totalChange >= 0 ? '+' : ''}{totalChange.toFixed(1)}%
-                </span>
-              </span>
-            </div>
+    <GameDialog title="Portfolio" art="portfolio" onClose={() => setShowPortfolio(false)}>
+      <div className="play-positions">
+        <div className="play-inset text-center">
+          <span className="menu-label">Portfolio value</span>
+          <div className="play-balance">{formatCompact(portfolioValue)}</div>
+          <div className="flex justify-center gap-4 mt-2">
+            {([['Today', dailyChange], ['Total', totalChange]] as const).map(([label, change]) => (
+              <span key={label}>{label} <strong className={change >= 0 ? 'text-mh-profit-green' : 'text-mh-loss-red'}>
+                {change >= 0 ? '+' : ''}{change.toFixed(1)}%
+              </strong></span>
+            ))}
           </div>
-          <button
-            onClick={() => setShowPortfolio(false)}
-            className="bg-transparent border-none text-mh-text-dim text-2xl cursor-pointer px-2"
-          >
-            ×
-          </button>
         </div>
 
         {ASSETS.filter(a => holdings[a.id] > 0).length > 0 && (
@@ -357,7 +335,7 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
                 >
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <span className="text-base">{asset.emoji}</span>
+                      <AssetSprite id={asset.id} />
                       <span className="text-mh-text-bright font-bold text-sm">
                         {asset.name}
                       </span>
@@ -435,7 +413,7 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
                 >
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <span className="text-base">{asset.emoji}</span>
+                      <AssetSprite id={asset.id} />
                       <span className="text-mh-text-bright font-bold text-sm">
                         {asset.name}
                       </span>
@@ -509,41 +487,14 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
           </div>
         </div>
 
-        {portfolioAdvancePending && (
-          <div className="p-3 border-t border-mh-border">
-            <button
-              onClick={confirmAdvance}
-              className="w-full h-10 font-mono font-bold text-sm tracking-wider rounded cursor-pointer"
-              style={{
-                background: 'transparent',
-                color: '#c8d8e8',
-                border: '2px solid #c8d8e8',
-                boxShadow: '0 0 10px rgba(200, 216, 232, 0.4), 0 0 20px rgba(200, 216, 232, 0.2)',
-              }}
-            >
-              {day >= gameDuration ? 'FINISH' : 'ADVANCE ▶'}
-            </button>
-          </div>
-        )}
-
-        <div
-          className="p-3 border-t border-mh-border flex items-center justify-between cursor-pointer"
-          onClick={() => setShowPortfolioBeforeAdvance(!showPortfolioBeforeAdvance)}
-        >
-          <span className="text-mh-text-dim text-[11px]">Show portfolio before advancing</span>
-          <div
-            className={`w-9 h-5 rounded-full relative transition-colors ${
-              showPortfolioBeforeAdvance ? 'bg-mh-accent-blue' : 'bg-[#1a2a3a]'
-            }`}
-          >
-            <div
-              className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-transform ${
-                showPortfolioBeforeAdvance ? 'translate-x-4' : 'translate-x-0.5'
-              }`}
-            />
-          </div>
-        </div>
+        <button className="menu-recap w-full py-3" role="switch" aria-checked={showPortfolioBeforeAdvance} onClick={() => setShowPortfolioBeforeAdvance(!showPortfolioBeforeAdvance)}>
+          Show portfolio before advancing
+          <span aria-hidden="true">{showPortfolioBeforeAdvance ? 'ON' : 'OFF'}</span>
+        </button>
+        <button className="arcade-key" onClick={portfolioAdvancePending ? confirmAdvance : () => setShowPortfolio(false)}>
+          {portfolioAdvancePending ? (day >= gameDuration ? 'Finish' : 'Advance ▶') : 'Back to market'}
+        </button>
       </div>
-    </div>
+    </GameDialog>
   )
 }

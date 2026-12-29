@@ -1,5 +1,7 @@
 'use client'
 
+import { AssetSprite } from './AssetSprite'
+import { GameDialog } from './ArcadePanel'
 import { useGame } from '@/hooks/useGame'
 import { GIFTS } from '@/lib/game/gifts'
 import { formatCompact } from '@/lib/utils/formatMoney'
@@ -25,107 +27,30 @@ export function GiftsModal() {
   }
 
   return (
-    <div
-      onClick={() => setShowGiftsModal(false)}
-      className="fixed inset-0 bg-black/85 z-[200] flex items-center justify-center p-5"
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        className="bg-mh-bg border border-mh-border rounded-lg w-full max-w-[340px] max-h-[80vh] overflow-auto"
-      >
-
-        <div className="p-4 border-b border-mh-border flex justify-between items-center">
-          <div>
-            <div className="text-mh-text-dim text-[10px]">WIFE SUSPICION</div>
-            <div className={`text-2xl font-bold ${getSuspicionColor(wifeSuspicion)}`}>
-              {wifeSuspicion.toFixed(0)}% {getSuspicionLabel(wifeSuspicion)}
-            </div>
-            <div className="text-mh-text-dim text-[10px] mt-1">
-              Buy gifts to reduce suspicion
-            </div>
-            {wifeSuspicion >= 90 && (
-              <div className="text-red-500 font-bold text-xs mt-1 animate-pulse">
-                DIVORCE IMMINENT! Buy gifts NOW!
-              </div>
-            )}
-            {wifeSuspicion >= 75 && wifeSuspicion < 90 && (
-              <div className="text-yellow-400 text-xs mt-1">
-                Wife is getting suspicious...
-              </div>
-            )}
-            {wifeSuspicionFrozenUntilDay != null && wifeSuspicionFrozenUntilDay >= day && (
-              <div className="text-cyan-400 text-xs mt-1">
-                🧊 Heat frozen until Day {wifeSuspicionFrozenUntilDay}
-              </div>
-            )}
-          </div>
+    <GameDialog art="luxury" title="Gifts" onClose={() => setShowGiftsModal(false)}>
+      <div className="menu-stack">
+        <div className="play-inset text-center">
+          <div className="play-asset"><AssetSprite id="gift" /><span className="menu-label">Wife suspicion</span></div>
+          <div className={`play-headline ${getSuspicionColor(wifeSuspicion)}`}>{wifeSuspicion.toFixed(0)}% · {getSuspicionLabel(wifeSuspicion)}</div>
+          <p>{wifeSuspicion >= 90 ? 'Divorce imminent! Buy gifts now.' : 'Buy gifts to reduce suspicion.'}</p>
+          {wifeSuspicionFrozenUntilDay != null && wifeSuspicionFrozenUntilDay >= day && (
+            <p className="text-mh-accent-blue">Heat frozen until day {wifeSuspicionFrozenUntilDay}</p>
+          )}
+        </div>
+        <p className="menu-muted">{formatCompact(cash)} available</p>
+        {GIFTS.map(gift => (
           <button
-            onClick={() => setShowGiftsModal(false)}
-            className="bg-transparent border-none text-mh-text-dim text-2xl cursor-pointer px-2"
+            key={gift.id}
+            className="arcade-frame play-choice"
+            disabled={cash < gift.cost}
+            onClick={() => buyGift(gift.id)}
           >
-            ×
+            <strong>Buy {gift.name} · {formatCompact(gift.cost)}</strong>
+            <span className="text-mh-profit-green">−{gift.heatReduction}% heat{gift.freezeDays ? ` · ${gift.freezeDays}d freeze` : ''}</span>
+            <p>{gift.description}</p>
           </button>
-        </div>
-
-        <div className="p-4 grid grid-cols-2 gap-3">
-          {GIFTS.map(gift => {
-            const canAfford = cash >= gift.cost
-
-            return (
-              <div
-                key={gift.id}
-                className="bg-[#0a0f14] border border-mh-border rounded-lg p-3 flex flex-col"
-              >
-                <div className="text-center mb-2">
-                  <div className="text-3xl mb-1">{gift.emoji}</div>
-                  <div className="text-mh-text-bright font-bold text-sm">
-                    {gift.name}
-                  </div>
-                </div>
-
-                <div className="text-center text-mh-accent-blue font-bold text-sm mb-2">
-                  {formatCompact(gift.cost)}
-                </div>
-
-                <div className="text-center text-mh-profit-green text-xs font-bold mb-2">
-                  -{gift.heatReduction}% Heat
-                  {gift.freezeDays && (
-                    <div className="text-[10px] text-purple-400 mt-0.5">
-                      +{gift.freezeDays}d freeze
-                    </div>
-                  )}
-                </div>
-
-                <div className="text-mh-text-dim text-[10px] text-center mb-3 flex-1">
-                  {gift.description}
-                </div>
-
-                <button
-                  onClick={() => {
-                    if (canAfford) {
-                      buyGift(gift.id)
-                    }
-                  }}
-                  disabled={!canAfford}
-                  className={`w-full h-8 font-mono font-bold text-xs tracking-wider rounded cursor-pointer transition-all ${
-                    canAfford
-                      ? 'bg-mh-accent-blue text-mh-bg hover:bg-mh-accent-blue/80'
-                      : 'bg-[#1a2a3a] text-mh-text-dim cursor-not-allowed'
-                  }`}
-                >
-                  {canAfford ? 'BUY' : 'TOO POOR'}
-                </button>
-              </div>
-            )
-          })}
-        </div>
-
-        <div className="p-3 border-t border-mh-border text-center">
-          <div className="text-mh-text-dim text-[10px]">
-            Available cash: <span className="text-mh-text-bright font-bold">{formatCompact(cash)}</span>
-          </div>
-        </div>
+        ))}
       </div>
-    </div>
+    </GameDialog>
   )
 }

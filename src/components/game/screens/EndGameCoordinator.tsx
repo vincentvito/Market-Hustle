@@ -3,15 +3,12 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useGame } from '@/hooks/useGame'
 import { useAuth } from '@/contexts/AuthContext'
-import { useUserDetails } from '@/hooks/useUserDetails'
 import { useStripeCheckout } from '@/hooks/useStripeCheckout'
 import { getEndGameMessage, type MarginCallContext } from '@/lib/game/endGameMessages'
 import { ASSETS } from '@/lib/game/assets'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { ProUpgradeDialog } from '@/components/game/ui/ProUpgradeDialog'
-import { GuestEndView } from './endGameViews/GuestEndView'
-import { MemberEndView } from './endGameViews/MemberEndView'
-import { ProEndView } from './endGameViews/ProEndView'
+import { ArcadeResults } from './endGameViews/ArcadeResults'
 import { RoomLeaderboard } from '../rooms/RoomLeaderboard'
 import { RoomLiveStandings } from '../rooms/RoomLiveStandings'
 import { useRoom } from '@/hooks/useRoom'
@@ -30,7 +27,6 @@ export function EndGameCoordinator() {
   const gamesRemaining = useGame((state) => state.gamesRemaining)
 
   const isLoggedIn = useGame((state) => state.isLoggedIn)
-  const { plan } = useUserDetails()
   // Use profile.tier from AuthContext as authoritative source for view routing
   // (game store's userTier can be stale from localStorage cache)
   const { profile } = useAuth()
@@ -54,14 +50,7 @@ export function EndGameCoordinator() {
   const [leaderboardRank, setLeaderboardRank] = useState<LeaderboardRank | undefined>()
   const [leaderboardLoading, setLeaderboardLoading] = useState(false)
 
-  const { checkout, loading: checkoutLoading } = useStripeCheckout()
-
-  useEffect(() => {
-    if (isLoggedIn && actualTier !== 'pro') {
-      const timer = setTimeout(() => setShowProDialog(true), 800)
-      return () => clearTimeout(timer)
-    }
-  }, [isLoggedIn, actualTier])
+  const { checkout, loading: checkoutLoading, error: checkoutError } = useStripeCheckout()
 
   const rankFetchCount = useRef(0)
   useEffect(() => {
@@ -110,7 +99,6 @@ export function EndGameCoordinator() {
 
   const outcome = screen === 'win' ? 'win' : gameOverReason === 'BREAK_EVEN' ? 'draw' : 'loss'
   const netWorth = getNetWorth()
-  const profitAmount = netWorth
   const profitPercent = (netWorth / STARTING_CAPITAL * 100) || 0
   const daysSurvived = outcome === 'win' ? gameDuration : day
   const reason = outcome === 'win' ? 'WIN' : gameOverReason
@@ -185,7 +173,10 @@ export function EndGameCoordinator() {
     }
   }
 
-  const handleMenu = () => setScreen('title')
+  const handleMenu = () => {
+    if (roomId) useRoom.getState().cleanup()
+    setScreen('title')
+  }
 
   const handleBackToRoom = roomId ? returnToHub : undefined
 
@@ -205,18 +196,16 @@ export function EndGameCoordinator() {
 
   const props: EndGameProps = {
     outcome,
-    gameOverReason: reason,
     message,
     netWorth,
     profitPercent,
-    profitAmount,
     daysSurvived,
     gameDuration,
     gamesRemaining,
     canPlayAgain,
     onPlayAgain: handlePlayAgain,
     onMenu: handleMenu,
-    onCheckout: handleCheckout,
+    onUpgrade: () => setShowProDialog(true),
     onOpenAuth: handleOpenAuth,
     lossBreakdown,
     leaderboardRank,
@@ -228,13 +217,7 @@ export function EndGameCoordinator() {
 
   return (
     <>
-      {!isLoggedIn ? (
-        <GuestEndView {...props} />
-      ) : actualTier === 'pro' ? (
-        <ProEndView {...props} />
-      ) : (
-        <MemberEndView {...props} />
-      )}
+      <ArcadeResults {...props} tier={isLoggedIn ? actualTier : 'guest'} />
 
       <ProUpgradeDialog
         isOpen={showProDialog}
@@ -242,6 +225,7 @@ export function EndGameCoordinator() {
         onCheckout={handleCheckout}
         isWin={outcome === 'win'}
         loading={checkoutLoading}
+        error={checkoutError}
       />
 
       <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />

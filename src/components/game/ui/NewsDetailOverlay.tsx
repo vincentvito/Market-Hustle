@@ -1,5 +1,6 @@
 'use client'
 
+import { GameDialog } from './ArcadePanel'
 import { useGame } from '@/hooks/useGame'
 import { ASSETS } from '@/lib/game/assets'
 import { NEWS_EXPLANATIONS } from '@/lib/game/newsExplanations'
@@ -146,87 +147,29 @@ export function NewsDetailOverlay() {
   const losers = sortedEffects.filter(e => e.effect < 0)
 
   return (
-    <div
-      onClick={() => setSelectedNews(null)}
-      className="fixed inset-0 bg-black/85 z-[200] flex items-center justify-center p-5"
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        className="game-dialog bg-mh-bg border border-mh-border rounded-lg w-full max-w-[340px] max-h-[80vh] overflow-auto"
-      >
-        <div className="p-4 border-b border-mh-border flex justify-between items-start">
-          <div className="flex-1">
-            <div className="text-mh-text-dim text-[10px] mb-1">📺 {selectedNews.labelType === 'none' ? 'NEWS' : selectedNews.labelType?.toUpperCase() || 'NEWS'}</div>
-            <div className="text-mh-news font-bold text-lg leading-tight" style={{ textShadow: '0 0 8px rgba(255,170,0,0.4)' }}>
-              {headline}
-            </div>
-          </div>
-          <button
-            onClick={() => setSelectedNews(null)}
-            className="bg-transparent border-none text-mh-text-dim text-2xl cursor-pointer px-2 ml-2"
-          >
-            ×
-          </button>
+    <GameDialog art="news" title={selectedNews.labelType === 'none' ? 'News' : selectedNews.labelType || 'News'} onClose={() => setSelectedNews(null)}>
+      <div className="menu-stack">
+        <h3 className="play-headline">{headline}</h3>
+        {blurb && <p className="menu-lead">{blurb}</p>}
+        <div className="play-inset">
+          <h4 className="menu-label">Market analysis</h4>
+          <p>{watch && !Object.keys(effects).length
+            ? 'This story could move prices in either direction. Watch for the next headline.'
+            : analysis}</p>
+          {watch && <p className="text-mh-accent-blue mt-2">Watch · {watch}</p>}
         </div>
-
-        {blurb && (
-          <div className="p-4 border-b border-mh-border">
-            <div className="text-mh-text-dim text-[10px] mb-2">📰 REPORT</div>
-            <div className="text-mh-text-bright text-sm leading-relaxed italic">
-              {blurb}
-            </div>
-          </div>
-        )}
-
-        <div className="p-4 border-b border-mh-border bg-[#0a1015]">
-          {watch && <div className="text-mh-accent-blue text-xs mb-2">WATCH · {watch}</div>}
-          <div className="text-mh-text-dim text-[10px] mb-2">🎙️ MARKET ANALYSIS</div>
-          <div className="text-mh-text-bright text-sm leading-relaxed">
-            {watch && !Object.keys(effects).length
-              ? 'This story could move prices in either direction. Watch for the next headline.'
-              : analysis}
-          </div>
-        </div>
-
-        {(gainers.length > 0 || losers.length > 0) && (
-          <div className="p-4">
-            <div className="text-mh-text-dim text-[10px] mb-3">📊 TODAY’S MOVES</div>
-
-            {gainers.length > 0 && (
-              <div className="mb-3">
-                <div className="text-mh-profit-green text-[10px] font-bold mb-1.5">▲ GAINERS</div>
-                <div className="space-y-1.5">
-                  {gainers.map(({ id, name, effect }) => (
-                    <div key={id} className="flex justify-between items-center">
-                      <span className="text-mh-text-bright text-sm">{name}</span>
-                      <span className="text-mh-profit-green text-sm font-bold">
-                        +{effect.toFixed(1)}%
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {losers.length > 0 && (
-              <div>
-                <div className="text-mh-loss-red text-[10px] font-bold mb-1.5">▼ LOSERS</div>
-                <div className="space-y-1.5">
-                  {losers.map(({ id, name, effect }) => (
-                    <div key={id} className="flex justify-between items-center">
-                      <span className="text-mh-text-bright text-sm">{name}</span>
-                      <span className="text-mh-loss-red text-sm font-bold">
-                        {effect.toFixed(1)}%
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
+        {[gainers, losers].map((moves, index) => moves.length > 0 && (
+          <section key={index}>
+            <h4 className="menu-label">{index === 0 ? 'Gainers' : 'Losers'}</h4>
+            <ul className="menu-rows menu-scores">
+              {moves.map(({ id, name, effect }) => (
+                <li key={id}><strong>{name}</strong><output data-loss={effect < 0 || undefined}>{effect > 0 ? '+' : ''}{effect.toFixed(1)}%</output></li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <button className="arcade-key" onClick={() => setSelectedNews(null)}>Back to market</button>
       </div>
-    </div>
+    </GameDialog>
   )
 }

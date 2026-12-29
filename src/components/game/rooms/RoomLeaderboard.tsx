@@ -1,15 +1,9 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { formatNetWorth } from '@/lib/utils/formatMoney'
 import { useRoom } from '@/hooks/useRoom'
 import { useAuth } from '@/contexts/AuthContext'
-
-function formatMoney(value: number): string {
-  if (value >= 1_000_000_000) return `$${(value / 1_000_000_000).toFixed(2)}B`
-  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`
-  return `$${value.toLocaleString()}`
-}
 
 function formatRankLabel(rank: number): string {
   if (rank === 1) return '1st'
@@ -20,11 +14,9 @@ function formatRankLabel(rank: number): string {
 
 export function RoomLeaderboard() {
   const { user } = useAuth()
-  const router = useRouter()
   const results = useRoom(state => state.results)
   const roomCode = useRoom(state => state.roomCode)
   const fetchResults = useRoom(state => state.fetchResults)
-  const cleanup = useRoom(state => state.cleanup)
 
   const allRanked = results.length > 0 && results.every(r => r.rank !== null)
 
@@ -39,12 +31,12 @@ export function RoomLeaderboard() {
     return () => clearInterval(interval)
   }, [fetchResults, allRanked])
 
-  if (results.length === 0) return null
+  if (results.length === 0) return <p className="menu-muted" role="status">Waiting for final standings…</p>
 
   const sorted = [...results].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99))
 
   return (
-    <div className="w-full max-w-[360px] mx-auto mt-6 mb-4">
+    <div className="play-standings">
       <div className="text-mh-text-dim text-xs font-mono tracking-widest mb-1 text-center">
         ROOM {roomCode}
       </div>
@@ -52,11 +44,11 @@ export function RoomLeaderboard() {
         FINAL STANDINGS
       </div>
 
-      <div className="border border-mh-border rounded-lg overflow-hidden mb-4">
+      <div className="border border-mh-border overflow-hidden">
         {sorted.map((result) => {
           const isYou = result.userId === user?.id
           const rank = result.rank ?? 0
-          const isTop3 = rank <= 3
+          const isTop3 = rank > 0 && rank <= 3
 
           return (
             <div
@@ -71,7 +63,7 @@ export function RoomLeaderboard() {
                 rank === 3 ? 'text-yellow-500' :
                 'text-mh-text-dim'
               }`}>
-                {formatRankLabel(rank)}
+                {rank ? formatRankLabel(rank) : '–'}
               </span>
               <div className="flex-1 min-w-0">
                 <div className="text-mh-text-main text-sm truncate">
@@ -79,25 +71,18 @@ export function RoomLeaderboard() {
                   {isYou && <span className="text-mh-text-dim ml-1">(you)</span>}
                 </div>
                 <div className="text-mh-text-dim text-xs">
-                  Day {result.daysSurvived} &middot; {result.outcome}
+                  Day {result.daysSurvived} &middot; {result.outcome.replaceAll('_', ' ').toLowerCase()}
                 </div>
               </div>
               <span className={`font-mono text-sm ${
-                result.finalNetWorth >= 50_000 ? 'text-mh-profit-green' : 'text-mh-loss-red'
+                result.finalNetWorth >= 0 ? 'text-mh-profit-green' : 'text-mh-loss-red'
               }`}>
-                {formatMoney(result.finalNetWorth)}
+                {formatNetWorth(result.finalNetWorth).text}
               </span>
             </div>
           )
         })}
       </div>
-
-      <button
-        onClick={() => { cleanup(); router.push('/') }}
-        className="w-full py-2 border border-mh-border text-mh-text-dim font-mono text-xs cursor-pointer hover:border-mh-text-dim hover:text-mh-text-main transition-colors rounded"
-      >
-        BACK TO MENU
-      </button>
     </div>
   )
 }

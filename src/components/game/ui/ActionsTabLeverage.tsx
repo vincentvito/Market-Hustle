@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { AssetSprite } from './AssetSprite'
 import { useGame } from '@/hooks/useGame'
 import { getPEAbilities, PRIVATE_EQUITY } from '@/lib/game/lifestyleAssets'
 import { PresidentialToolkit } from './PresidentialToolkit'
@@ -94,7 +95,7 @@ export function ActionsTabLeverage() {
               }
             >
               <div className="text-xs font-bold text-mh-text-dim uppercase tracking-wide mb-2">
-                {peCompany.emoji} {peCompany.name}
+                {peCompany.name}
               </div>
 
               <div className="space-y-2">
@@ -112,7 +113,7 @@ export function ActionsTabLeverage() {
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="text-base">{ability.emoji}</span>
+                          <AssetSprite id={peCompany.id} />
                           <span className="text-xs font-bold text-mh-text-bright">
                             {ability.name}
                           </span>
@@ -182,14 +183,14 @@ export function ActionsTabLeverage() {
 
         return (
           <div className="mt-1 pt-3 border-t border-mh-border/30">
-            <div className="text-[10px] font-bold text-mh-text-dim uppercase tracking-wider mb-2 opacity-50">
+            <div className="text-[10px] font-bold text-mh-text-dim uppercase tracking-wider mb-2">
               Locked Abilities
             </div>
             <div className={isModern3 ? 'space-y-2' : 'space-y-0'}>
               {lockedAbilities.map(({ ability, peCompany }) => (
                 <div
                   key={ability.id}
-                  className={`w-full p-3 text-left cursor-pointer opacity-50 ${
+                  className={`w-full p-3 text-left cursor-pointer opacity-80 ${
                     isModern3
                       ? 'rounded-lg bg-[#0f1419]'
                       : 'border-b border-mh-border bg-mh-bg'
@@ -205,12 +206,12 @@ export function ActionsTabLeverage() {
                     </div>
                   ) : (
                     <div className="flex items-start gap-3">
-                      <div className="text-2xl">{ability.emoji}</div>
+                      <AssetSprite id={peCompany.id} />
                       <div className="flex-1 min-w-0">
-                        <span className="text-sm font-bold text-mh-text-bright truncate block">
+                        <span className="text-sm font-bold text-mh-text-bright block">
                           {ability.name}
                         </span>
-                        <div className="text-xs text-mh-text-dim mt-0.5 line-clamp-1">
+                        <div className="text-xs text-mh-text-dim mt-0.5">
                           {ability.flavor}
                         </div>
                         <div className="flex items-center gap-3 mt-1 flex-wrap">
@@ -219,7 +220,7 @@ export function ActionsTabLeverage() {
                           </span>
                         </div>
                         <div className="text-[10px] text-amber-400 mt-1">
-                          {peCompany.emoji} {peCompany.name}
+                          {peCompany.name}
                         </div>
                       </div>
                     </div>

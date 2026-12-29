@@ -22,8 +22,7 @@ import { HowToPlayModal, InteractiveTutorial, isTutorialSeen } from '../ui/HowTo
 import { TradeFeedback } from '../ui/TradeFeedback'
 import { ActionsModal } from '../ui/ActionsModal'
 import { GiftsModal } from '../ui/GiftsModal'
-import { OffshoreTrustModal } from '../ui/OffshoreTrustModal'
-import { DebtRepaymentModal } from '../ui/DebtRepaymentModal'
+import { TransferDialog } from '../ui/TransferDialog'
 import { RoomProgressBar } from '../rooms/RoomProgressBar'
 import { useState, useEffect } from 'react'
 
@@ -220,10 +219,10 @@ export function GameScreen() {
       </div>
 
       {showOffshoreTrust && (
-        <OffshoreTrustModal onClose={() => setShowOffshoreTrust(false)} />
+        <TransferDialog account="vault" onClose={() => setShowOffshoreTrust(false)} />
       )}
       {showCreditCards && (
-        <DebtRepaymentModal onClose={() => setShowCreditCards(false)} />
+        <TransferDialog account="credit" onClose={() => setShowCreditCards(false)} />
       )}
 
       <TradeSheet

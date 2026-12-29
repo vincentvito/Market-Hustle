@@ -2,18 +2,23 @@
 
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
-type Illustration = 'scores' | 'rooms' | 'guide' | 'settings' | 'pro' | 'login' | 'profile' | 'limit'
+type Illustration =
+  | 'market' | 'vault' | 'credit' | 'portfolio' | 'news'
+  | 'startup' | 'deal' | 'realty' | 'luxury'
+  | 'investigation' | 'casino' | 'election' | 'encounter'
+  | 'scores' | 'rooms' | 'guide' | 'settings' | 'pro' | 'login' | 'profile' | 'limit'
 
 interface PanelProps {
-  title: string
+  title: ReactNode
+  className?: string
   art: Illustration
   children: ReactNode
   onClose?: () => void
 }
 
-function Panel({ title, art, children, onClose, headingId }: PanelProps & { headingId: string }) {
+function Panel({ title, className = '', art, children, onClose, headingId }: PanelProps & { headingId: string }) {
   return (
-    <section className="arcade-frame menu-panel" data-art={art}>
+    <section className={`arcade-frame menu-panel ${className}`} data-art={art}>
       <header>
         <div className="menu-art" aria-hidden="true" />
         <h2 id={headingId}>{title}</h2>
@@ -33,6 +38,10 @@ function Panel({ title, art, children, onClose, headingId }: PanelProps & { head
 export function ArcadePage(props: PanelProps) {
   const id = useId()
   return <main className="menu-page" aria-labelledby={id}><Panel {...props} headingId={id} /></main>
+}
+
+export function GameDialog({ className = '', ...props }: PanelProps) {
+  return <ArcadeDialog {...props} className={`play-panel ${className}`} />
 }
 
 export function ArcadeDialog(props: PanelProps) {

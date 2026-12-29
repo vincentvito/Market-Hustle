@@ -24,18 +24,16 @@ export interface LeaderboardRank {
 
 export interface EndGameProps {
   outcome: 'win' | 'draw' | 'loss'
-  gameOverReason: string
   message: EndGameMessage
   netWorth: number
   profitPercent: number
-  profitAmount: number
   daysSurvived: number
   gameDuration: GameDuration
   gamesRemaining: number
   canPlayAgain: boolean
   onPlayAgain: () => void
   onMenu: () => void
-  onCheckout: () => void
+  onUpgrade: () => void
   onOpenAuth: () => void
   lossBreakdown?: LossBreakdown
   leaderboardRank?: LeaderboardRank

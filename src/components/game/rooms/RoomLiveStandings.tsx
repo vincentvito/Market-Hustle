@@ -4,13 +4,8 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useRoom } from '@/hooks/useRoom'
 import { useRoomChannel, type RoomPresenceState } from '@/hooks/useRoomChannel'
 import { useGame } from '@/hooks/useGame'
+import { formatCompact } from '@/lib/utils/formatMoney'
 import { useAuth } from '@/contexts/AuthContext'
-
-function formatMoney(value: number): string {
-  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`
-  if (value >= 1_000) return `$${(value / 1_000).toFixed(0)}K`
-  return `$${value.toLocaleString()}`
-}
 
 export function RoomLiveStandings() {
   const { user } = useAuth()
@@ -69,13 +64,13 @@ export function RoomLiveStandings() {
     .filter(p => p.status !== 'left')
     .sort((a, b) => b.currentNetWorth - a.currentNetWorth)
 
-  if (activePlayers.length === 0) return null
+  if (activePlayers.length === 0) return <p className="menu-muted" role="status">Waiting for room standings…</p>
 
   const allDone = activePlayers.every(p => p.status === 'finished')
   const finishedCount = activePlayers.filter(p => p.status === 'finished').length
 
   return (
-    <div className="w-full max-w-[360px] mx-auto mt-6 mb-4">
+    <div className="play-standings">
       <div className="text-mh-text-dim text-xs font-mono tracking-widest mb-1 text-center">
         ROOM {roomCode}
       </div>
@@ -86,7 +81,7 @@ export function RoomLiveStandings() {
         {allDone ? 'All players finished!' : `${finishedCount}/${activePlayers.length} finished — waiting for others...`}
       </div>
 
-      <div className="border border-mh-border rounded-lg overflow-hidden">
+      <div className="border border-mh-border overflow-hidden">
         {activePlayers.map((player, idx) => {
           const isYou = player.userId === user?.id
           const rank = idx + 1
@@ -117,9 +112,9 @@ export function RoomLiveStandings() {
               </div>
               <div className="flex items-center gap-2">
                 <span className={`font-mono text-sm ${
-                  player.currentNetWorth >= 50_000 ? 'text-mh-profit-green' : 'text-mh-loss-red'
+                  player.currentNetWorth >= 0 ? 'text-mh-profit-green' : 'text-mh-loss-red'
                 }`}>
-                  {formatMoney(player.currentNetWorth)}
+                  {formatCompact(player.currentNetWorth)}
                 </span>
                 {player.status === 'finished' ? (
                   <span className="text-mh-accent-blue text-xs font-mono w-12 text-right">DONE</span>
