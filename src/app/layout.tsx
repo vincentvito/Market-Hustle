@@ -5,6 +5,7 @@ import { Toaster } from 'sonner'
 import '@fontsource/jersey-10/latin.css'
 import './globals.css'
 import './arcade.css'
+import './menu.css'
 
 const inter = Inter({
   subsets: ['latin'],

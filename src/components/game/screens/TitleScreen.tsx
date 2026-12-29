@@ -8,6 +8,7 @@ import { generateLeaderboard, type LeaderboardEntry } from '@/lib/game/leaderboa
 import { loadUserState, resetDailyGamesIfNewDay, saveUserState } from '@/lib/game/persistence'
 import { isDev } from '@/lib/env'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { ArcadeDialog } from '../ui/ArcadePanel'
 import { isIntroSeen } from './IntroScreen'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { HowToPlayModal } from '../ui/HowToPlayModal'
@@ -49,20 +50,21 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
   const startGame = useGame(state => state.startGame)
   const setShowSettings = useGame(state => state.setShowSettings)
   const initializeFromStorage = useGame(state => state.initializeFromStorage)
-  const username = useGame(state => state.username)
+  const localUsername = useGame(state => state.username)
   const setUsername = useGame(state => state.setUsername)
   const setSelectedDuration = useGame(state => state.setSelectedDuration)
-  const { user, updateSettings } = useAuth()
+  const { user, profile, updateSettings } = useAuth()
+  const username = profile?.username || localUsername
   const router = useRouter()
 
   const [dailyLeaderboard, setDailyLeaderboard] = useState<LeaderboardEntry[]>(initialLeaderboards?.daily ?? [])
   const [allTimeLeaderboard, setAllTimeLeaderboard] = useState<LeaderboardEntry[]>(initialLeaderboards?.allTime ?? [])
   const [worstLeaderboard, setWorstLeaderboard] = useState<LeaderboardEntry[]>(initialLeaderboards?.worst ?? [])
   const [leaderboardDuration, setLeaderboardDuration] = useState<30 | 45 | 60>(30)
-  const [showAuthForRoom, setShowAuthForRoom] = useState(false)
+  const [showAuth, setShowAuth] = useState(false)
   const [showHowToPlay, setShowHowToPlay] = useState(false)
   const [showUpgrade, setShowUpgrade] = useState(false)
-  const { checkout, loading: checkoutLoading } = useStripeCheckout()
+  const { checkout, loading: checkoutLoading, error: checkoutError } = useStripeCheckout()
   const userTier = useGame(state => state.userTier)
   const hasInitialData = useRef(!!initialLeaderboards)
 
@@ -121,14 +123,7 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
 
   const showAllTimeSkeleton = allTimeLeaderboard.length === 0 && !hasInitialData.current
 
-  useEffect(() => {
-    if (!activeSection) return
-    const close = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActiveSection(null)
-    }
-    window.addEventListener('keydown', close)
-    return () => window.removeEventListener('keydown', close)
-  }, [activeSection])
+  const activeRoom = activeSection === 'rooms' && username ? getActiveRoom() : null
 
   const currentLeaderboard =
     leaderboardTab === 'daily' ? dailyLeaderboard
@@ -137,204 +132,137 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
 
   return (
     <>
-    <div className="arcade-title">
-      <div className="arcade-launch">
-        <header className="arcade-brand">
-          <h1>
-            <span>MARKET</span>
-            <span>HUSTLE</span>
-          </h1>
-          <p>BUY LOW. SELL HIGH. DON&apos;T GO BROKE.</p>
-        </header>
+      <div className="arcade-title">
+        <div className="arcade-launch">
+          <header className="arcade-brand">
+            <h1>
+              <span>MARKET</span>
+              <span>HUSTLE</span>
+            </h1>
+            <p>BUY LOW. SELL HIGH. DON&apos;T GO BROKE.</p>
+          </header>
 
-        {activeSection ? (
-          <button className="arcade-back" onClick={() => setActiveSection(null)}>
-            ← MAIN MENU
-          </button>
-        ) : (
           <nav aria-label="Main menu" className="arcade-menu">
             <button onClick={() => isIntroSeen() ? startGame() : setScreen('intro')}>PLAY</button>
             <button onClick={() => setActiveSection('rooms')}>ROOMS</button>
             <button onClick={() => setActiveSection('leaderboards')}>LEADERBOARDS</button>
             <button onClick={() => setShowHowToPlay(true)}>HOW TO PLAY</button>
             {userTier !== 'pro' && (
-              <button onClick={() => user ? setShowUpgrade(true) : setShowAuthForRoom(true)}>UPGRADE</button>
+              <button onClick={() => setShowUpgrade(true)}>UPGRADE</button>
             )}
             <button onClick={() => setShowSettings(true)}>SETTINGS</button>
           </nav>
-        )}
 
-        {activeSection === 'rooms' && (
-          <div role="region" aria-label="Rooms" className="w-full max-w-[280px] mb-6 border border-white/20 p-4 space-y-3 bg-black/40 backdrop-blur-sm">
-            {!!username ? (
-              <>
-                {getActiveRoom() && (
+          <div className="arcade-account flex flex-col items-center gap-2 w-full max-w-[280px]">
+            {!!username && (
+              <div className="flex items-center justify-center gap-2">
+                <span className="text-white/50 text-xs font-mono">Playing as</span>
+                <span className="text-white text-xs font-bold font-mono">{username}</span>
+                {isDev && (
                   <button
-                    onClick={() => router.push(`/room/${getActiveRoom()!.roomId}`)}
-                    className="w-full py-2.5 font-mono text-xs tracking-wider transition-colors border cursor-pointer bg-mh-accent-blue/10 text-mh-accent-blue border-mh-accent-blue/40 hover:bg-mh-accent-blue/20 hover:border-mh-accent-blue/60"
+                    onClick={() => setUsername('')}
+                    className="text-red-400/60 text-[10px] hover:text-red-400 transition-colors cursor-pointer bg-transparent border-none font-mono"
                   >
-                    CONTINUE ROOM
+                    [reset]
                   </button>
                 )}
-                <button
-                  onClick={user ? () => router.push('/room/create') : () => setShowAuthForRoom(true)}
-                  className={`w-full py-2.5 font-mono text-xs tracking-wider transition-colors bg-transparent border cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-white
-                    ${user
-                      ? 'text-white/80 border-white/30 hover:border-white hover:text-white'
-                      : 'text-white/50 border-white/20 hover:border-white/40 hover:text-white/70'
-                    }`}
-                >
-                  CREATE ROOM
-                </button>
-                <button
-                  onClick={user ? () => router.push('/room/join') : () => setShowAuthForRoom(true)}
-                  className={`w-full py-2.5 font-mono text-xs tracking-wider transition-colors bg-transparent border cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-white
-                    ${user
-                      ? 'text-white/80 border-white/30 hover:border-white hover:text-white'
-                      : 'text-white/50 border-white/20 hover:border-white/40 hover:text-white/70'
-                    }`}
-                >
-                  JOIN ROOM
-                </button>
-                {!user && (
-                  <p className="text-white/50 text-[10px] font-mono text-center !mt-1 !mb-0">
-                    SIGN IN TO PLAY WITH FRIENDS
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="text-white/60 text-xs font-mono text-center py-2 m-0">
-                Set a username first to create or join rooms.
-              </p>
+              </div>
             )}
-          </div>
-        )}
-
-        {activeSection === 'leaderboards' && (
-          <div role="region" aria-label="Leaderboards" className="w-full max-w-[320px] mb-6 border border-white/20 p-4 bg-black/40 backdrop-blur-sm">
-            <div className="flex justify-center gap-2 mb-3" role="group" aria-label="Game duration">
-              {([30, 45, 60] as const).map((d) => (
-                <button
-                  key={d}
-                  onClick={() => {
-                    setLeaderboardDuration(d)
-                    setSelectedDuration(d)
-                    if (user) updateSettings({ duration: d })
-                  }}
-                  aria-pressed={leaderboardDuration === d}
-                  className={`px-3 py-1 text-xs font-mono rounded-full border transition-colors cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-white ${
-                    leaderboardDuration === d
-                      ? 'bg-white/20 text-white border-white/60'
-                      : 'bg-transparent text-white/50 border-white/20 hover:text-white/80 hover:border-white/40'
-                  }`}
-                >
-                  {d} days
-                </button>
-              ))}
-            </div>
-
-            <div className="flex justify-center gap-1 mb-3" role="tablist" aria-label="Leaderboard type">
-              {([
-                { key: 'daily' as const, label: 'TODAY' },
-                { key: 'allTime' as const, label: 'ALL-TIME' },
-                { key: 'worst' as const, label: 'SHAME' },
-              ]).map((tab) => (
-                <button
-                  key={tab.key}
-                  role="tab"
-                  aria-selected={leaderboardTab === tab.key}
-                  onClick={() => setLeaderboardTab(tab.key)}
-                  className={`px-3 py-1.5 text-xs font-mono transition-colors bg-transparent border-none cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-white
-                    ${leaderboardTab === tab.key
-                      ? 'text-white'
-                      : 'text-white/50 hover:text-white/80'
-                    }`}
-                >
-                  {leaderboardTab === tab.key ? `[ ${tab.label} ]` : tab.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="border border-white/15 rounded-lg overflow-hidden">
-              {leaderboardTab === 'allTime' && showAllTimeSkeleton ? (
-                <LeaderboardSkeleton rows={5} />
-              ) : currentLeaderboard.length === 0 ? (
-                <div className="px-3 py-4 text-sm text-white/50 text-center">
-                  {leaderboardTab === 'daily'
-                    ? 'No games played today yet. Be the first!'
-                    : 'No entries yet.'}
-                </div>
-              ) : (
-                currentLeaderboard.map((entry, index) => (
-                  <div
-                    key={index}
-                    className={`flex items-center px-3 py-2 text-sm ${
-                      index < 3 ? 'bg-white/5' : index % 2 === 1 ? 'bg-white/[0.02]' : ''
-                    }`}
-                  >
-                    <span className={`w-10 ${index < 3 ? 'text-white font-bold' : 'text-white/50'}`}>
-                      #{index + 1}
-                    </span>
-                    <span className="flex-1 text-white/80 truncate text-left">
-                      {entry.username}
-                    </span>
-                    <span className={`font-mono text-right ${
-                      leaderboardTab === 'worst'
-                        ? 'text-red-400'
-                        : entry.score >= 1_000_000_000 ? 'text-green-400'
-                        : entry.score >= 1_000_000 ? 'text-white'
-                        : 'text-white/80'
-                    }`}>
-                      {formatScore(entry.score)}
-                    </span>
-                  </div>
-                ))
+            <div className="flex items-center">
+              <button className="arcade-signin" onClick={() => setScreen('intro')}>STORY</button>
+              {!user && (
+                <>
+                  <span aria-hidden="true" className="text-teal-300">•</span>
+                  <button className="arcade-signin" onClick={() => setShowAuth(true)}>SIGN IN</button>
+                </>
               )}
             </div>
           </div>
-        )}
-
-        <div className="arcade-account flex flex-col items-center gap-2 w-full max-w-[280px]">
-          {!!username && (
-            <div className="flex items-center justify-center gap-2">
-              <span className="text-white/50 text-xs font-mono">Playing as</span>
-              <span className="text-white text-xs font-bold font-mono">{username}</span>
-              {isDev && (
-                <button
-                  onClick={() => setUsername('')}
-                  className="text-red-400/60 text-[10px] hover:text-red-400 transition-colors cursor-pointer bg-transparent border-none font-mono"
-                >
-                  [reset]
-                </button>
-              )}
-            </div>
-          )}
-          {!user && (
-            <button
-              onClick={() => setShowAuthForRoom(true)}
-              className="arcade-signin"
-            >
-              SIGN IN
-            </button>
-          )}
         </div>
       </div>
 
+      {activeSection === 'rooms' && (
+        <ArcadeDialog title="Rooms" art="rooms" onClose={() => setActiveSection(null)}>
+          <div className="menu-stack">
+            <p className="menu-lead">Trade against friends in the same market. Whoever finishes with the highest net worth wins.</p>
+            {activeRoom && (
+              <button className="arcade-key" onClick={() => router.push(`/room/${activeRoom.roomId}`)}>
+                Continue room · {activeRoom.roomCode}
+              </button>
+            )}
+            {user && username ? (
+              <>
+                <button className="arcade-key" onClick={() => router.push('/room/create')}>Create room</button>
+                <button className="arcade-frame menu-secondary" onClick={() => router.push('/room/join')}>Join room</button>
+              </>
+            ) : user ? (
+              <p className="menu-muted">Choose your username to create or join a room.</p>
+            ) : (
+              <button className="arcade-key" onClick={() => setShowAuth(true)}>Sign in to create or join</button>
+            )}
+          </div>
+        </ArcadeDialog>
+      )}
+
+      {activeSection === 'leaderboards' && (
+        <ArcadeDialog title="Leaderboards" art="scores" onClose={() => setActiveSection(null)}>
+          <div className="menu-tabs menu-options" role="group" aria-label="Leaderboard type">
+            {([['daily', 'Today'], ['allTime', 'All-time'], ['worst', 'Shame']] as const).map(([key, label]) => (
+              <button key={key} aria-pressed={leaderboardTab === key} onClick={() => setLeaderboardTab(key)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="menu-options mb-3" role="group" aria-label="Game duration">
+            {([30, 45, 60] as const).map(d => (
+              <button
+                key={d}
+                onClick={() => {
+                  setLeaderboardDuration(d)
+                  setSelectedDuration(d)
+                  if (user) updateSettings({ duration: d })
+                }}
+                aria-pressed={leaderboardDuration === d}
+              >
+                {d} days
+              </button>
+            ))}
+          </div>
+          {leaderboardTab === 'allTime' && showAllTimeSkeleton ? (
+            <LeaderboardSkeleton />
+          ) : currentLeaderboard.length === 0 ? (
+            <p className="menu-empty">
+              {leaderboardTab === 'daily' ? 'No games played today yet. Be the first!' : 'No entries yet.'}
+            </p>
+          ) : (
+            <ol key={leaderboardTab + leaderboardDuration} className="menu-rows menu-scores" aria-label="Rankings">
+              {currentLeaderboard.map((entry, index) => (
+                <li key={index}>
+                  <span>#{index + 1}</span>
+                  <strong className="truncate">{entry.username}</strong>
+                  <output data-loss={leaderboardTab === 'worst' || entry.score < 0 || undefined}>
+                    {formatScore(entry.score)}
+                  </output>
+                </li>
+              ))}
+            </ol>
+          )}
+        </ArcadeDialog>
+      )}
+
       {showHowToPlay && <HowToPlayModal onClose={() => setShowHowToPlay(false)} />}
-      <AuthModal
-        isOpen={showAuthForRoom}
-        onClose={() => setShowAuthForRoom(false)}
-      />
-    </div>
-    {showUpgrade && (
-      <ProUpgradeDialog
-        isOpen={showUpgrade}
-        onClose={() => setShowUpgrade(false)}
-        onCheckout={checkout}
-        isWin={false}
-        loading={checkoutLoading}
-      />
-    )}
+      {showUpgrade && (
+        <ProUpgradeDialog
+          isOpen={showUpgrade}
+          onClose={() => setShowUpgrade(false)}
+          onCheckout={user ? checkout : () => setShowAuth(true)}
+          requiresLogin={!user}
+          isWin={false}
+          loading={checkoutLoading}
+          error={checkoutError}
+        />
+      )}
+      <AuthModal isOpen={showAuth} onClose={() => setShowAuth(false)} />
     </>
   )
 }

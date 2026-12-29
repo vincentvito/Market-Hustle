@@ -1,0 +1,64 @@
+'use client'
+
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+
+type Illustration = 'scores' | 'rooms' | 'guide' | 'settings' | 'pro' | 'login' | 'profile' | 'limit'
+
+interface PanelProps {
+  title: string
+  art: Illustration
+  children: ReactNode
+  onClose?: () => void
+}
+
+function Panel({ title, art, children, onClose, headingId }: PanelProps & { headingId: string }) {
+  return (
+    <section className="arcade-frame menu-panel" data-art={art}>
+      <header>
+        <div className="menu-art" aria-hidden="true" />
+        <h2 id={headingId}>{title}</h2>
+        {onClose && (
+          <button type="button" className="arcade-frame menu-close" aria-label="Close" onClick={onClose}>
+            <svg width="20" height="20" viewBox="0 0 10 10" shapeRendering="crispEdges" fill="currentColor" aria-hidden="true">
+              <path d="M0 0h2v2h2v2h2V2h2V0h2v2H8v2H6v2h2v2h2v2H8V8H6V6H4v2H2v2H0V8h2V6h2V4H2V2H0z"/>
+            </svg>
+          </button>
+        )}
+      </header>
+      <div className="menu-body">{children}</div>
+    </section>
+  )
+}
+
+export function ArcadePage(props: PanelProps) {
+  const id = useId()
+  return <main className="menu-page" aria-labelledby={id}><Panel {...props} headingId={id} /></main>
+}
+
+export function ArcadeDialog(props: PanelProps) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const id = useId()
+
+  useEffect(() => {
+    const node = dialog.current!
+    node.showModal()
+    return () => node.close()
+  }, [])
+
+  return (
+    <dialog
+      className="menu-dialog"
+      ref={dialog}
+      aria-labelledby={id}
+      onCancel={event => {
+        event.preventDefault()
+        props.onClose?.()
+      }}
+      onClick={event => {
+        if (event.target === event.currentTarget) props.onClose?.()
+      }}
+    >
+      <Panel {...props} headingId={id} />
+    </dialog>
+  )
+}

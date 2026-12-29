@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { ArcadePage } from '@/components/game/ui/ArcadePanel'
 import { useAuth } from '@/contexts/AuthContext'
 import { loadUserState, saveUserState, markAsRegistered } from '@/lib/game/persistence'
 
@@ -176,118 +177,52 @@ function OnboardingContent() {
     }
   }
 
-  // Show loading while checking auth
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-mh-bg flex items-center justify-center">
-        <div className="text-mh-text-dim">Loading...</div>
-      </div>
-    )
-  }
-
-  // Don't render if not logged in or already has username (will redirect)
-  if (!user || profile?.username) {
-    return null
-  }
+  if (loading) return <OnboardingFallback />
+  if (!user || profile?.username) return null
 
   return (
-    <div className="min-h-screen bg-mh-bg flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="text-4xl mb-4">🎮</div>
-          <h1 className="text-2xl font-bold text-mh-text-bright mb-2">
-            Welcome to Market Hustle
-          </h1>
-          <p className="text-mh-text-dim">
-            Choose a username to get started
-          </p>
-        </div>
-
-        {/* Stats Preview */}
-        {localStats && localStats.totalGamesPlayed > 0 && (
-          <div className="mb-6 p-4 border border-mh-profit-green/30 rounded-lg bg-mh-profit-green/5">
-            <div className="text-mh-profit-green text-sm font-bold mb-2">
-              YOUR STATS WILL BE SAVED
-            </div>
-            <div className="text-mh-text-main text-sm space-y-1">
-              <div>Games Played: {localStats.totalGamesPlayed}</div>
-              <div>Best Net Worth: ${localStats.bestNetWorth.toLocaleString('en-US')}</div>
-              <div>Wins: {localStats.winCount}</div>
-            </div>
+    <ArcadePage title="Choose a username" art="profile">
+      <form onSubmit={handleSubmit} className="menu-stack">
+        <p className="menu-lead">Your username appears on the leaderboards. You can’t change it later.</p>
+        {localStats && (
+          <div>
+            <h3 className="menu-label">Your stats will be saved</h3>
+            <dl className="menu-stats">
+              <div><dt>Best net worth</dt><dd>${localStats.bestNetWorth.toLocaleString('en-US')}</dd></div>
+              <div><dt>Games played</dt><dd>{localStats.totalGamesPlayed}</dd></div>
+              <div><dt>Wins</dt><dd>{localStats.winCount}</dd></div>
+            </dl>
           </div>
         )}
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm text-mh-text-dim mb-2">
-              Username
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-                maxLength={15}
-                autoFocus
-                placeholder="trader_joe"
-                className="w-full px-4 py-3 bg-mh-bg border-2 border-mh-border rounded text-mh-text-bright font-mono focus:outline-none focus:border-mh-accent-blue"
-              />
-              {/* Status indicator */}
-              <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                {checking && (
-                  <span className="text-mh-text-dim">...</span>
-                )}
-                {!checking && available === true && (
-                  <span className="text-mh-profit-green">✓</span>
-                )}
-                {!checking && available === false && (
-                  <span className="text-mh-loss-red">✗</span>
-                )}
-              </div>
-            </div>
-            <div className="mt-1 text-xs text-mh-text-dim">
-              3-15 characters, letters, numbers, and underscores only
-            </div>
-          </div>
-
-          {/* Error message */}
-          {error && (
-            <div className="text-mh-loss-red text-sm text-center py-2 px-3 bg-mh-loss-red/10 rounded">
-              {error}
-            </div>
-          )}
-
-          {/* Submit button */}
-          <button
-            type="submit"
-            disabled={!available || submitting || checking}
-            className="w-full py-3 border-2 border-mh-accent-blue bg-mh-accent-blue/10 text-mh-accent-blue text-base font-bold font-mono cursor-pointer hover:bg-mh-accent-blue/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {submitting ? 'SETTING UP...' : '[ COMPLETE SETUP ]'}
-          </button>
-        </form>
-
-        {/* Info */}
-        <div className="mt-6 text-center text-xs text-mh-text-dim">
-          Your username will appear on leaderboards and can&apos;t be changed later.
-        </div>
-      </div>
-    </div>
+        <label>
+          <span className="menu-label">Username</span>
+          <input
+            type="text"
+            className="menu-input"
+            value={username}
+            onChange={e => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+            maxLength={15}
+            placeholder="trader_joe"
+            autoComplete="username"
+          />
+        </label>
+        <p className="menu-muted" role="status">
+          {checking ? 'Checking availability…' : available === true ? 'Username available' :
+            available === false ? 'Username unavailable' : 'Use 3–15 letters, numbers or underscores.'}
+        </p>
+        {error && <p className="menu-error" role="alert">{error}</p>}
+        <button className="arcade-key" type="submit" disabled={!available || submitting || checking}>
+          {submitting ? 'Setting up…' : 'Complete setup'}
+        </button>
+      </form>
+    </ArcadePage>
   )
 }
 
-// Loading fallback for Suspense
 function OnboardingFallback() {
-  return (
-    <div className="min-h-screen bg-mh-bg flex items-center justify-center">
-      <div className="text-mh-text-dim">Loading...</div>
-    </div>
-  )
+  return <ArcadePage art="profile" title="Player profile"><p className="menu-lead">Loading…</p></ArcadePage>
 }
 
-// Main page component with Suspense wrapper for useSearchParams
 export default function OnboardingPage() {
   return (
     <Suspense fallback={<OnboardingFallback />}>

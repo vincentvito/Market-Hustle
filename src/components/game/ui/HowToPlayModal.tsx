@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useGame } from '@/hooks/useGame'
+import { ArcadeDialog } from './ArcadePanel'
+import { AssetSprite } from './AssetSprite'
 import { capture } from '@/lib/posthog'
 
 const TUTORIAL_KEY = 'mh-tutorial-seen'
@@ -14,40 +16,41 @@ export function isTutorialSeen(): boolean {
   try { return localStorage.getItem(TUTORIAL_KEY) === '1' } catch { return true }
 }
 
+const GUIDE = {
+  Basics: [
+    ['cash', '$50K cash, $50K debt', 'Debt grows by 1.75% a day. Tap Debt to pay some back.'],
+    ['nasdaq', 'Read the news and trade', 'Watch for clues in the headlines. Tap an asset to buy or sell. Rumors can go either way.'],
+    ['gold', 'Advance the day', 'Next Day changes prices, triggers events and collects rent.'],
+    ['btc', 'Finish above $0', 'Your net worth is cash plus assets minus debt. At zero you break even.'],
+  ],
+  Strategies: [
+    ['miami_condo', 'Collect rent', 'Buy property for recurring income. You earn rent each day you own it.'],
+    ['biotech', 'Back a startup', 'A startup can return ten times your investment. It can also go to zero.'],
+    ['pe_capitol_consulting', 'Buy private equity', 'Unlock lobbying and other ways to move the market. Each scheme has a 20% chance to backfire.'],
+  ],
+}
+
 export function HowToPlayModal({ onClose }: { onClose: () => void }) {
+  const [chapter, setChapter] = useState<keyof typeof GUIDE>('Basics')
   return (
-    <div
-      className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <div
-        className="game-dialog bg-mh-bg border border-mh-border max-w-sm w-full p-6 text-left font-mono"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="text-mh-text-bright text-lg font-bold mb-4 text-center glow-text">
-          HOW TO PLAY
-        </div>
-
-        <ol className="text-mh-text-main text-sm space-y-3 list-decimal list-inside">
-          <li><span className="text-mh-text-dim">Start with cash & debt</span> — You begin with $50K debt at 1.75% daily interest. Pay it down or it snowballs</li>
-          <li><span className="text-mh-text-dim">Read the news</span> — Rumors suggest what to watch. Prices can move either way</li>
-          <li><span className="text-mh-text-dim">Advance days</span> — Each day updates prices, triggers events, and pays rental income</li>
-          <li><span className="text-mh-text-dim">Buy real assets</span> — Properties generate passive income; Private Equity unlocks special abilities</li>
-          <li><span className="text-mh-text-dim">Invest in startups</span> — High-risk deals can 10x your money or go to zero</li>
-          <li><span className="text-mh-text-dim">Use PE abilities</span> — Lobbying and destabilization schemes manipulate markets (20% backfire risk)</li>
-          <li><span className="text-mh-text-dim">Finish above $0</span> — Your final net worth is cash plus assets minus debt. Zero breaks even</li>
-        </ol>
-
-        <button
-          onClick={onClose}
-          className="mt-6 w-full bg-transparent border-2 border-mh-accent-blue text-mh-accent-blue
-            py-3 text-sm font-mono cursor-pointer glow-text
-            hover:bg-mh-accent-blue/10 transition-colors"
-        >
-          [ GOT IT ]
-        </button>
+    <ArcadeDialog art="guide" title="How to play" onClose={onClose}>
+      <div className="menu-options menu-tabs" role="group" aria-label="Guide chapter">
+        {(['Basics', 'Strategies'] as const).map(name => (
+          <button key={name} aria-pressed={chapter === name} onClick={() => setChapter(name)}>{name}</button>
+        ))}
       </div>
-    </div>
+      <div className="menu-stack">
+        <ol className="menu-rows">
+          {GUIDE[chapter].map(([sprite, title, text]) => (
+            <li key={sprite}>
+              <AssetSprite id={sprite} />
+              <div><strong>{title}</strong><p>{text}</p></div>
+            </li>
+          ))}
+        </ol>
+        <button className="arcade-key" onClick={onClose}>Got it</button>
+      </div>
+    </ArcadeDialog>
   )
 }
 
@@ -156,10 +159,12 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
   const [currentStep, setCurrentStep] = useState(0)
   useEffect(() => { capture('tutorial_started') }, [])
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null)
+  const tooltipRef = useRef<HTMLDivElement>(null)
   const [tooltipPos, setTooltipPos] = useState<TooltipPosition | null>(null)
   const [waitingForTradeClose, setWaitingForTradeClose] = useState(false)
 
   // Get game state to detect when user makes a trade
+  const arcade = useGame(state => state.selectedTheme === 'arcade')
   const selectedAsset = useGame(state => state.selectedAsset)
   const holdings = useGame(state => state.holdings)
   const initialHoldingsRef = useRef<Record<string, number>>({})
@@ -231,9 +236,8 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
       )
       setTargetRect(rect)
 
-      // Estimate tooltip size (will be refined)
-      const tooltipWidth = 280
-      const tooltipHeight = 140
+      const tooltipWidth = Math.min(280, containerWidth - 32)
+      const tooltipHeight = tooltipRef.current?.offsetHeight ?? 160
       const pos = calculateTooltipPosition(rect, step.position, tooltipWidth, tooltipHeight, containerWidth, containerHeight)
       setTooltipPos(pos)
     }
@@ -286,7 +290,8 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
     return null
   }
 
-  const getFingerEmoji = () => {
+  const getPointer = () => {
+    if (arcade) return { top: '▼', bottom: '▲', left: '▶', right: '◀' }[step.position]
     if (isInteractiveStep) {
       return '👆'
     }
@@ -299,7 +304,7 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const fingerEmoji = getFingerEmoji()
+  const pointer = getPointer()
 
   const highlightPadding = 4
   const highlightLeft = Math.max(0, targetRect.left - highlightPadding)
@@ -347,8 +352,10 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
       />
 
       <div
+        ref={tooltipRef}
         className="game-tutorial absolute bg-[#1a2634] border border-mh-border p-4 rounded-lg max-w-[280px] font-mono"
         style={{
+          width: 'min(280px, 100% - 32px)',
           top: tooltipPos.top,
           left: tooltipPos.left,
           boxShadow: '0 4px 20px rgba(0, 0, 0, 0.5)',
@@ -363,7 +370,7 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-xl">
-                  {fingerEmoji}
+                  {pointer}
                 </span>
                 <span className="text-mh-accent-blue font-bold text-sm glow-text">
                   {step.title}
@@ -371,7 +378,7 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
               </div>
               <button
                 onClick={handleNext}
-                className="py-2 px-4 text-xs bg-mh-accent-blue/20 text-mh-accent-blue border border-mh-accent-blue rounded hover:bg-mh-accent-blue/30 transition-colors"
+                className="tutorial-continue py-2 px-4 text-xs bg-mh-accent-blue/20 text-mh-accent-blue border border-mh-accent-blue rounded hover:bg-mh-accent-blue/30 transition-colors"
               >
                 Start Trading
               </button>
@@ -389,7 +396,7 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
                     {step.title}
                   </span>
                   <span className={`text-xl ${isInteractiveStep ? 'tutorial-finger-tap' : ''}`}>
-                    {fingerEmoji}
+                    {pointer}
                   </span>
                 </div>
               </div>
@@ -397,7 +404,7 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <span className={`text-xl ${isInteractiveStep ? 'tutorial-finger-tap' : ''}`}>
-                    {fingerEmoji}
+                    {pointer}
                   </span>
                   <span className="text-mh-accent-blue font-bold text-sm glow-text">
                     {step.title}
@@ -429,7 +436,7 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
               {!isInteractiveStep && (
                 <button
                   onClick={handleNext}
-                  className="flex-1 py-2 text-xs bg-mh-accent-blue/20 text-mh-accent-blue border border-mh-accent-blue rounded hover:bg-mh-accent-blue/30 transition-colors"
+                  className="tutorial-continue flex-1 py-2 text-xs bg-mh-accent-blue/20 text-mh-accent-blue border border-mh-accent-blue rounded hover:bg-mh-accent-blue/30 transition-colors"
                 >
                   Next
                 </button>

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRoom, type RoomPlayer, type RoomResult } from '@/hooks/useRoom'
 import { useRoomChannel, type RoomPresenceState } from '@/hooks/useRoomChannel'
 import { useGame } from '@/hooks/useGame'
+import { ArcadePage } from '../ui/ArcadePanel'
 import { useAuth } from '@/contexts/AuthContext'
 
 const DURATION_OPTIONS = [30, 45, 60] as const
@@ -42,8 +43,8 @@ export function RoomLobby() {
   const [selectedCash, setSelectedCash] = useState<number>(roomSettings?.startingCash ?? 50_000)
   const [selectedDebt, setSelectedDebt] = useState<number>(roomSettings?.startingDebt ?? 50_000)
   const [starting, setStarting] = useState(false)
-  const [copiedLink, setCopiedLink] = useState(false)
-  const [copiedCode, setCopiedCode] = useState(false)
+  const [copied, setCopied] = useState<'code' | 'link' | null>(null)
+  const [copyManually, setCopyManually] = useState('')
 
   useEffect(() => {
     if (roomSettings) {
@@ -112,20 +113,17 @@ export function RoomLobby() {
     setStarting(false)
   }
 
-  const handleCopyLink = () => {
-    if (roomCode) {
-      const url = `${window.location.origin}?room=${roomCode}`
-      navigator.clipboard.writeText(url)
-      setCopiedLink(true)
-      setTimeout(() => setCopiedLink(false), 2_000)
-    }
-  }
-
-  const handleCopyCode = () => {
-    if (roomCode) {
-      navigator.clipboard.writeText(roomCode)
-      setCopiedCode(true)
-      setTimeout(() => setCopiedCode(false), 2_000)
+  const copyInvite = async (type: 'code' | 'link') => {
+    if (!roomCode) return
+    const text = type === 'code' ? roomCode : `${window.location.origin}/room/join?code=${encodeURIComponent(roomCode)}`
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopyManually('')
+      setCopied(type)
+      setTimeout(() => setCopied(null), 2000)
+    } catch {
+      // A phone visiting the local preview over HTTP may lack clipboard access.
+      setCopyManually(text)
     }
   }
 
@@ -152,7 +150,7 @@ export function RoomLobby() {
   const renderPlayerStatus = (player: RoomPlayer) => {
     if (player.status === 'playing') {
       return (
-        <span className="text-mh-profit-green text-xs font-mono animate-pulse">
+        <span className="text-emerald-300 text-xs font-mono">
           PLAYING — Day {player.currentDay} — {formatMoney(player.currentNetWorth)}
         </span>
       )
@@ -168,7 +166,7 @@ export function RoomLobby() {
       }
       return <span className="text-mh-accent-blue text-xs font-mono">FINISHED</span>
     }
-    return <span className="text-mh-text-dim text-xs font-mono">IN HUB</span>
+    return <span className="text-slate-300 text-xs font-mono">IN LOBBY</span>
   }
 
   const sortedResults = [...results].sort((a, b) => {
@@ -176,206 +174,74 @@ export function RoomLobby() {
     return b.finalNetWorth - a.finalNetWorth
   })
 
+  const activePlayers = players.filter(p => p.status !== 'left')
+  const settings = [
+    { key: 'duration', label: 'Duration', options: DURATION_OPTIONS, selected: selectedDuration },
+    { key: 'startingCash', label: 'Starting cash', options: CASH_OPTIONS, selected: selectedCash },
+    { key: 'startingDebt', label: 'Starting debt', options: DEBT_OPTIONS, selected: selectedDebt },
+  ] as const
+
   return (
-    <div className="h-full bg-mh-bg overflow-y-auto">
-      <div className="flex flex-col items-center p-4 pb-8 text-center min-h-full">
-        <div className="text-mh-text-dim text-xs font-mono tracking-widest mb-2 mt-4">ROOM CODE</div>
-        <div className="text-mh-accent-blue text-4xl font-mono tracking-[0.5em] mb-3">
-          {roomCode}
+    <ArcadePage art="rooms" title={`Room · ${roomCode}`}>
+      <div className="menu-stack">
+        <div className="menu-options">
+          <button onClick={() => copyInvite('link')}>{copied === 'link' ? 'Copied!' : 'Copy link'}</button>
+          <button onClick={() => copyInvite('code')}>{copied === 'code' ? 'Copied!' : 'Copy code'}</button>
         </div>
-        <div className="flex gap-2 mb-2">
-          <button
-            onClick={handleCopyLink}
-            className="border border-mh-accent-blue text-mh-accent-blue px-4 py-2 text-xs font-mono cursor-pointer hover:bg-mh-accent-blue/10 transition-colors rounded"
-          >
-            {copiedLink ? 'COPIED!' : 'COPY LINK'}
-          </button>
-          <button
-            onClick={handleCopyCode}
-            className="border border-mh-border text-mh-text-dim px-4 py-2 text-xs font-mono cursor-pointer hover:border-mh-text-dim hover:text-mh-text-main transition-colors rounded"
-          >
-            {copiedCode ? 'COPIED!' : 'COPY CODE'}
-          </button>
-        </div>
-        <div className="text-mh-text-dim text-xs mb-8">
-          Share this link with friends to join
-        </div>
-
-        <div className="w-full max-w-[360px] mb-6">
-          <div className="text-mh-text-dim text-sm mb-3 font-mono">
-            PLAYERS ({players.filter(p => p.status !== 'left').length}/8)
-          </div>
-          <div className="border border-mh-border rounded-lg overflow-hidden">
-            {players.filter(p => p.status !== 'left').length === 0 ? (
-              <div className="px-4 py-3 text-mh-text-dim text-sm">Waiting for players...</div>
-            ) : (
-              players
-                .filter(p => p.status !== 'left')
-                .map((player) => (
-                  <div
-                    key={player.userId}
-                    className="flex items-center px-4 py-3 border-b border-mh-border last:border-b-0"
-                  >
-                    <span className="flex-1 text-mh-text-main text-sm text-left truncate min-w-0">
-                      {player.username}
-                      {player.userId === user?.id && (
-                        <span className="text-mh-text-dim ml-1">(you)</span>
-                      )}
-                    </span>
-                    <div className="shrink-0 ml-2 text-right">
-                      {renderPlayerStatus(player)}
-                    </div>
-                  </div>
-                ))
-            )}
-          </div>
-        </div>
-
-        <div className="w-full max-w-[360px] mb-6">
-          <div className="flex items-center justify-center gap-2 mb-3">
-            <span className="text-mh-text-dim text-sm font-mono">GAME SETTINGS</span>
-            {settingsLocked && (
-              <span className="text-xs font-mono bg-mh-loss-red/20 text-mh-loss-red px-2 py-0.5 rounded">LOCKED</span>
-            )}
-          </div>
-          <div className="border border-mh-border rounded-lg p-4 space-y-4">
-            <div>
-              <div className="text-mh-text-dim text-xs font-mono mb-2">DURATION</div>
-              <div className="flex gap-2">
-                {DURATION_OPTIONS.map((d) => (
-                  <button
-                    key={d}
-                    onClick={isHost && !settingsLocked ? () => handleSettingChange({ duration: d }) : undefined}
-                    className={`flex-1 py-2 text-xs font-mono border rounded transition-colors ${
-                      isHost && !settingsLocked ? 'cursor-pointer' : 'cursor-default'
-                    } ${
-                      selectedDuration === d
-                        ? 'border-mh-accent-blue text-mh-accent-blue bg-mh-accent-blue/10'
-                        : 'border-mh-border text-mh-text-dim' + (isHost && !settingsLocked ? ' hover:border-mh-text-dim' : '')
-                    }`}
-                  >
-                    {d} days
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="text-mh-text-dim text-xs font-mono mb-2">STARTING CASH</div>
-              <div className="flex gap-2">
-                {CASH_OPTIONS.map((c) => (
-                  <button
-                    key={c}
-                    onClick={isHost && !settingsLocked ? () => handleSettingChange({ startingCash: c }) : undefined}
-                    className={`flex-1 py-2 text-xs font-mono border rounded transition-colors ${
-                      isHost && !settingsLocked ? 'cursor-pointer' : 'cursor-default'
-                    } ${
-                      selectedCash === c
-                        ? 'border-mh-profit-green text-mh-profit-green bg-mh-profit-green/10'
-                        : 'border-mh-border text-mh-text-dim' + (isHost && !settingsLocked ? ' hover:border-mh-text-dim' : '')
-                    }`}
-                  >
-                    {formatCurrency(c)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="text-mh-text-dim text-xs font-mono mb-2">STARTING DEBT</div>
-              <div className="flex gap-2">
-                {DEBT_OPTIONS.map((d) => (
-                  <button
-                    key={d}
-                    onClick={isHost && !settingsLocked ? () => handleSettingChange({ startingDebt: d }) : undefined}
-                    className={`flex-1 py-2 text-xs font-mono border rounded transition-colors ${
-                      isHost && !settingsLocked ? 'cursor-pointer' : 'cursor-default'
-                    } ${
-                      selectedDebt === d
-                        ? 'border-mh-loss-red text-mh-loss-red bg-mh-loss-red/10'
-                        : 'border-mh-border text-mh-text-dim' + (isHost && !settingsLocked ? ' hover:border-mh-text-dim' : '')
-                    }`}
-                  >
-                    {d === 0 ? '$0' : formatCurrency(d)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {sortedResults.length > 0 && (
-          <div className="w-full max-w-[360px] mb-6">
-            <div className="text-mh-text-dim text-sm mb-3 font-mono">STANDINGS</div>
-            <div className="border border-mh-border rounded-lg overflow-hidden">
-              {sortedResults.map((result) => {
-                const isYou = result.userId === user?.id
-                return (
-                  <div
-                    key={result.userId}
-                    className={`flex items-center px-4 py-3 border-b border-mh-border last:border-b-0 ${
-                      isYou ? 'bg-mh-accent-blue/10' : ''
-                    }`}
-                  >
-                    <span className={`w-8 font-mono text-sm ${
-                      result.rank === 1 ? 'text-mh-profit-green font-bold' :
-                      result.rank === 2 ? 'text-mh-accent-blue' :
-                      result.rank === 3 ? 'text-yellow-500' :
-                      'text-mh-text-dim'
-                    }`}>
-                      #{result.rank ?? '-'}
-                    </span>
-                    <span className="flex-1 text-mh-text-main text-sm truncate">
-                      {result.username}
-                      {isYou && <span className="text-mh-text-dim ml-1">(you)</span>}
-                    </span>
-                    <span className={`font-mono text-sm ${
-                      result.finalNetWorth >= 50_000 ? 'text-mh-profit-green' : 'text-mh-loss-red'
-                    }`}>
-                      {formatMoney(result.finalNetWorth)}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
+        {copyManually && (
+          <label>
+            <span className="menu-label">Select and copy to share</span>
+            <input readOnly className="menu-input" value={copyManually} onFocus={e => e.currentTarget.select()} />
+          </label>
         )}
 
-        <div className="w-full max-w-[360px] space-y-3">
-          <button
-            onClick={handleStartRun}
-            disabled={starting}
-            className={`w-full py-3 font-mono text-sm border-2 rounded transition-colors ${
-              !starting
-                ? 'border-mh-profit-green text-mh-profit-green bg-mh-profit-green/10 cursor-pointer hover:bg-mh-profit-green/20'
-                : 'border-mh-border text-mh-text-dim cursor-not-allowed opacity-50'
-            }`}
-          >
-            {starting ? 'STARTING...' : 'PLAY'}
-          </button>
+        <section>
+          <h3 className="menu-label">Players ({activePlayers.length}/8)</h3>
+          {!activePlayers.length && <p className="menu-muted">Waiting for players…</p>}
+          <ul className="menu-rows">
+            {activePlayers.map(player => (
+              <li key={player.userId}>
+                <strong className="truncate flex-1">{player.username}{player.userId === user?.id && ' (you)'}</strong>
+                {renderPlayerStatus(player)}
+              </li>
+            ))}
+          </ul>
+        </section>
 
-          {isHost && (
-            <button
-              onClick={async () => {
-                if (!roomId) return
-                await fetch(`/api/rooms/${roomId}/leave`, { method: 'POST' })
-                // Closing room = host leaving, which finishes room if no one left
-                useRoom.getState().cleanup()
-              }}
-              className="w-full py-2 border border-mh-loss-red text-mh-loss-red font-mono text-xs cursor-pointer hover:bg-mh-loss-red/10 transition-colors rounded"
-            >
-              CLOSE ROOM
-            </button>
-          )}
+        {settingsLocked && <p className="menu-muted">Game settings are locked for this run.</p>}
+        {settings.map(({ key, label, options, selected }) => (
+          <fieldset key={key} disabled={!isHost || settingsLocked}>
+            <legend className="menu-label">{label}</legend>
+            <div className="menu-options">
+              {options.map(value => (
+                <button key={value} aria-pressed={selected === value} onClick={() => handleSettingChange({ [key]: value })}>
+                  {key === 'duration' ? `${value} days` : formatCurrency(value)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ))}
 
-          <button
-            onClick={leaveRoom}
-            className="w-full py-2 border border-mh-border text-mh-text-dim font-mono text-xs cursor-pointer hover:border-mh-loss-red hover:text-mh-loss-red transition-colors rounded"
-          >
-            LEAVE ROOM
-          </button>
-        </div>
+        {sortedResults.length > 0 && (
+          <section>
+            <h3 className="menu-label">Results</h3>
+            <ol className="menu-rows menu-scores">
+              {sortedResults.map(result => (
+                <li key={result.userId}>
+                  <span>#{result.rank ?? '-'}</span>
+                  <strong className="truncate">{result.username}{result.userId === user?.id && ' (you)'}</strong>
+                  <output data-loss={result.finalNetWorth < 50_000 || undefined}>{formatMoney(result.finalNetWorth)}</output>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <button className="arcade-key" onClick={handleStartRun} disabled={starting}>
+          {starting ? 'Starting…' : 'Play'}
+        </button>
+        <button className="menu-link" onClick={leaveRoom}>{isHost ? 'Close room' : 'Leave room'}</button>
       </div>
-    </div>
+    </ArcadePage>
   )
 }

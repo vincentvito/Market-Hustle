@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useGame } from '@/hooks/useGame'
 import { useStripeCheckout, PENDING_CHECKOUT_KEY } from '@/hooks/useStripeCheckout'
 import { AuthModal } from '@/components/auth/AuthModal'
-import { GUEST_TOTAL_LIMIT } from '@/lib/game/userState'
+import { ArcadeDialog } from './ArcadePanel'
+import { GUEST_TOTAL_LIMIT, REGISTERED_FREE_DAILY_LIMIT } from '@/lib/game/userState'
 
 export function AnonymousLimitModal() {
   const { showAnonymousLimitModal, setShowAnonymousLimitModal } = useGame()
@@ -28,75 +29,17 @@ export function AnonymousLimitModal() {
 
   return (
     <>
-      <div
-        onClick={() => setShowAnonymousLimitModal(false)}
-        className="fixed inset-0 bg-black/70 z-[400] flex items-center justify-center"
-      >
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="bg-mh-bg border-2 border-mh-border p-6 mx-4 max-w-[320px] text-center"
-          style={{
-            animation: 'fadeIn 0.2s ease-out',
-          }}
-        >
-          <div className="text-5xl mb-4">🎮</div>
-
-          <div className="text-mh-accent-blue text-xl font-bold mb-2 glow-text">
-            FREE GAMES USED
-          </div>
-
-          <div className="text-mh-text-main text-sm mb-6 leading-relaxed">
-            You&apos;ve used all {GUEST_TOTAL_LIMIT} free games.
-            <br />
-            <span className="text-mh-text-dim">
-              Create a free account to keep playing, or upgrade to Pro for unlimited games.
-            </span>
-          </div>
-
-          <div className="mb-6 p-3 bg-mh-border/20 rounded">
-            <div className="text-mh-text-dim text-xs mb-2">SIGN UP TO GET:</div>
-            <div className="text-mh-text-main text-xs space-y-1 text-left">
-              <div>✓ 1 free game per day</div>
-              <div>✓ Save your stats across devices</div>
-              <div>✓ Track your career progress</div>
-              <div>✓ Appear on leaderboards</div>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <button
-              onClick={handleSignUp}
-              className="w-full py-3 border-2 border-mh-accent-blue bg-mh-accent-blue/10 text-mh-accent-blue text-sm font-bold font-mono cursor-pointer hover:bg-mh-accent-blue/20 transition-colors"
-            >
-              [ SIGN UP FREE ]
-            </button>
-            <button
-              onClick={handleGoPro}
-              disabled={checkoutLoading}
-              className="w-full py-3 border-2 border-mh-profit-green bg-mh-profit-green/10 text-mh-profit-green text-sm font-bold font-mono cursor-pointer hover:bg-mh-profit-green/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              GO PRO — ONE-TIME PURCHASE
-            </button>
-            <button
-              onClick={() => setShowAnonymousLimitModal(false)}
-              className="w-full py-2 border border-mh-border bg-transparent text-mh-text-dim text-xs font-mono cursor-pointer hover:bg-mh-border/20 transition-colors"
-            >
-              BACK TO MENU
-            </button>
-          </div>
-
-          <div className="mt-4 pt-4 border-t border-mh-border">
-            <div className="text-mh-text-dim text-xs mb-2">PRO INCLUDES:</div>
-            <div className="text-mh-profit-green text-xs space-y-1">
-              <div>✓ Unlimited games</div>
-              <div>✓ 45 & 60-day modes</div>
-              <div>✓ Short selling & leverage</div>
-              <div>✓ Career statistics</div>
-            </div>
-          </div>
+      <ArcadeDialog art="limit" title="Free games used" onClose={() => setShowAnonymousLimitModal(false)}>
+        <div className="menu-stack">
+          <p className="menu-lead">You’ve played all {GUEST_TOTAL_LIMIT} guest games. Sign up to play <strong>{REGISTERED_FREE_DAILY_LIMIT} free game per day</strong>, save your stats and compete on the leaderboards.</p>
+          <button className="arcade-key" onClick={handleSignUp}>Sign up free</button>
+          <p className="menu-lead">Pro unlocks unlimited games, 45 and 60-day challenges, short selling and leverage.</p>
+          <button className="arcade-frame menu-secondary" onClick={handleGoPro} disabled={checkoutLoading}>
+            Go Pro · $17.99 once
+          </button>
+          <button className="menu-link" onClick={() => setShowAnonymousLimitModal(false)}>Back to menu</button>
         </div>
-      </div>
-
+      </ArcadeDialog>
       <AuthModal isOpen={showAuthModal} onClose={handleAuthModalClose} />
     </>
   )

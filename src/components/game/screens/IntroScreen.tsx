@@ -13,150 +13,120 @@ export function isIntroSeen(): boolean {
   }
 }
 
-function markIntroSeen() {
-  try {
-    localStorage.setItem(INTRO_SEEN_KEY, '1')
-  } catch {}
-}
-
-interface IntroSlide {
-  lines: Array<{ text: string; style?: 'dim' | 'bright' | 'accent' | 'red' }>
-}
-
-const SLIDES: IntroSlide[] = [
+const SCENES = [
   {
-    lines: [
-      { text: 'You were somebody once.', style: 'bright' },
-      { text: 'Corner office. Good salary. Respect.', style: 'dim' },
-    ],
+    place: 'Corner office',
+    title: 'You were somebody once.',
+    text: 'A corner office. A good salary. Respect.',
+    image: 'A man looks out over the city skyline at sunset.',
   },
   {
-    lines: [
-      { text: '"The AI does your job now."', style: 'red' },
-      { text: 'One meeting. One sentence. Gone.', style: 'dim' },
-    ],
+    place: 'Going down',
+    title: '“The AI does your job now.”',
+    text: 'One meeting. One sentence. Gone.',
+    image: 'He takes the elevator down with his belongings in a box.',
   },
   {
-    lines: [
-      { text: 'Your daughter is only 7.', style: 'bright' },
-      { text: "She doesn't understand why daddy cries at night.", style: 'dim' },
-    ],
+    place: 'Back home',
+    title: 'Your daughter is only seven.',
+    text: 'She doesn’t understand why Daddy cries at night.',
+    image: 'He watches his daughter sleep, curled up with her toy rabbit.',
   },
   {
-    lines: [
-      { text: 'Nobody knows you got fired.', style: 'bright' },
-      { text: "You sit in Starbucks applying to jobs that don't exist anymore.", style: 'dim' },
-    ],
+    place: 'The coffee shop',
+    title: 'Nobody knows you got fired.',
+    text: 'You spend your days in a café applying for jobs that don’t exist anymore.',
+    image: 'He sits with his laptop by a rain-streaked café window.',
   },
   {
-    lines: [
-      { text: 'Then Tommy called.', style: 'accent' },
-      { text: '"Bro. Day trading. Free money. I\'m sending you a link."', style: 'dim' },
-    ],
+    place: 'Incoming call',
+    title: 'Then Tommy called.',
+    text: '“Bro. Day trading. Free money. I’m sending you a link.”',
+    image: 'Tommy’s face lights up the phone on the table.',
   },
   {
-    lines: [
-      { text: 'You maxed your credit card. $50K.', style: 'red' },
-      { text: '30 days to pay it back.', style: 'bright' },
-      { text: 'Do it for your daughter.', style: 'accent' },
-    ],
+    place: 'Day zero',
+    title: 'You maxed out your card. $50K.',
+    text: '',
+    image: 'Credit card in hand, he looks at the market charts beside a photo of his daughter.',
   },
 ]
 
-const STYLE_MAP: Record<string, string> = {
-  bright: 'text-mh-text-bright',
-  dim: 'text-mh-text-dim',
-  accent: 'text-mh-accent-blue font-bold',
-  red: 'text-mh-loss-red font-bold',
-}
-
 export function IntroScreen() {
   const startGame = useGame(state => state.startGame)
-  const [slideIndex, setSlideIndex] = useState(0)
-  const [fadeState, setFadeState] = useState<'in' | 'out'>('in')
+  const setScreen = useGame(state => state.setScreen)
+  const duration = useGame(state => state.selectedDuration)
+  const [index, setIndex] = useState(0)
+  const scene = SCENES[index]
+  const last = index === SCENES.length - 1
 
-  const isLastSlide = slideIndex === SLIDES.length - 1
-
-  const advanceSlide = useCallback(() => {
-    if (isLastSlide || fadeState === 'out') return
-
-    setFadeState('out')
-    setTimeout(() => {
-      setSlideIndex(prev => prev + 1)
-      setFadeState('in')
-    }, 300)
-  }, [isLastSlide, fadeState])
-
-  const handleStart = useCallback(() => {
-    markIntroSeen()
+  const play = useCallback(() => {
+    try { localStorage.setItem(INTRO_SEEN_KEY, '1') } catch {}
     startGame()
   }, [startGame])
 
+  const back = useCallback(() => {
+    if (index === 0) setScreen('title')
+    else setIndex(index - 1)
+  }, [index, setScreen])
+
+  const next = useCallback(() => {
+    if (last) play()
+    else setIndex(index + 1)
+  }, [index, last, play])
+
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (isLastSlide) {
-        if (e.key === 'Enter' || e.key === ' ') handleStart()
-      } else {
-        advanceSlide()
+    function onKey(event: KeyboardEvent) {
+      if (event.repeat || event.altKey || event.metaKey || document.querySelector('dialog[open]')) return
+      if (event.key === 'Escape') setScreen('title')
+      else if (event.key === 'ArrowLeft') back()
+      else if (event.key === 'ArrowRight' && !last) next()
+      else if ((event.key === 'Enter' || event.key === ' ') && !(event.target instanceof HTMLButtonElement)) {
+        event.preventDefault()
+        next()
       }
     }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isLastSlide, advanceSlide, handleStart])
-
-  const slide = SLIDES[slideIndex]
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [back, last, next, setScreen])
 
   return (
-    <div
-      className="arcade-intro flex-1 flex flex-col items-center justify-center p-6 cursor-pointer select-none"
-      onClick={isLastSlide ? undefined : advanceSlide}
-    >
-      <div className="max-w-md w-full text-center">
-        <div
-          className="space-y-4 min-h-[120px] flex flex-col justify-center transition-opacity duration-300"
-          style={{ opacity: fadeState === 'in' ? 1 : 0 }}
-        >
-          {slide.lines.map((line, idx) => (
-            <p
-              key={idx}
-              className={`text-lg leading-relaxed ${STYLE_MAP[line.style || 'bright']}`}
-            >
-              {line.text}
-            </p>
-          ))}
-        </div>
-
-        <div className="flex justify-center gap-2 mt-10">
-          {SLIDES.map((_, idx) => (
+    <main className="arcade-intro">
+      <article className="story">
+        <header>
+          <button className="menu-link" onClick={() => setScreen('title')}>Menu</button>
+          <span>PROLOGUE &nbsp; 0{index + 1} / 0{SCENES.length}</span>
+          <button className="menu-link" onClick={play} disabled={last}>Skip</button>
+        </header>
+        <div className="arcade-frame story-panel">
+          <div className="story-window" onClick={last ? undefined : next} data-last={last}>
             <div
-              key={idx}
-              className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                idx === slideIndex
-                  ? 'bg-mh-accent-blue scale-125'
-                  : idx < slideIndex
-                    ? 'bg-mh-text-dim'
-                    : 'bg-mh-border'
-              }`}
+              key={index}
+              className="story-art"
+              role="img"
+              aria-label={scene.image}
+              style={{
+                backgroundImage: index < 3 ? 'url(/arcade/before.webp)' : 'url(/arcade/after.webp)',
+                backgroundPosition: `center ${(index % 3) * 50}%`,
+              }}
             />
-          ))}
-        </div>
-
-        <div className="mt-10">
-          {isLastSlide ? (
-            <button
-              onClick={handleStart}
-              className="border-2 border-mh-accent-blue text-mh-accent-blue bg-transparent px-8 py-3 text-base font-mono cursor-pointer glow-text hover:bg-mh-accent-blue/10 active:bg-mh-accent-blue/20 transition-colors"
-            >
-              [ START TRADING ]
-            </button>
-          ) : (
-            <div className="text-mh-text-dim text-xs opacity-50">
-              Tap or press any key
+          </div>
+          <div className="story-progress" aria-hidden="true">
+            {SCENES.map((item, i) => <span key={item.place} data-lit={i <= index} />)}
+          </div>
+          <section aria-live="polite" aria-atomic="true">
+            <div key={index} className="story-caption">
+              <span>{scene.place}</span>
+              <h1>{scene.title}</h1>
+              <p>{last ? `You have ${duration ?? 30} days to pay it back. Do it for your daughter.` : scene.text}</p>
             </div>
-          )}
+          </section>
+          <footer>
+            {index > 0 && <button className="arcade-frame menu-secondary" onClick={back}>Back</button>}
+            <button className="arcade-key" onClick={next}>{last ? 'START TRADING' : 'NEXT ▸'}</button>
+          </footer>
         </div>
-      </div>
-    </div>
+      </article>
+    </main>
   )
 }

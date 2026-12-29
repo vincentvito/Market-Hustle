@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { ArcadePage } from '@/components/game/ui/ArcadePanel'
 import { useRoom } from '@/hooks/useRoom'
 
 export default function RoomCreatePage() {
@@ -23,10 +24,8 @@ export default function RoomCreatePage() {
   }, [createRoom, router])
 
   return (
-    <div className="h-full bg-mh-bg flex items-center justify-center">
-      <div className="text-center">
-        <div className="text-mh-text-dim text-sm font-mono animate-pulse">CREATING ROOM...</div>
-      </div>
-    </div>
+    <ArcadePage art="rooms" title="Creating room">
+      <p className="menu-lead" role="status">Getting your room code…</p>
+    </ArcadePage>
   )
 }
