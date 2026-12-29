@@ -1,5 +1,7 @@
 'use client'
 
+import { tradeScale } from '@/lib/game/assets'
+import { AssetSprite } from '../ui/AssetSprite'
 import { useState } from 'react'
 import { formatPrice, formatTradePrice } from '@/lib/utils/formatMoney'
 import { useGame } from '@/hooks/useGame'
@@ -99,6 +101,7 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
     checkout()
   }
 
+  const isArcade = selectedTheme === 'arcade'
   const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
   const isRetro2 = selectedTheme === 'retro2'
   const isBloomberg = selectedTheme === 'bloomberg'
@@ -109,7 +112,7 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
   const owned = asset ? holdings[asset.id] || 0 : 0
   const change = asset ? getPriceChange(asset.id) : 0
 
-  const scale = asset?.id === 'btc' ? 1000 : asset?.id === 'gold' ? 100 : 1
+  const scale = tradeScale(asset?.id)
   const effectiveLeverage = isPro ? leverage : 1
   const short = isPro && isShortMode
   const [buyTicks, setBuyTicks] = useState(1)
@@ -186,8 +189,9 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
             <span className="text-xl">▼</span>
           </button>
 
+          {isArcade && <AssetSprite id={asset.id} />}
           <div className="flex-1">
-            <div className="text-lg font-bold text-mh-text-bright">{asset.name}</div>
+            <div className={isArcade ? 'arcade-sheet-name' : 'text-lg font-bold text-mh-text-bright'}>{asset.name}</div>
             {owned > 0 && (
               <div className="text-xs text-mh-accent-blue">
                 OWN: {formatQty(owned)} (${formatPrice(owned * price)})
@@ -283,7 +287,7 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
           <button
             onClick={handleBuy}
             disabled={!canBuy}
-            className={`w-full mt-2 py-2 rounded text-base font-bold font-mono transition-colors ${
+            className={isArcade ? 'arcade-key w-full mt-2' : `w-full mt-2 py-2 rounded text-base font-bold font-mono transition-colors ${
               canBuy
                 ? isBloomberg
                   ? 'cursor-pointer hover:brightness-110 border'
@@ -357,7 +361,7 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
           <button
             onClick={handleSell}
             disabled={!canSell}
-            className={`w-full mt-2 py-2 rounded text-base font-bold font-mono transition-colors ${
+            className={isArcade ? 'arcade-key arcade-sell w-full mt-2' : `w-full mt-2 py-2 rounded text-base font-bold font-mono transition-colors ${
               canSell
                 ? isBloomberg
                   ? 'cursor-pointer hover:brightness-110 border'

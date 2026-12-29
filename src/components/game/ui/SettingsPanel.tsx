@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useGame } from '@/hooks/useGame'
 import { useAuth } from '@/contexts/AuthContext'
 import { loadUserState } from '@/lib/game/persistence'
-import type { UserState } from '@/lib/game/userState'
+import type { GameTheme, UserState } from '@/lib/game/userState'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { Skeleton } from '@/components/ui/Skeleton'
 
@@ -39,7 +39,7 @@ export function SettingsPanel() {
     }
   }
 
-  const handleThemeChange = (theme: 'retro' | 'modern3' | 'retro2' | 'bloomberg' | 'modern3list') => {
+  const handleThemeChange = (theme: GameTheme) => {
     setSelectedTheme(theme)
     if (user) {
       updateSettings({ theme })
@@ -407,6 +407,19 @@ export function SettingsPanel() {
           {optionsExpanded && (
             <div className="px-4 pb-4">
               <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => handleThemeChange('arcade')}
+                  className={`p-2 rounded border text-center cursor-pointer ${
+                    selectedTheme === 'arcade'
+                      ? 'border-mh-accent-blue bg-mh-accent-blue/10'
+                      : 'border-mh-border bg-[#0a1015] hover:border-mh-text-dim'
+                  }`}
+                >
+                  <div className={`font-bold text-[11px] ${selectedTheme === 'arcade' ? 'text-mh-accent-blue' : 'text-mh-text-bright'}`}>
+                    PIXEL ARCADE
+                  </div>
+                  <div className="text-mh-text-dim text-[9px] mt-0.5">Pixel art grid</div>
+                </button>
                 <button
                   onClick={() => handleThemeChange('modern3')}
                   className={`p-2 rounded border text-center cursor-pointer ${

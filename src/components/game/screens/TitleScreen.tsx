@@ -14,18 +14,6 @@ import { HowToPlayModal } from '../ui/HowToPlayModal'
 import { ProUpgradeDialog } from '../ui/ProUpgradeDialog'
 import { useStripeCheckout } from '@/hooks/useStripeCheckout'
 import { getActiveRoom } from '@/hooks/useRoom'
-const ASCII_LOGO = `███╗   ███╗ █████╗ ██████╗ ██╗  ██╗███████╗████████╗
-████╗ ████║██╔══██╗██╔══██╗██║ ██╔╝██╔════╝╚══██╔══╝
-██╔████╔██║███████║██████╔╝█████╔╝ █████╗     ██║
-██║╚██╔╝██║██╔══██║██╔══██╗██╔═██╗ ██╔══╝     ██║
-██║ ╚═╝ ██║██║  ██║██║  ██║██║  ██╗███████╗   ██║
-╚═╝     ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝   ╚═╝
-██╗  ██╗██╗   ██╗███████╗████████╗██╗     ███████╗
-██║  ██║██║   ██║██╔════╝╚══██╔══╝██║     ██╔════╝
-███████║██║   ██║███████╗   ██║   ██║     █████╗
-██╔══██║██║   ██║╚════██║   ██║   ██║     ██╔══╝
-██║  ██║╚██████╔╝███████║   ██║   ███████╗███████╗
-╚═╝  ╚═╝ ╚═════╝ ╚══════╝   ╚═╝   ╚══════╝╚══════╝`
 
 function formatScore(value: number): string {
   return `$${value.toLocaleString('en-US')}`
@@ -133,113 +121,48 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
 
   const showAllTimeSkeleton = allTimeLeaderboard.length === 0 && !hasInitialData.current
 
-  const toggleSection = (section: ActiveSection) => {
-    setActiveSection(prev => prev === section ? null : section)
-  }
+  useEffect(() => {
+    if (!activeSection) return
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveSection(null)
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [activeSection])
 
   const currentLeaderboard =
     leaderboardTab === 'daily' ? dailyLeaderboard
     : leaderboardTab === 'allTime' ? allTimeLeaderboard
     : worstLeaderboard
 
-  const tabColors = {
-    daily: { top: 'text-mh-profit-green', topBg: 'bg-mh-profit-green/10' },
-    allTime: { top: 'text-mh-accent-blue', topBg: 'bg-mh-accent-blue/10' },
-    worst: { top: 'text-mh-loss-red', topBg: 'bg-mh-loss-red/10' },
-  }
-  const colors = tabColors[leaderboardTab]
-
   return (
     <>
-    <div className="h-full bg-mh-bg overflow-y-auto relative" style={{
-      backgroundImage: 'url(/image.png)',
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundRepeat: 'no-repeat',
-      backgroundAttachment: 'fixed',
-    }}>
-      <div className="fixed inset-0 z-[2] pointer-events-none" style={{
-        background: 'linear-gradient(to bottom, rgba(13,17,23,0.7) 0%, rgba(13,17,23,0.4) 40%, rgba(13,17,23,0.6) 100%)',
-      }} />
+    <div className="arcade-title">
+      <div className="arcade-launch">
+        <header className="arcade-brand">
+          <h1>
+            <span>MARKET</span>
+            <span>HUSTLE</span>
+          </h1>
+          <p>BUY LOW. SELL HIGH. DON&apos;T GO BROKE.</p>
+        </header>
 
-      <div className="flex flex-col items-center min-h-full px-4 relative text-center z-[5]">
-        <div className="flex-1 min-h-[5vh] max-h-[12vh]" />
-
-        <pre className="glow-text text-[7px] leading-tight mb-4 text-mh-text-bright whitespace-pre text-left inline-block">
-          {ASCII_LOGO}
-        </pre>
-
-        <div className="text-mh-text-bright text-sm mb-10 leading-relaxed font-bold tracking-wider">
-          BUY LOW. SELL HIGH.<br />DON&apos;T GO BROKE.
-        </div>
-
-        <nav aria-label="Main menu" className="flex flex-col items-center gap-0.5 mb-6 w-full max-w-[280px]">
-          <button
-            onClick={() => {
-              if (isIntroSeen()) {
-                startGame()
-              } else {
-                setScreen('intro')
-              }
-            }}
-            className="group w-full text-center py-3 font-mono text-lg tracking-[0.2em] transition-all duration-200 bg-transparent border-none focus-visible:outline-none text-mh-text-bright glow-text cursor-pointer"
-          >
-            <span className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">{'> '}</span>
-            PLAY
-            <span className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">{' <'}</span>
+        {activeSection ? (
+          <button className="arcade-back" onClick={() => setActiveSection(null)}>
+            ← MAIN MENU
           </button>
-
-          <button
-            onClick={() => toggleSection('rooms')}
-            aria-expanded={activeSection === 'rooms'}
-            className={`group w-full text-center py-2 font-mono text-sm tracking-[0.2em] transition-all duration-200 bg-transparent border-none cursor-pointer focus-visible:outline-none
-              ${activeSection === 'rooms' ? 'text-white' : 'text-white/70 hover:text-white focus-visible:text-white'}`}
-          >
-            <span className={`opacity-0 transition-opacity duration-150 ${activeSection === 'rooms' ? '!opacity-100' : 'group-hover:opacity-100 group-focus-visible:opacity-100'}`}>{'> '}</span>
-            ROOMS
-            <span className={`opacity-0 transition-opacity duration-150 ${activeSection === 'rooms' ? '!opacity-100' : 'group-hover:opacity-100 group-focus-visible:opacity-100'}`}>{' <'}</span>
-          </button>
-
-          <button
-            onClick={() => toggleSection('leaderboards')}
-            aria-expanded={activeSection === 'leaderboards'}
-            className={`group w-full text-center py-2 font-mono text-sm tracking-[0.2em] transition-all duration-200 bg-transparent border-none cursor-pointer focus-visible:outline-none
-              ${activeSection === 'leaderboards' ? 'text-white' : 'text-white/70 hover:text-white focus-visible:text-white'}`}
-          >
-            <span className={`opacity-0 transition-opacity duration-150 ${activeSection === 'leaderboards' ? '!opacity-100' : 'group-hover:opacity-100 group-focus-visible:opacity-100'}`}>{'> '}</span>
-            LEADERBOARDS
-            <span className={`opacity-0 transition-opacity duration-150 ${activeSection === 'leaderboards' ? '!opacity-100' : 'group-hover:opacity-100 group-focus-visible:opacity-100'}`}>{' <'}</span>
-          </button>
-
-          <button
-            onClick={() => setShowHowToPlay(true)}
-            className="group w-full text-center py-2 font-mono text-sm tracking-[0.2em] transition-all duration-200 bg-transparent border-none cursor-pointer text-white/70 hover:text-white focus-visible:text-white focus-visible:outline-none"
-          >
-            <span className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">{'> '}</span>
-            HOW TO PLAY
-            <span className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">{' <'}</span>
-          </button>
-
-          {userTier !== 'pro' && (
-            <button
-              onClick={() => user ? setShowUpgrade(true) : setShowAuthForRoom(true)}
-              className="group w-full text-center py-2 font-mono text-sm tracking-[0.2em] transition-all duration-200 bg-transparent border-none cursor-pointer text-mh-accent-blue/80 hover:text-mh-accent-blue focus-visible:text-mh-accent-blue focus-visible:outline-none"
-            >
-              <span className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">{'> '}</span>
-              UPGRADE
-              <span className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">{' <'}</span>
-            </button>
-          )}
-
-          <button
-            onClick={() => setShowSettings(true)}
-            className="group w-full text-center py-2 font-mono text-sm tracking-[0.2em] transition-all duration-200 bg-transparent border-none cursor-pointer text-white/70 hover:text-white focus-visible:text-white focus-visible:outline-none"
-          >
-            <span className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">{'> '}</span>
-            SETTINGS
-            <span className="opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">{' <'}</span>
-          </button>
-        </nav>
+        ) : (
+          <nav aria-label="Main menu" className="arcade-menu">
+            <button onClick={() => isIntroSeen() ? startGame() : setScreen('intro')}>PLAY</button>
+            <button onClick={() => setActiveSection('rooms')}>ROOMS</button>
+            <button onClick={() => setActiveSection('leaderboards')}>LEADERBOARDS</button>
+            <button onClick={() => setShowHowToPlay(true)}>HOW TO PLAY</button>
+            {userTier !== 'pro' && (
+              <button onClick={() => user ? setShowUpgrade(true) : setShowAuthForRoom(true)}>UPGRADE</button>
+            )}
+            <button onClick={() => setShowSettings(true)}>SETTINGS</button>
+          </nav>
+        )}
 
         {activeSection === 'rooms' && (
           <div role="region" aria-label="Rooms" className="w-full max-w-[280px] mb-6 border border-white/20 p-4 space-y-3 bg-black/40 backdrop-blur-sm">
@@ -371,9 +294,7 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
           </div>
         )}
 
-        <div className="flex-1 min-h-[3vh]" />
-
-        <div className="pb-6 flex flex-col items-center gap-2 w-full max-w-[280px]">
+        <div className="arcade-account flex flex-col items-center gap-2 w-full max-w-[280px]">
           {!!username && (
             <div className="flex items-center justify-center gap-2">
               <span className="text-white/50 text-xs font-mono">Playing as</span>
@@ -391,7 +312,7 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
           {!user && (
             <button
               onClick={() => setShowAuthForRoom(true)}
-              className="px-6 py-1.5 font-mono text-xs tracking-[0.2em] transition-all duration-200 bg-transparent border border-white/25 cursor-pointer text-white/50 hover:text-white hover:border-white/60 focus-visible:outline-none"
+              className="arcade-signin"
             >
               SIGN IN
             </button>

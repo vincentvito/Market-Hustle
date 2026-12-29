@@ -21,3 +21,8 @@ export const ASSETS: Asset[] = [
   { id: 'altcoins', name: 'ALTCOINS', basePrice: 12, volatility: 0.15 },
   { id: 'tesla', name: '$TESLA', basePrice: 245, volatility: 0.12 },
 ]
+
+// Number of tradable increments per unit.
+export function tradeScale(id?: string) {
+  return id === 'btc' ? 1000 : id === 'gold' ? 100 : 1
+}

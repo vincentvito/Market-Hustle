@@ -138,7 +138,7 @@ export function DebtRepaymentModal({ onClose }: DebtRepaymentModalProps) {
       onClick={onClose}
     >
       <div
-        className="bg-mh-bg border border-mh-border rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto"
+        className="game-dialog bg-mh-bg border border-mh-border rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
 

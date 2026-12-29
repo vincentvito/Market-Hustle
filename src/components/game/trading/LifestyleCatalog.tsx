@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useGame } from '@/hooks/useGame'
 import { PROPERTIES, PRIVATE_EQUITY, LUXURY_ASSETS, RISK_TIER_COLORS, RISK_TIER_LABELS, getPEAbilities, PE_ABILITIES } from '@/lib/game/lifestyleAssets'
+import { AssetSprite } from '../ui/AssetSprite'
 import { Portal } from '@/components/ui/Portal'
 import type { LifestyleAsset, LifestyleCategory, LuxuryAsset, LuxuryAssetId, PEAbilityId } from '@/lib/game/types'
 
@@ -56,6 +57,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
     setPendingLifestyleAsset,
     setPendingLuxuryAsset,
   } = useGame()
+  const isArcade = selectedTheme === 'arcade'
   const isRetro2 = selectedTheme === 'retro2'
   const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
 
@@ -236,7 +238,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
       )}
 
       {activeCategory !== 'luxury' && (
-      <div className={`flex-1 overflow-auto ${isModern3 ? 'p-2 space-y-2' : ''}`}>
+      <div className={isArcade ? 'arcade-catalog' : `flex-1 overflow-auto ${isModern3 ? 'p-2 space-y-2' : ''}`}>
         {assets.map(asset => {
           const price = lifestylePrices[asset.id] || asset.basePrice
           const isOwned = ownedIds.has(asset.id)
@@ -255,7 +257,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
                   isOwned ? setSellConfirmAsset(asset) : setSelectedAsset(asset)
                 }
               }}
-              className={`w-full p-3 text-left transition-colors ${
+              className={isArcade ? 'arcade-frame p-3 text-left' : `w-full p-3 text-left transition-colors ${
                 isModern3
                   ? `rounded-lg bg-[#0f1419] ${isOwned ? 'border border-[#00d4aa]/30' : ''}`
                   : `border-b border-mh-border ${
@@ -271,10 +273,10 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
               } : undefined}
             >
               <div className="flex items-start gap-3">
-                <div className="text-2xl">{asset.emoji}</div>
+                {isArcade ? <AssetSprite id={asset.id} /> : <div className="text-2xl">{asset.emoji}</div>}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-bold text-mh-text-bright truncate">
+                    <span className={isArcade ? 'arcade-sheet-name' : 'text-sm font-bold text-mh-text-bright truncate'}>
                       {asset.name}
                     </span>
                     {isOwned && (
@@ -338,7 +340,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-start gap-3 md:gap-4 mb-4 md:mb-6">
-                <div className="text-3xl md:text-4xl">{selectedAsset.emoji}</div>
+                <div className="text-3xl md:text-4xl">{isArcade ? <AssetSprite id={selectedAsset.id} /> : selectedAsset.emoji}</div>
                 <div className="flex-1">
                   <div className="text-lg md:text-xl font-bold text-mh-text-bright">
                     {selectedAsset.name}
@@ -420,7 +422,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
                 onClick={e => e.stopPropagation()}
               >
                 <div className="flex items-start gap-3 md:gap-4 mb-4 md:mb-6">
-                  <div className="text-3xl md:text-4xl">{sellConfirmAsset.emoji}</div>
+                  <div className="text-3xl md:text-4xl">{isArcade ? <AssetSprite id={sellConfirmAsset.id} /> : sellConfirmAsset.emoji}</div>
                   <div className="flex-1">
                     <div className="text-lg md:text-xl font-bold text-mh-text-bright">
                       Sell {sellConfirmAsset.name}?
@@ -635,7 +637,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
                 onClick={e => e.stopPropagation()}
               >
                 <div className="flex items-start gap-3 mb-4">
-                  <div className="text-3xl">{selectedPEAsset.emoji}</div>
+                  <div className="text-3xl">{isArcade ? <AssetSprite id={selectedPEAsset.id} /> : selectedPEAsset.emoji}</div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-lg font-bold text-mh-text-bright">
@@ -780,7 +782,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
                 onClick={e => e.stopPropagation()}
               >
                 <div className="flex items-start gap-3 mb-4">
-                  <div className="text-3xl">{sellConfirmPE.emoji}</div>
+                  <div className="text-3xl">{isArcade ? <AssetSprite id={sellConfirmPE.id} /> : sellConfirmPE.emoji}</div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-lg font-bold text-mh-text-bright">

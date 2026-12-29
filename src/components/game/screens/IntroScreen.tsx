@@ -78,14 +78,14 @@ export function IntroScreen() {
   const isLastSlide = slideIndex === SLIDES.length - 1
 
   const advanceSlide = useCallback(() => {
-    if (isLastSlide) return
+    if (isLastSlide || fadeState === 'out') return
 
     setFadeState('out')
     setTimeout(() => {
       setSlideIndex(prev => prev + 1)
       setFadeState('in')
     }, 300)
-  }, [isLastSlide])
+  }, [isLastSlide, fadeState])
 
   const handleStart = useCallback(() => {
     markIntroSeen()
@@ -109,7 +109,7 @@ export function IntroScreen() {
 
   return (
     <div
-      className="flex-1 flex flex-col items-center justify-center p-6 bg-mh-bg cursor-pointer select-none"
+      className="arcade-intro flex-1 flex flex-col items-center justify-center p-6 cursor-pointer select-none"
       onClick={isLastSlide ? undefined : advanceSlide}
     >
       <div className="max-w-md w-full text-center">

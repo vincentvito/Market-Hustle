@@ -1,5 +1,7 @@
 import { isDev } from '@/lib/env'
 
+export type GameTheme = 'arcade' | 'retro' | 'modern3' | 'retro2' | 'bloomberg' | 'modern3list'
+
 export type UserTier = 'free' | 'pro'
 
 export type GameDuration = 30 | 45 | 60
@@ -53,7 +55,7 @@ export interface UserState {
 
   // Settings
   selectedDuration: GameDuration
-  selectedTheme?: 'retro' | 'modern3' | 'retro2' | 'bloomberg' | 'modern3list'
+  selectedTheme?: GameTheme
 }
 
 export const DEFAULT_USER_STATE: UserState = {
@@ -68,7 +70,7 @@ export const DEFAULT_USER_STATE: UserState = {
   winCount: 0,
   gameHistory: [],
   selectedDuration: 30,
-  selectedTheme: 'modern3',
+  selectedTheme: 'arcade',
 }
 
 export const GUEST_TOTAL_LIMIT = 3           // IP-based total game cap for non-logged-in users (must register after 3)

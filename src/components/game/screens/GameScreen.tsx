@@ -4,6 +4,7 @@ import { useGame } from '@/hooks/useGame'
 import { ASSETS } from '@/lib/game/assets'
 import type { LuxuryAssetId } from '@/lib/game/types'
 import { isDev } from '@/lib/env'
+import { ArcadeHud, ArcadeIcon } from '../ui/ArcadeHud'
 import { Header } from '../ui/Header'
 import { StatsBar } from '../ui/StatsBar'
 import { NewsPanel } from '../ui/NewsPanel'
@@ -70,6 +71,7 @@ export function GameScreen() {
     }
   }, [])
 
+  const isArcade = selectedTheme === 'arcade'
   const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
   const isRetro2 = selectedTheme === 'retro2'
   const isBloomberg = selectedTheme === 'bloomberg'
@@ -107,15 +109,15 @@ export function GameScreen() {
     : null
 
   return (
-    <div className="bg-mh-bg flex flex-col h-dvh relative">
+    <div className={`bg-mh-bg flex flex-col h-dvh relative ${isArcade ? 'arcade-game' : ''}`}>
       <TradeFeedback />
       {showHelp && <HowToPlayModal onClose={() => setShowHelp(false)} />}
       {showTutorial && <InteractiveTutorial onClose={() => setShowTutorial(false)} />}
       <ActionsModal />
       <GiftsModal />
-      <Header />
+      {isArcade ? <ArcadeHud onDebtClick={() => setShowCreditCards(true)} /> : <Header />}
       <RoomProgressBar />
-      <StatsBar onDebtClick={() => setShowCreditCards(true)} />
+      {!isArcade && <StatsBar onDebtClick={() => setShowCreditCards(true)} />}
       <PortfolioOverlay
         onSelectAsset={handlePortfolioAssetSelect}
         onSelectLifestyle={handlePortfolioLifestyleSelect}
@@ -149,7 +151,7 @@ export function GameScreen() {
 
       {/* Bottom Action Bar */}
       <div
-        className={`p-2 sm:p-3 bg-mh-bg flex items-center gap-1.5 sm:gap-2 sticky bottom-0 z-50 ${isModern3 ? '' : 'border-t border-mh-border'}`}
+        className={isArcade ? 'arcade-actions arcade-frame' : `p-2 sm:p-3 bg-mh-bg flex items-center gap-1.5 sm:gap-2 sticky bottom-0 z-50 ${isModern3 ? '' : 'border-t border-mh-border'}`}
         style={isModern3 ? { boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.3)' } : undefined}
       >
         <button
@@ -165,7 +167,7 @@ export function GameScreen() {
           className="h-12 w-10 sm:w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
           title="Offshore Trust"
         >
-          <span className="text-lg leading-none">🏦</span>
+          {isArcade ? <ArcadeIcon icon="bank" /> : <span className="text-lg leading-none">🏦</span>}
         </button>
 
         <button
@@ -173,7 +175,7 @@ export function GameScreen() {
           className="h-12 w-10 sm:w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
           title="Credit Cards"
         >
-          <span className="text-lg leading-none">💳</span>
+          {isArcade ? <ArcadeIcon icon="card" /> : <span className="text-lg leading-none">💳</span>}
         </button>
 
         <button
@@ -181,13 +183,13 @@ export function GameScreen() {
           className="h-12 w-10 sm:w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
           title="Actions"
         >
-          <span className="text-lg leading-none">🎯</span>
+          {isArcade ? <ArcadeIcon icon="target" /> : <span className="text-lg leading-none">🎯</span>}
         </button>
 
         <button
           id="tutorial-next-day"
           onClick={triggerNextDay}
-          className={`h-12 font-bold cursor-pointer rounded flex-1 ${
+          className={isArcade ? 'arcade-key' : `h-12 font-bold cursor-pointer rounded flex-1 ${
             isModern3
               ? 'text-[#0a0e14] text-sm'
               : isBloomberg
@@ -204,7 +206,7 @@ export function GameScreen() {
               color: '#000000',
               boxShadow: '0 0 15px rgba(0, 255, 136, 0.6), 0 0 30px rgba(0, 255, 136, 0.3)',
               fontWeight: 700,
-            } : !isBloomberg ? {
+            } : !isBloomberg && !isArcade ? {
               background: 'transparent',
               color: '#c8d8e8',
               border: '2px solid #c8d8e8',
@@ -213,7 +215,7 @@ export function GameScreen() {
             } : undefined
           }
         >
-          {pendingGameOver ? 'GAME OVER' : day >= gameDuration ? 'FINISH' : 'ADVANCE →'}
+          {pendingGameOver ? 'GAME OVER' : day >= gameDuration ? 'FINISH' : isArcade ? <>NEXT DAY <ArcadeIcon icon="next" /></> : 'ADVANCE →'}
         </button>
       </div>
 

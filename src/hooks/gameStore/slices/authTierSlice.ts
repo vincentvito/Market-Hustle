@@ -17,7 +17,7 @@ export const createAuthTierSlice: AuthTierSliceCreator = (set, get) => ({
   isLoggedIn: false,
   username: null,
   selectedDuration: 30,
-  selectedTheme: 'modern3',
+  selectedTheme: 'arcade',
   showDailyLimitModal: false,
   showAnonymousLimitModal: false,
   gamesRemaining: Infinity,
@@ -90,18 +90,11 @@ export const createAuthTierSlice: AuthTierSliceCreator = (set, get) => ({
     const userState = loadUserState()
     const { isLoggedIn } = get()
 
-    const storedTheme = userState.selectedTheme || 'modern3'
-    // retro and retro2 themes are hidden — fall back to modern3
-    const hiddenThemes = ['retro', 'retro2']
-    const validTheme = ((['retro', 'modern3', 'retro2', 'bloomberg', 'modern3list'].includes(storedTheme) && !hiddenThemes.includes(storedTheme)) ? storedTheme : 'modern3') as 'retro' | 'modern3' | 'retro2' | 'bloomberg' | 'modern3list'
+    const theme = userState.selectedTheme
+    const validTheme = theme === 'modern3' || theme === 'modern3list' || theme === 'bloomberg'
+      ? theme : 'arcade'
     if (typeof document !== 'undefined') {
-      if (validTheme === 'retro') {
-        document.documentElement.removeAttribute('data-theme')
-      } else if (validTheme === 'modern3list') {
-        document.documentElement.setAttribute('data-theme', 'modern3')
-      } else {
-        document.documentElement.setAttribute('data-theme', validTheme)
-      }
+      document.documentElement.dataset.theme = validTheme === 'modern3list' ? 'modern3' : validTheme
     }
 
     // At init time, isLoggedIn may not be set yet (TierSync will update it)

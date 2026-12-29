@@ -81,6 +81,7 @@ export function CandlestickChart({ candles, width = 320, height = 100, isBloombe
     <svg
       width={width}
       height={height}
+      viewBox={`0 0 ${width} ${height}`}
       className="select-none"
       style={{ overflow: 'visible' }}
     >

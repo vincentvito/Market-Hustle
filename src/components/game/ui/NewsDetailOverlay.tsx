@@ -152,7 +152,7 @@ export function NewsDetailOverlay() {
     >
       <div
         onClick={e => e.stopPropagation()}
-        className="bg-mh-bg border border-mh-border rounded-lg w-full max-w-[340px] max-h-[80vh] overflow-auto"
+        className="game-dialog bg-mh-bg border border-mh-border rounded-lg w-full max-w-[340px] max-h-[80vh] overflow-auto"
       >
         <div className="p-4 border-b border-mh-border flex justify-between items-start">
           <div className="flex-1">

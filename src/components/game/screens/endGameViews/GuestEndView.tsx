@@ -31,7 +31,7 @@ export function GuestEndView({
   const profitColor = 'text-mh-profit-green'
 
   return (
-    <div className="min-h-full shrink-0 bg-mh-bg flex flex-col items-center justify-center p-6 md:p-10 text-center relative z-[51]">
+    <div className="game-result min-h-full shrink-0 bg-mh-bg flex flex-col items-center justify-center p-6 md:p-10 text-center relative z-[51]">
       <div className="text-6xl md:text-7xl mb-4">{message.emoji}</div>
       <div className={`text-4xl md:text-5xl font-bold mb-2 ${titleColor}`}>{message.title}</div>
       <div className="text-mh-text-dim text-sm md:text-base mb-6 max-w-[280px] md:max-w-[400px] leading-relaxed">

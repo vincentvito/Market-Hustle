@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { ASSETS } from '@/lib/game/assets'
 import { LIFESTYLE_ASSETS } from '@/lib/game/lifestyleAssets'
 import { useGame } from '@/hooks/useGame'
+import { ArcadeMarket } from './ArcadeMarket'
 import { AssetCell } from './AssetCell'
 import { AssetListView } from './AssetListView'
 import { LifestyleCatalog } from './LifestyleCatalog'
@@ -27,18 +28,21 @@ export function AssetGrid() {
       setActiveTab('properties')
     }
   }, [pendingLifestyleAssetId, pendingLuxuryAssetId])
+  const isArcade = selectedTheme === 'arcade'
   const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
   const isModern3List = selectedTheme === 'modern3list'
   const isRetro2 = selectedTheme === 'retro2'
   const isBloomberg = selectedTheme === 'bloomberg'
 
   const getTabWrapperClass = () => {
+    if (isArcade) return 'arcade-tabs'
     if (isBloomberg) return 'flex border-b-2 border-[#ff8c00] bg-black'
     if (isModern3) return 'flex p-1 bg-[#0f1419] rounded mt-0 mb-0 mx-2'
     return 'flex border-b border-mh-border'
   }
 
   const getTabClass = (isActive: boolean) => {
+    if (isArcade) return isActive ? 'is-active' : ''
     const base = 'flex-1 py-2 md:py-2.5 text-[13px] md:text-sm font-bold transition-colors'
 
     if (isBloomberg) {
@@ -64,34 +68,32 @@ export function AssetGrid() {
     }`
   }
 
-  const propertyAssets = LIFESTYLE_ASSETS.filter(a => a.category === 'property')
-  const privateEquityAssets = LIFESTYLE_ASSETS.filter(a => a.category === 'private_equity')
+  const tabs: { id: TabType; label: string }[] = [
+    { id: 'stocks', label: 'STOCKS' },
+    { id: 'properties', label: 'PROPERTIES' },
+    { id: 'private_equity', label: 'PRIVATE EQUITY' },
+  ]
 
   return (
     <div id="tutorial-asset-grid" className="flex flex-col flex-1 min-h-0">
       <div className={getTabWrapperClass()}>
-        <button
-          onClick={() => setActiveTab('stocks')}
-          className={getTabClass(activeTab === 'stocks')}
-        >
-          STOCKS
-        </button>
-        <button
-          onClick={() => setActiveTab('properties')}
-          className={getTabClass(activeTab === 'properties')}
-        >
-          PROPERTIES
-        </button>
-        <button
-          onClick={() => setActiveTab('private_equity')}
-          className={getTabClass(activeTab === 'private_equity')}
-        >
-          PRIVATE EQUITY
-        </button>
+        {tabs.map(({ id, label }) => (
+          <button
+            key={id}
+            onClick={() => setActiveTab(id)}
+            aria-pressed={activeTab === id}
+            className={getTabClass(activeTab === id)}
+          >
+            {label}
+            {isArcade && id === 'stocks' && <span className="arcade-count"> ({ASSETS.length})</span>}
+          </button>
+        ))}
       </div>
 
       {activeTab === 'stocks' ? (
-        isModern3List ? (
+        isArcade ? (
+          <ArcadeMarket />
+        ) : isModern3List ? (
           <AssetListView />
         ) : (
           <>

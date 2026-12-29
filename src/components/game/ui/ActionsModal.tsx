@@ -28,7 +28,7 @@ export function ActionsModal() {
         onClick={() => setShowActionsModal(false)}
       >
         <div
-          className={`w-full h-[85vh] md:h-[600px] md:w-[500px] flex flex-col animate-slide-up md:animate-none ${
+          className={`game-dialog w-full h-[85vh] md:h-[600px] md:w-[500px] flex flex-col animate-slide-up md:animate-none ${
             isModern3
               ? 'bg-[#0f1419] rounded-t-xl md:rounded-xl'
               : isRetro2

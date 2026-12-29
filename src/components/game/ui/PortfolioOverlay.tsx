@@ -1,6 +1,7 @@
 'use client'
 
 import { useGame } from '@/hooks/useGame'
+import { AssetSprite } from './AssetSprite'
 import { ASSETS } from '@/lib/game/assets'
 import { LIFESTYLE_ASSETS, LUXURY_ASSETS, RISK_TIER_COLORS, RISK_TIER_LABELS, getLuxuryAsset } from '@/lib/game/lifestyleAssets'
 import { formatPrice, formatLargePrice, formatCompact } from '@/lib/utils/formatMoney'
@@ -34,6 +35,7 @@ interface PortfolioOverlayProps {
 
 export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLuxury }: PortfolioOverlayProps) {
   const {
+    selectedTheme,
     showPortfolio,
     setShowPortfolio,
     holdings,
@@ -73,7 +75,7 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
     >
       <div
         onClick={e => e.stopPropagation()}
-        className="bg-mh-bg border border-mh-border rounded-lg w-full max-w-[340px] max-h-[80vh] overflow-auto"
+        className="game-dialog bg-mh-bg border border-mh-border rounded-lg w-full max-w-[340px] max-h-[80vh] overflow-auto"
       >
         <div className="p-4 border-b border-mh-border flex justify-between items-center">
           <div>
@@ -121,6 +123,7 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
                     onSelectAsset ? 'cursor-pointer hover:bg-[#1a2a3a]/50 active:bg-[#1a2a3a]' : ''
                   }`}
                 >
+                  {selectedTheme === 'arcade' && <AssetSprite id={asset.id} />}
                   <div className="flex-1">
                     <div className="text-mh-text-bright font-bold text-sm mb-1">
                       {asset.name}

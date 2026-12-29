@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from 'next'
 import { Inter, JetBrains_Mono } from 'next/font/google'
 import { Providers } from '@/components/Providers'
 import { Toaster } from 'sonner'
+import '@fontsource/jersey-10/latin.css'
 import './globals.css'
+import './arcade.css'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -22,10 +24,10 @@ export const metadata: Metadata = {
     statusBarStyle: 'black-translucent',
     title: 'Market Hustle',
   },
-  themeColor: '#0d1117',
 }
 
 export const viewport: Viewport = {
+  themeColor: '#030d21',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -40,14 +42,6 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <head>
-        {/* Clash Display font from Fontshare - preconnect + preload */}
-        <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="anonymous" />
-        <link
-          href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
       <body style={{
         margin: 0,
         padding: 0,

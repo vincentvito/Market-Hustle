@@ -118,7 +118,7 @@ export function OffshoreTrustModal({ onClose }: OffshoreTrustModalProps) {
       onClick={onClose}
     >
       <div
-        className="bg-mh-bg border border-mh-border rounded-lg p-6 max-w-md w-full"
+        className="game-dialog bg-mh-bg border border-mh-border rounded-lg p-6 max-w-md w-full"
         onClick={e => e.stopPropagation()}
       >
 

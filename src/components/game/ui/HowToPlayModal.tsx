@@ -21,7 +21,7 @@ export function HowToPlayModal({ onClose }: { onClose: () => void }) {
       onClick={onClose}
     >
       <div
-        className="bg-mh-bg border border-mh-border max-w-sm w-full p-6 text-left font-mono"
+        className="game-dialog bg-mh-bg border border-mh-border max-w-sm w-full p-6 text-left font-mono"
         onClick={e => e.stopPropagation()}
       >
         <div className="text-mh-text-bright text-lg font-bold mb-4 text-center glow-text">
@@ -64,7 +64,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     targetId: 'tutorial-day-counter',
     title: 'Day Counter',
-    description: 'Finish above $0 after debt to win. Advance moves the market one day.',
+    description: 'Finish above $0 after debt to win. Each turn moves the market one day.',
     position: 'bottom',
   },
   {
@@ -94,7 +94,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     targetId: 'tutorial-price-section',
     title: 'Price Movement',
-    description: 'Green ↑ means up. Red ↓ means down. Tap an asset to see its chart and trade.',
+    description: 'Green means up. Red means down. Scroll for more assets. Tap one for its chart and trade options.',
     position: 'bottom',
   },
   {
@@ -347,7 +347,7 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
       />
 
       <div
-        className="absolute bg-[#1a2634] border border-mh-border p-4 rounded-lg max-w-[280px] font-mono"
+        className="game-tutorial absolute bg-[#1a2634] border border-mh-border p-4 rounded-lg max-w-[280px] font-mono"
         style={{
           top: tooltipPos.top,
           left: tooltipPos.left,

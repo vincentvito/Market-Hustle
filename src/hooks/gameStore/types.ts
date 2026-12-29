@@ -32,7 +32,7 @@ import type {
 } from '@/lib/game/types'
 import type { EncounterResult } from '@/lib/game/encounters'
 import type { ScriptedGameDefinition } from '@/lib/game/scriptedGames/types'
-import type { UserTier } from '@/lib/game/userState'
+import type { GameTheme, UserTier } from '@/lib/game/userState'
 
 export interface SupabaseProfileData {
   totalGamesPlayed: number
@@ -45,7 +45,7 @@ export interface AuthTierSlice {
   isLoggedIn: boolean
   username: string | null
   selectedDuration: GameDuration
-  selectedTheme: 'retro' | 'modern3' | 'retro2' | 'bloomberg' | 'modern3list'
+  selectedTheme: GameTheme
   showDailyLimitModal: boolean
   showAnonymousLimitModal: boolean
   gamesRemaining: number
@@ -56,7 +56,7 @@ export interface AuthTierSlice {
   setUserTier: (tier: 'free' | 'pro') => void
   setUsername: (username: string) => void
   setSelectedDuration: (duration: GameDuration) => void
-  setSelectedTheme: (theme: 'retro' | 'modern3' | 'retro2' | 'bloomberg' | 'modern3list') => void
+  setSelectedTheme: (theme: GameTheme) => void
   setShowDailyLimitModal: (show: boolean) => void
   setShowAnonymousLimitModal: (show: boolean) => void
   initializeFromStorage: () => void

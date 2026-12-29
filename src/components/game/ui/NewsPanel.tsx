@@ -57,6 +57,13 @@ function cleanHeadline(headline: string, hasLabel: boolean): string {
   return cleaned
 }
 
+function newsScene(headline = '') {
+  if (/\b(oil|opec|crude|shipping|tanker|barrels?|energy)\b/i.test(headline)) return 'oil'
+  if (/\b(btc|bitcoin|eth|crypto|altcoins?|ethereum)\b/i.test(headline)) return 'crypto'
+  if (/\b(fed|senate|congress|president|rates?|treasury|bank|gdp)\b/i.test(headline)) return 'bank'
+  return 'city'
+}
+
 export function NewsPanel() {
   const {
     day,
@@ -67,6 +74,7 @@ export function NewsPanel() {
     milestonePhase,
     selectedTheme,
   } = useGame()
+  const isArcade = selectedTheme === 'arcade'
   const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
   const isRetro2 = selectedTheme === 'retro2'
   const isBloomberg = selectedTheme === 'bloomberg'
@@ -111,11 +119,12 @@ export function NewsPanel() {
         key={idx}
         onClick={() => setSelectedNews(news)}
         className="block w-full text-left text-[13px] md:text-[15px] leading-snug text-mh-news font-bold hover:brightness-125"
-        style={news.labelType === 'scheduled' ? scheduledGlowStyle : newsGlowStyle}
+        style={isArcade ? undefined : news.labelType === 'scheduled' ? scheduledGlowStyle : newsGlowStyle}
       >
-        {label && <>{label.text}: </>}
+        {label && <span>{label.text}: </span>}
         {cleanHeadline(news.headline, !!label)}
-        {label && <span className="text-mh-rumor ml-1 opacity-80">ⓘ</span>}
+        {isArcade ? <span className="arcade-info" aria-hidden="true">i</span> :
+          label && <span className="text-mh-rumor ml-1 opacity-80">ⓘ</span>}
       </button>
     )
   }
@@ -174,7 +183,8 @@ export function NewsPanel() {
   return (
     <div
       id="tutorial-news"
-      className={`px-3 py-2 md:px-4 relative shrink-0 h-[clamp(137px,17dvh,158px)] ${
+      data-scene={isArcade ? newsScene(ordered[0]?.headline) : undefined}
+      className={isArcade ? 'arcade-news arcade-frame' : `px-3 py-2 md:px-4 relative shrink-0 h-[clamp(137px,17dvh,158px)] ${
         isBloomberg
           ? 'bg-black border-b md:border-b-0 border-[#333333] border-l-[3px] border-l-[#ff8c00]'
           : isModern3

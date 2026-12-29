@@ -12,6 +12,7 @@
     "db:generate": "npx drizzle-kit generate"
   },
   "dependencies": {
+    "@fontsource/jersey-10": "^6.0.0",
     "@stripe/stripe-js": "^8.6.4",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.91.1",
