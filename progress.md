@@ -10,3 +10,4 @@ Original prompt: ok let's implement those 4 improvements in a new branch. keep i
 - Applied SEC and divorce penalties to positive net worth outside the trust. Skipped the scripted SEC encounter for players with no trading activity or heat.
 - Completed winning and losing guest runs in Chromium. The closing balance matched the final day in both. Checked the default grid, list and Bloomberg layouts, plus the chart and keyboard slider controls.
 - Verified the production build, TypeScript, lint and nine tests in `tests/trading.spec.ts`. The build retains existing metadata and hook warnings. Local verification used placeholder service settings. The database migration and online leaderboard remain untested.
+- Removed the watch list from the news panel. Verified on days 1 and 2 that the info popup shows the relevant assets, including a two-asset rumor, and that expanding More keeps the panel free of watch lists.

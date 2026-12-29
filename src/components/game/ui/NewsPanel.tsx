@@ -116,11 +116,6 @@ export function NewsPanel() {
         {label && <>{label.text}: </>}
         {cleanHeadline(news.headline, !!label)}
         {label && <span className="text-mh-rumor ml-1 opacity-80">ⓘ</span>}
-        {news.watch && (
-          <span className="block text-[11px] md:text-xs tracking-wide text-mh-accent-blue">
-            WATCH · {news.watch}
-          </span>
-        )}
       </button>
     )
   }
