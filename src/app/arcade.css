@@ -180,6 +180,10 @@
 }
 .arcade-game {
   --gap: clamp(5px, .95dvh, 12px);
+  --actions-height: clamp(58px, 7.7dvh, 78px);
+  --news-base: clamp(100px, 13dvh, 144px);
+  /* Give the news panel one extra row and its gap to keep the market tiles the same size. */
+  --news-height: calc(var(--news-base) + var(--actions-height) + var(--gap));
   --line: #50edc2;
   --panel: #041126;
   width: 100%;
@@ -194,7 +198,7 @@
   outline-offset: -3px;
   --line: #ffdc72;
 }
-.arcade-hud, .arcade-stats, .arcade-actions, .arcade-order, .arcade-tabs {
+.arcade-hud, .arcade-stats, .arcade-actions, .arcade-tabs {
   display: flex;
   align-items: stretch;
   gap: var(--gap);
@@ -218,13 +222,13 @@
   padding: clamp(4px, .7dvh, 8px) 0;
 }
 .arcade-stats span { display: block; font-size: 1.42em; color: white; }
-.arcade-stats button:hover, .arcade-actions button:hover, .arcade-order button:hover { filter: brightness(1.2); --panel: #0a393f; }
+.arcade-stats button:hover, .arcade-actions button:hover { filter: brightness(1.2); --panel: #0a393f; }
 
 .arcade-news {
   --scene: 0%;
   padding: 3px max(10px, 1.3%);
   flex-shrink: 0;
-  height: clamp(100px, 13dvh, 144px);
+  height: var(--news-height);
 }
 .arcade-news[data-scene=oil] { --scene: 33.333%; }
 .arcade-news[data-scene=crypto] { --scene: 66.667%; }
@@ -233,9 +237,14 @@
   background: linear-gradient(90deg, #030c24 42%, #030c24e6 55%, transparent 85%),
     url(/arcade/news.webp) right var(--scene) / 58% 400% no-repeat, #040d23;
 }
-.arcade-news > div { padding: .3em 0; scrollbar-color: var(--mint) transparent; }
+.arcade-news > div {
+  align-content: safe center;
+  padding: .3em 0;
+  scrollbar-color: var(--mint) transparent;
+}
 .arcade-news button, .arcade-news summary {
   font: 400 clamp(19px, 2.85dvh, 29px)/1 var(--pixel);
+  padding-block: .06em;
   width: 74%;
   color: #fff;
   text-shadow: 0 2px 2px #00112d, 0 0 4px #00112d;
@@ -285,11 +294,6 @@
   container-type: size;
 }
 .arcade-tile:hover { --panel: #103341; }
-.arcade-tile[aria-current="true"] {
-  --stroke: 3px;
-  --line: #ffca3a;
-  --panel: linear-gradient(115deg, #36243a, #071229 78%);
-}
 .arcade-sprite {
   display: block;
   background: url(/arcade/sprites.webp) no-repeat;
@@ -339,24 +343,10 @@
   font: 400 clamp(14px, 7cqw, 21px)/1 var(--pixel);
 }
 
-.arcade-order, .arcade-actions {
+.arcade-actions {
   padding: 7px;
-  height: clamp(58px, 7.7dvh, 78px);
+  height: var(--actions-height);
   gap: clamp(6px, 1vw, 18px);
-}
-.arcade-order { margin-top: var(--gap); }
-.arcade-order > * { flex: 1; min-width: 0; }
-.arcade-order > button:first-child { border-right: 1px solid #3eb29d; }
-.arcade-order small { display: block; font-size: .65em; color: var(--mint); }
-.arcade-order label { display: grid; align-content: center; text-align: center; }
-.arcade-order input {
-  width: 100%;
-  color: white;
-  border-bottom: 1px dashed #39978c;
-  text-align: center;
-  background: #0a2234;
-  line-height: 1;
-  height: 1em;
 }
 .arcade-actions > button:not(.arcade-key) {
   color: var(--cream);
@@ -404,11 +394,15 @@
   .arcade-news button, .arcade-news summary { font-size: 19px; }
 }
 @media (max-width: 660px) {
-  .arcade-game { --gap: 6px; padding-inline: 5px; }
+  .arcade-game {
+    --gap: 6px;
+    --actions-height: 56px;
+    --news-base: clamp(112px, 15dvh, 134px);
+    padding-inline: 5px;
+  }
   .arcade-hud { font-size: clamp(17px, 5.3vw, 24px); letter-spacing: 0; }
   .arcade-hud:has(> :nth-child(4)) > :first-child { display: none; }
   .arcade-stats { font-size: clamp(19px, 5.5vw, 26px); }
-  .arcade-news { height: clamp(112px, 15dvh, 134px); }
   .arcade-news::before {
     background-image: linear-gradient(90deg, #030c24fb, #020b20bb 54%, transparent 100%), url(/arcade/news.webp);
     background-size: auto, auto 400%;
@@ -423,42 +417,33 @@
   .arcade-tile { scroll-snap-align: start; }
   .arcade-quote { font-size: min(12cqw, 25cqh); }
   .arcade-tabs { font-size: min(5vw, 21px); }
-  .arcade-order, .arcade-actions { padding: 6px; height: 56px; gap: 5px; }
-  .arcade-order { font-size: clamp(18px, 5.2vw, 25px); }
-  .arcade-order input { height: 1.2em; }
-  .arcade-order small { font-size: .79em; }
-  .arcade-order > button:first-child { flex: 1.3; }
+  .arcade-actions { padding: 6px; gap: 5px; }
   .arcade-actions > button:not(.arcade-key) { width: clamp(36px, 11vw, 54px); }
   .arcade-actions svg { width: 22px; }
   .arcade-key { font-size: min(6.6vw, 29px); gap: .15em; }
-  .arcade-order .arcade-key { flex: .89; }
 }
 
 @media (max-height: 560px) {
-  .arcade-game { --gap: 4px; }
-  .arcade-news { height: 68px; }
+  .arcade-game { --gap: 4px; --actions-height: 50px; --news-base: 68px; }
   .arcade-stats > * span { display: inline; margin-left: .4em; font-size: 1em; }
   .arcade-hud { height: 30px; }
   .arcade-tabs button { min-height: 26px; }
   .arcade-grid { grid-auto-rows: minmax(78px, 1fr); }
-  .arcade-order, .arcade-actions { height: 50px; }
   .arcade-stats > * { padding-block: 2px; }
 }
 
 /* Let the chart and game controls stay visible together on short landscape screens. */
 @media (max-height: 420px) and (orientation: landscape) {
+  .arcade-game { --actions-height: 43px; --news-base: 59px; }
   .arcade-hud, .arcade-stats { font-size: 18px; }
-  .arcade-news { height: 59px; }
   .arcade-news button, .arcade-news button:first-child { font-size: 17px; }
   .arcade-news > div { padding: 0; }
-  .arcade-order, .arcade-actions { padding: 4px 8px; height: 43px; }
-  .arcade-order { font-size: 18px; }
+  .arcade-actions { padding: 4px 8px; }
   .arcade-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .arcade-quote { font-size: min(11cqw, 23cqh); }
   .arcade-stats > * { font-size: 1em; }
 }
 
-.arcade-order input[aria-invalid="true"] { border-color: var(--mh-loss-red); }
 .arcade-sprite[data-catalog] {
   width: 60px;
   flex: none;

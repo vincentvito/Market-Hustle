@@ -55,6 +55,7 @@ export interface UserState {
 
   // Settings
   selectedDuration: GameDuration
+  layoutVersion: number
   selectedTheme?: GameTheme
 }
 
@@ -70,6 +71,7 @@ export const DEFAULT_USER_STATE: UserState = {
   winCount: 0,
   gameHistory: [],
   selectedDuration: 30,
+  layoutVersion: 1,
   selectedTheme: 'arcade',
 }
 

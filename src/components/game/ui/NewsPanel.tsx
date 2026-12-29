@@ -140,7 +140,7 @@ export function NewsPanel() {
 
     return (
       <div
-        className={`border-b border-mh-border bg-[#0a0d10] p-3 h-[clamp(137px,17dvh,158px)] shrink-0 overflow-hidden relative ${
+        className={`border-b border-mh-border bg-[#0a0d10] p-3 h-[var(--news-height,clamp(137px,17dvh,158px))] shrink-0 overflow-hidden relative ${
           isImpossible ? 'milestone-flash' : isMythic ? 'milestone-glitch' : ''
         }`}
       >

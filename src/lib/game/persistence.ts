@@ -24,6 +24,12 @@ export function loadUserState(): UserState {
 
     const parsed = JSON.parse(stored) as Partial<UserState>
 
+    // Older saves included the old default even when the player never chose a layout.
+    // Update only the layout. Future preferences are saved with the current version.
+    if (parsed.layoutVersion === undefined) {
+      parsed.selectedTheme = DEFAULT_USER_STATE.selectedTheme
+    }
+
     // Merge with defaults to handle missing fields from older versions
     return {
       ...DEFAULT_USER_STATE,

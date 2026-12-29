@@ -4,10 +4,12 @@ import { useState, useEffect, useCallback } from 'react'
 import { useGame } from '@/hooks/useGame'
 
 const INTRO_SEEN_KEY = 'mh-intro-seen'
+// The original text-only intro stored "1". Each new story gets its own completion marker.
+const INTRO_VERSION = 'pixel-arcade-v1'
 
 export function isIntroSeen(): boolean {
   try {
-    return localStorage.getItem(INTRO_SEEN_KEY) === '1'
+    return localStorage.getItem(INTRO_SEEN_KEY) === INTRO_VERSION
   } catch {
     return false
   }
@@ -61,7 +63,7 @@ export function IntroScreen() {
   const last = index === SCENES.length - 1
 
   const play = useCallback(() => {
-    try { localStorage.setItem(INTRO_SEEN_KEY, '1') } catch {}
+    try { localStorage.setItem(INTRO_SEEN_KEY, INTRO_VERSION) } catch {}
     startGame()
   }, [startGame])
 

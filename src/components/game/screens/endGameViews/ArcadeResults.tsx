@@ -29,7 +29,7 @@ export function ArcadeResults({
       const dataUrl = await toPng(scoreRef.current, { pixelRatio: 2 })
       const blob = await (await fetch(dataUrl)).blob()
       const file = new File([blob], 'market-hustle-results.png', { type: 'image/png' })
-      const text = `Market Hustle · ${message.title}\n${score} after ${daysSurvived}/${gameDuration} days\nCan you beat my score? markethustle.com`
+      const text = `Market Hustle · ${message.title}\n${score} after ${daysSurvived}/${gameDuration} days\nCan you beat my score? https://markethustle.game`
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], text })
       } else {
