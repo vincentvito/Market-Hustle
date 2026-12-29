@@ -26,12 +26,12 @@ export function GuestEndView({
 }: EndGameProps) {
   const isWin = outcome === 'win'
 
-  const titleColor = isWin ? 'text-mh-profit-green glow-green' : 'text-mh-loss-red glow-red'
-  const netWorthColor = netWorth >= 0 ? 'text-mh-profit-green glow-green' : 'text-mh-loss-red glow-red'
-  const profitColor = netWorth >= 100000 ? 'text-mh-profit-green' : 'text-mh-loss-red'
+  const titleColor = outcome === 'draw' ? 'text-mh-text-bright' : isWin ? 'text-mh-profit-green glow-green' : 'text-mh-loss-red glow-red'
+  const netWorthColor = netWorth === 0 ? 'text-mh-text-bright' : netWorth > 0 ? 'text-mh-profit-green glow-green' : 'text-mh-loss-red glow-red'
+  const profitColor = 'text-mh-profit-green'
 
   return (
-    <div className="min-h-full bg-mh-bg flex flex-col items-center justify-center p-6 md:p-10 text-center relative z-[51]">
+    <div className="min-h-full shrink-0 bg-mh-bg flex flex-col items-center justify-center p-6 md:p-10 text-center relative z-[51]">
       <div className="text-6xl md:text-7xl mb-4">{message.emoji}</div>
       <div className={`text-4xl md:text-5xl font-bold mb-2 ${titleColor}`}>{message.title}</div>
       <div className="text-mh-text-dim text-sm md:text-base mb-6 max-w-[280px] md:max-w-[400px] leading-relaxed">

@@ -1,19 +1,12 @@
 'use client'
 
 import { ASSETS } from '@/lib/game/assets'
+import { formatPrice } from '@/lib/utils/formatMoney'
 import { useGame } from '@/hooks/useGame'
 
 function formatQty(n: number): string {
   if (Number.isInteger(n)) return n.toString()
-  return n.toFixed(2)
-}
-
-function formatPrice(p: number): string {
-  if (p >= 1_000_000) return `${(p / 1_000_000).toFixed(1)}M`
-  if (p >= 1000) return `${(p / 1000).toFixed(1)}K`
-  if (p >= 100) return p.toFixed(0)
-  if (p >= 10) return p.toFixed(1)
-  return p.toFixed(2)
+  return String(Number(n.toFixed(3)))
 }
 
 export function AssetListView() {
@@ -87,7 +80,7 @@ export function AssetListView() {
               ${formatPrice(price)}
             </span>
 
-            <span className={`text-sm md:text-base font-bold text-right tabular-nums ${
+            <span id={index === 0 ? 'tutorial-price-section' : undefined} className={`text-sm md:text-base font-bold text-right tabular-nums ${
               change > 0 ? 'text-[#00d4aa]' : change < 0 ? 'text-[#ff4757]' : 'text-[#4a5568]'
             }`}>
               {change > 0 ? '▲' : change < 0 ? '▼' : '•'}{change > 0 ? '+' : ''}{change.toFixed(1)}%

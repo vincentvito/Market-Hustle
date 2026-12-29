@@ -27,12 +27,12 @@ export function ProEndView({
   const resultsRef = useRef<HTMLDivElement>(null)
   const isWin = outcome === 'win'
 
-  const titleColor = isWin ? 'text-mh-profit-green glow-green' : 'text-mh-loss-red glow-red'
-  const netWorthColor = netWorth >= 0 ? 'text-mh-profit-green glow-green' : 'text-mh-loss-red glow-red'
-  const profitColor = profitAmount >= 0 ? 'text-mh-profit-green' : 'text-mh-loss-red'
+  const titleColor = outcome === 'draw' ? 'text-mh-text-bright' : isWin ? 'text-mh-profit-green glow-green' : 'text-mh-loss-red glow-red'
+  const netWorthColor = netWorth === 0 ? 'text-mh-text-bright' : netWorth > 0 ? 'text-mh-profit-green glow-green' : 'text-mh-loss-red glow-red'
+  const profitColor = profitAmount === 0 ? 'text-mh-text-dim' : profitAmount > 0 ? 'text-mh-profit-green' : 'text-mh-loss-red'
 
   return (
-    <div className="min-h-full bg-mh-bg flex flex-col items-center justify-center px-6 pt-10 pb-6 md:p-10 text-center overflow-auto relative z-[51]">
+    <div className="min-h-full shrink-0 bg-mh-bg flex flex-col items-center justify-center px-6 pt-10 pb-6 md:p-10 text-center overflow-auto relative z-[51]">
       <div ref={resultsRef} className="bg-mh-bg flex flex-col items-center p-6 md:p-10 text-center">
       <div className="text-6xl md:text-7xl mb-4">{message.emoji}</div>
       <div className={`text-4xl md:text-5xl font-bold mb-2 ${titleColor}`}>{message.title}</div>
@@ -131,7 +131,7 @@ export function ProEndView({
 
             const text = [
               'Market Hustle \u{1F4C8}',
-              `${isWin ? '\u{1F3C6} MARKET CLOSED' : '\u{1F480} ' + message.title}`,
+              `${message.emoji} ${message.title}`,
               `Survived ${daysSurvived}/${gameDuration} days`,
               `Can you beat my score? markethustle.com`,
             ].join('\n')

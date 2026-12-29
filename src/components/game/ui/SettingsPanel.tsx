@@ -284,8 +284,8 @@ export function SettingsPanel() {
                         <span className="text-mh-text-dim">
                           {game.duration ?? 30}d
                         </span>
-                        <span className={game.finalNetWorth >= 10000 ? 'text-mh-profit-green' : 'text-mh-loss-red'}>
-                          {game.finalNetWorth >= 10000 ? 'W' : 'L'}
+                        <span className={game.outcome === 'break_even' ? 'text-mh-text-dim' : game.outcome === 'win' ? 'text-mh-profit-green' : 'text-mh-loss-red'}>
+                          {game.outcome === 'break_even' ? '–' : game.outcome === 'win' ? 'W' : 'L'}
                         </span>
                       </div>
                     ))}

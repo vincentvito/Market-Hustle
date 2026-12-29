@@ -44,6 +44,8 @@ export function GameScreen() {
     showGiftsModal,
     setShowGiftsModal,
     pendingGameOver,
+    day,
+    gameDuration,
   } = useGame()
   const [showHelp, setShowHelp] = useState(false)
   const [showTutorial, setShowTutorial] = useState(false)
@@ -145,22 +147,14 @@ export function GameScreen() {
         </div>
       )}
 
-      <button
-        onClick={() => setShowHelp(true)}
-        className="lg:hidden fixed bottom-[72px] left-3 z-50 w-10 h-10 flex items-center justify-center rounded-full bg-mh-bg border-2 border-mh-border text-mh-text-dim hover:text-mh-text-bright cursor-pointer text-sm font-mono shadow-lg"
-        title="How to Play"
-      >
-        ?
-      </button>
-
       {/* Bottom Action Bar */}
       <div
-        className={`p-3 bg-mh-bg flex items-center gap-2 sticky bottom-0 z-50 ${isModern3 ? '' : 'border-t border-mh-border'}`}
+        className={`p-2 sm:p-3 bg-mh-bg flex items-center gap-1.5 sm:gap-2 sticky bottom-0 z-50 ${isModern3 ? '' : 'border-t border-mh-border'}`}
         style={isModern3 ? { boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.3)' } : undefined}
       >
         <button
           onClick={() => setShowHelp(true)}
-          className="hidden lg:flex w-12 h-12 items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded text-base font-mono flex-shrink-0"
+          className="flex w-10 sm:w-12 h-12 items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded text-base font-mono flex-shrink-0"
           title="How to Play"
         >
           ?
@@ -168,7 +162,7 @@ export function GameScreen() {
 
         <button
           onClick={() => setShowOffshoreTrust(true)}
-          className="h-12 w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
+          className="h-12 w-10 sm:w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
           title="Offshore Trust"
         >
           <span className="text-lg leading-none">🏦</span>
@@ -176,7 +170,7 @@ export function GameScreen() {
 
         <button
           onClick={() => setShowCreditCards(true)}
-          className="h-12 w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
+          className="h-12 w-10 sm:w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
           title="Credit Cards"
         >
           <span className="text-lg leading-none">💳</span>
@@ -184,7 +178,7 @@ export function GameScreen() {
 
         <button
           onClick={() => setShowActionsModal(true)}
-          className="h-12 w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
+          className="h-12 w-10 sm:w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
           title="Actions"
         >
           <span className="text-lg leading-none">🎯</span>
@@ -219,7 +213,7 @@ export function GameScreen() {
             } : undefined
           }
         >
-          {pendingGameOver ? 'GAME OVER' : 'ADVANCE →'}
+          {pendingGameOver ? 'GAME OVER' : day >= gameDuration ? 'FINISH' : 'ADVANCE →'}
         </button>
       </div>
 
@@ -231,6 +225,7 @@ export function GameScreen() {
       )}
 
       <TradeSheet
+        key={selectedAssetId}
         asset={selectedAsset}
         isOpen={!!selectedAsset}
         onClose={() => selectAsset(null)}

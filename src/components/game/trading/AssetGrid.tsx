@@ -95,7 +95,7 @@ export function AssetGrid() {
           <AssetListView />
         ) : (
           <>
-            <div className={`flex-1 min-h-0 lg:hidden overflow-auto grid grid-cols-3 auto-rows-min ${
+            <div className={`flex-1 min-h-0 lg:hidden overflow-auto grid grid-cols-3 ${
               isBloomberg
                 ? 'gap-px bg-[#333333]'
                 : isRetro2
@@ -123,7 +123,7 @@ export function AssetGrid() {
                     ? 'bg-mh-bg'
                     : 'bg-mh-border'
             }`}>
-              <div className={`grid lg:grid-cols-4 auto-rows-min gap-3 p-3 w-full`}>
+              <div className={`grid lg:grid-cols-4 gap-2 p-2 w-full`}>
                 {ASSETS.map((asset, index) => (
                   <AssetCell
                     key={asset.id}

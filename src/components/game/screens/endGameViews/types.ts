@@ -23,7 +23,7 @@ export interface LeaderboardRank {
 }
 
 export interface EndGameProps {
-  outcome: 'win' | 'loss'
+  outcome: 'win' | 'draw' | 'loss'
   gameOverReason: string
   message: EndGameMessage
   netWorth: number

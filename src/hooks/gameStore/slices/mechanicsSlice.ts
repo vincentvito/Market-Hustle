@@ -97,7 +97,6 @@ import {
   selectRandomEventWithDirector,
   selectRandomChainWithDirector,
   selectRandomStartup,
-  selectOutcome,
   selectOutcomeWithBonus,
   getRandomDuration,
   selectRandomScheduledEvent,
@@ -238,6 +237,19 @@ function retryQueuedScores(): void {
   } catch {
     /* ignore */
   }
+}
+
+// Highlight exposure across all possible outcomes without revealing a direction.
+function assetsToWatch(events: { effects: Record<string, number> }[]): string | undefined {
+  const names = ASSETS.map(({ id, name }) => ({
+    name,
+    impact: Math.max(...events.map(({ effects }) => Math.abs(effects[id] || 0))),
+  }))
+    .filter(({ impact }) => impact > 0)
+    .sort((a, b) => b.impact - a.impact)
+    .slice(0, 2)
+    .map(({ name }) => name);
+  return names.join(" / ") || undefined;
 }
 
 function saveGameResult(
@@ -495,11 +507,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
       if (activeScript) {
         const day1 = activeScript.days[0];
-        todayNewsItems = day1.news.map((n) => ({
-          headline: n.headline,
-          effects: n.effects,
-          labelType: n.labelType,
-        }));
+        todayNewsItems = [...day1.news];
         if (day1.flavorHeadline) {
           const flavorLabel = day1.flavorHeadline.startsWith("@")
             ? ("gossip" as const)
@@ -825,6 +833,8 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
   },
 
   nextDay: () => {
+    const { screen, pendingGameOver, isLoggedIn, username, tradeLog } = get();
+    if (screen !== "game") return;
     const {
       prices,
       priceHistory,
@@ -868,6 +878,20 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       usedScheduledEventIds,
       initialPrices,
     } = get();
+    // Finish at the price the player sees, before rolling more news or interest.
+    if (pendingGameOver || day >= gameDuration) {
+      const netWorth = get().getNetWorth();
+      const reason = pendingGameOver?.reason ??
+        (netWorth > 0 ? "" : netWorth === 0 ? "BREAK_EVEN" : "IN_DEBT");
+      saveGameResult(!reason, netWorth, day, gameDuration, reason, isLoggedIn, username, tradeLog);
+      set({
+        screen: reason ? "gameover" : "win",
+        gameOverReason: reason,
+        pendingGameOver: null,
+      });
+      return;
+    }
+
     let effects: Record<string, number> = {};
     let updatedEscalations = [...activeEscalations];
     const todayNewsItems: NewsItem[] = [];
@@ -1163,6 +1187,8 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
             headline: n.headline,
             effects: n.effects,
             labelType: detectLabelType(n.headline, n.labelType),
+            watch: n.watch ?? (n.labelType === "rumor" || n.labelType === "developing"
+              ? assetsToWatch([n]) : undefined),
           });
           Object.entries(n.effects).forEach(([assetId, effect]) => {
             effects[assetId] = (effects[assetId] || 0) + effect;
@@ -1508,6 +1534,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
     if (
       !isScripted &&
+      newDay < gameDuration &&
       updatedStories.length < MAX_CONCURRENT_STORIES &&
       Math.random() < storyChance
     ) {
@@ -1527,6 +1554,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           headline: firstStage.headline,
           effects: firstStage.effects,
           labelType: "rumor",
+          watch: assetsToWatch([firstStage]),
         });
         hasMarketNews = true;
         storyFiredToday = true; // Mark that a story fired
@@ -1615,7 +1643,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       }
     }
 
-    if (!isScripted && !updatedScheduledEvent && !storyFiredToday) {
+    if (!isScripted && newDay < gameDuration && !updatedScheduledEvent && !storyFiredToday) {
       const scheduledRoll = Math.random();
       if (scheduledRoll < 0.08) {
         const scheduledBlockedCats = getActiveTopics(
@@ -1630,24 +1658,11 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           updatedUsedScheduledEventIds,
         );
         if (newScheduled) {
-          let predictionLine: string | undefined;
-          if (newScheduled.predictionMarket) {
-            const hint = newScheduled.predictionMarket;
-            const isMiss = Math.random() < (hint.missRate ?? 0.3);
-            const displayLabel = isMiss ? hint.missLabel : hint.label;
-            const displayProb = isMiss
-              ? Math.round((0.55 + Math.random() * 0.15) * 100)
-              : Math.round(
-                  (hint.inflatedProbability + (Math.random() * 0.1 - 0.05)) *
-                    100,
-                );
-            predictionLine = `PREDICTION MARKET: ${displayProb}% CHANCE OF ${displayLabel}`;
-          }
           todayNewsItems.push({
             headline: newScheduled.announcement.headline,
             effects: newScheduled.announcement.effects,
             labelType: "scheduled",
-            predictionLine,
+            watch: assetsToWatch(newScheduled.outcomes),
           });
           hasMarketNews = true;
           Object.entries(newScheduled.announcement.effects).forEach(
@@ -1841,6 +1856,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
       if (
         !hasActiveChain &&
+        newDay < gameDuration &&
         (forceChain || (!forceEvent && chainOrSingleRoll < adjustedChainProb))
       ) {
         const newChain = selectRandomChainWithDirector(
@@ -1853,19 +1869,6 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           gameDuration,
         );
         if (newChain) {
-          let chainPredictionLine: string | undefined;
-          if (newChain.predictionMarket) {
-            const hint = newChain.predictionMarket;
-            const isMiss = Math.random() < (hint.missRate ?? 0.3);
-            const displayLabel = isMiss ? hint.missLabel : hint.label;
-            const displayProb = isMiss
-              ? Math.round((0.55 + Math.random() * 0.15) * 100)
-              : Math.round(
-                  (hint.inflatedProbability + (Math.random() * 0.1 - 0.05)) *
-                    100,
-                );
-            chainPredictionLine = `PREDICTION MARKET: ${displayProb}% CHANCE OF ${displayLabel}`;
-          }
           const activeChain: ActiveChain = {
             chainId: newChain.id,
             startDay: newDay,
@@ -1873,7 +1876,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
             rumor: newChain.rumor,
             category: newChain.category,
             subcategory: newChain.subcategory,
-            predictionLine: chainPredictionLine,
+            watch: assetsToWatch(newChain.outcomes),
           };
           updatedChains.push(activeChain);
           updatedUsedChainIds.push(newChain.id);
@@ -2179,14 +2182,6 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           effects[assetId] = effects[assetId] * (1 - negativeReduction);
         }
       });
-      todayNewsItems.forEach((newsItem) => {
-        Object.keys(newsItem.effects).forEach((assetId) => {
-          if (newsItem.effects[assetId] < 0) {
-            newsItem.effects[assetId] =
-              newsItem.effects[assetId] * (1 - negativeReduction);
-          }
-        });
-      });
     }
 
     // Riskier assets swing harder; applied after PE bonuses so reduction still works proportionally
@@ -2196,14 +2191,6 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       // Cap negative effects at -85% (price can't drop below 15% in one day)
       if (effects[assetId] < -0.85) effects[assetId] = -0.85;
     }
-    todayNewsItems.forEach((newsItem) => {
-      Object.keys(newsItem.effects).forEach((assetId) => {
-        const multiplier = ASSET_EVENT_MULTIPLIERS[assetId] || 1.0;
-        newsItem.effects[assetId] = newsItem.effects[assetId] * multiplier;
-        if (newsItem.effects[assetId] < -0.85)
-          newsItem.effects[assetId] = -0.85;
-      });
-    });
 
     const newPrices: Record<string, number> = {};
     const newPriceHistory: Record<string, DayCandle[]> = {};
@@ -2645,7 +2632,8 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const finalNetWorth = get().getNetWorth();
 
     const finalCash = get().cash;
-    if (finalNetWorth < 0 && finalCash <= 0 && !get().pendingGameOver) {
+    // An all-in trade can leave cash at zero while shares are still sellable.
+    if (finalNetWorth < 0 && finalCash <= 0 && portfolioValue <= 0 && !get().pendingGameOver) {
       let gameOverReason = "BANKRUPT";
 
       if (finalNetWorth < -1_000_000) {
@@ -2663,18 +2651,6 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       set({
         pendingGameOver: { reason: gameOverReason, netWorth: finalNetWorth },
       });
-    } else if (newDay > gameDuration) {
-      saveGameResult(
-        true,
-        finalNetWorth,
-        gameDuration,
-        gameDuration,
-        undefined,
-        get().isLoggedIn,
-        get().username,
-        get().tradeLog,
-      );
-      set({ screen: "win" });
     }
 
     // 8.5. Trigger SEC encounter from story arc backfire (if applicable)
@@ -2692,94 +2668,17 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
   },
 
   triggerNextDay: () => {
-    const {
-      day,
-      cash,
-      encounterState,
-      pendingStartupOffer,
-      gameDuration,
-      isCelebrationDay,
-      ownedLuxury,
-      showPortfolioBeforeAdvance,
-      holdings,
-      pendingGameOver,
-      activeScript,
-    } = get();
-    const netWorth = get().getNetWorth();
-
-    if (pendingGameOver) {
-      saveGameResult(
-        false,
-        pendingGameOver.netWorth,
-        day,
-        gameDuration,
-        pendingGameOver.reason,
-        get().isLoggedIn,
-        get().username,
-        get().tradeLog,
-      );
-      set({
-        screen: "gameover",
-        gameOverReason: pendingGameOver.reason,
-        pendingGameOver: null,
-      });
-      return;
-    }
-
-    const hasPositions = Object.values(holdings).some((qty) => qty > 0);
-    if (showPortfolioBeforeAdvance && hasPositions) {
+    const { screen, pendingGameOver, showPortfolioBeforeAdvance, holdings } = get();
+    if (screen !== "game") return;
+    if (
+      !pendingGameOver &&
+      showPortfolioBeforeAdvance &&
+      Object.values(holdings).some((qty) => qty > 0)
+    ) {
       set({ showPortfolio: true, portfolioAdvancePending: true });
       return;
     }
-
-    if (isCelebrationDay) {
-      get().nextDay();
-      return;
-    }
-
-    if (activeScript) {
-      const nextDayNum = day + 1;
-      const nextScriptedDay = activeScript.days[nextDayNum - 1];
-      if (
-        nextScriptedDay?.encounter &&
-        !shouldSkipScriptedEncounter(
-          nextScriptedDay.encounter,
-          encounterState,
-          netWorth,
-        )
-      ) {
-        set({
-          pendingEncounter: { type: nextScriptedDay.encounter },
-          queuedStartupOffer: pendingStartupOffer,
-          pendingStartupOffer: null,
-        });
-        return;
-      }
-      get().nextDay();
-      return;
-    }
-
-    const ownsArtCollection = ownedLuxury.includes("art_collection");
-    const { wifeSuspicion, fbiHeat, hasPardoned } = get();
-
-    const encounterType = rollForEncounter(day + 1, encounterState, cash, {
-      netWorth,
-      gameLength: gameDuration,
-      ownsArtCollection,
-      wifeSuspicion,
-      fbiHeat,
-      hasPardoned,
-    });
-
-    if (encounterType) {
-      set({
-        pendingEncounter: { type: encounterType },
-        queuedStartupOffer: pendingStartupOffer,
-        pendingStartupOffer: null,
-      });
-    } else {
-      get().nextDay();
-    }
+    get().confirmAdvance();
   },
 
   setScreen: (screen) => set({ screen }),
@@ -2791,7 +2690,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const price = prices[assetId];
     const cost = qty * price;
 
-    if (cost > cash) {
+    if (cost > cash + 1e-8) {
       set({ activeErrorMessage: "NOT ENOUGH CASH" });
       return;
     }
@@ -2800,17 +2699,18 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const asset = ASSETS.find((a) => a.id === assetId);
 
     const existingBasis = costBasis[assetId] || { totalCost: 0, totalQty: 0 };
+    const newQty = Math.round(((holdings[assetId] || 0) + qty) * 1000) / 1000;
     const newCostBasis = {
       ...costBasis,
       [assetId]: {
         totalCost: existingBasis.totalCost + cost,
-        totalQty: existingBasis.totalQty + qty,
+        totalQty: newQty,
       },
     };
 
     set({
       cash: Math.round((cash - cost) * 100) / 100,
-      holdings: { ...holdings, [assetId]: (holdings[assetId] || 0) + qty },
+      holdings: { ...holdings, [assetId]: newQty },
       costBasis: newCostBasis,
       activeBuyMessage: `BOUGHT ${qty} ${asset?.name}`,
       buyQty: 1,
@@ -2841,14 +2741,9 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const revenue = qty * price;
     const asset = ASSETS.find((a) => a.id === assetId);
 
-    const existingBasis = costBasis[assetId] || { totalCost: 0, totalQty: 0 };
-    const avgCost =
-      existingBasis.totalQty > 0
-        ? existingBasis.totalCost / existingBasis.totalQty
-        : price;
-    const costOfSold = avgCost * qty;
-    const profitLoss = revenue - costOfSold;
-    const profitLossPct = avgCost > 0 ? ((price - avgCost) / avgCost) * 100 : 0;
+    const avgCost = get().getAvgCost(assetId) || price;
+    const profitLoss = Math.round((price - avgCost) * qty * 100) / 100;
+    const profitLossPct = profitLoss === 0 ? 0 : ((price - avgCost) / avgCost) * 100;
 
     let emoji: string;
     if (profitLossPct >= 50) emoji = "🚀";
@@ -2859,23 +2754,13 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     else if (profitLossPct > -50) emoji = "💸";
     else emoji = "🔥";
 
-    const plSign = profitLoss >= 0 ? "+" : "";
-    const absValue = Math.abs(profitLoss);
-    let plFormatted: string;
-    if (absValue >= 1_000_000_000) {
-      plFormatted = `${plSign}$${(profitLoss / 1_000_000_000).toFixed(1)}B`;
-    } else if (absValue >= 1_000_000) {
-      plFormatted = `${plSign}$${(profitLoss / 1_000_000).toFixed(1)}M`;
-    } else if (absValue >= 1_000) {
-      plFormatted = `${plSign}$${(profitLoss / 1_000).toFixed(1)}K`;
-    } else {
-      plFormatted = `${plSign}$${Math.round(profitLoss)}`;
-    }
+    const plSign = profitLoss < 0 ? "-" : "+";
+    const plFormatted = `${plSign}$${Math.abs(profitLoss).toLocaleString("en-US")}`;
     const pctFormatted = `${profitLossPct >= 0 ? "+" : ""}${profitLossPct.toFixed(0)}%`;
     const tradeMessage = `${emoji} SOLD ${qty} ${asset?.name}: ${plFormatted} (${pctFormatted})`;
 
-    const remainingQty = owned - qty;
-    let newCostBasis = { ...costBasis };
+    const remainingQty = Math.round((owned - qty) * 1000) / 1000;
+    const newCostBasis = { ...costBasis };
 
     if (remainingQty <= 0) {
       delete newCostBasis[assetId];
@@ -2888,7 +2773,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
     set({
       cash: Math.round((cash + revenue) * 100) / 100,
-      holdings: { ...holdings, [assetId]: owned - qty },
+      holdings: { ...holdings, [assetId]: remainingQty },
       costBasis: newCostBasis,
       activeSellToast: {
         message: tradeMessage,
@@ -2926,7 +2811,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const downPayment = totalCost / leverage; // e.g., 10x = 10% down
     const debtAmount = totalCost - downPayment;
 
-    if (downPayment > cash) {
+    if (Math.round(downPayment * 100) > Math.round(cash * 100)) {
       set({ activeErrorMessage: "NOT ENOUGH CASH FOR MARGIN" });
       return;
     }
@@ -2972,7 +2857,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     );
     const totalExposureAfter = totalShortProceeds + positionValue;
 
-    if (totalExposureAfter > cash) {
+    if (totalExposureAfter > cash + 1e-8) {
       set({ activeErrorMessage: "NOT ENOUGH COLLATERAL FOR SHORT" });
       return;
     }
@@ -3138,21 +3023,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const hasPrivateJet = ownedLuxury.includes("private_jet");
     const outcomeBonus = hasPrivateJet ? 0.1 : 0;
 
-    let outcome = selectOutcomeWithBonus(pendingStartupOffer, outcomeBonus);
-
-    const { scriptedGameNumber } = get();
-    if (scriptedGameNumber === 1) {
-      const forcedMultiplier = 10 + Math.floor(Math.random() * 11); // 10-20x
-      const positiveOutcomes = pendingStartupOffer.outcomes.filter(
-        (o) => o.multiplier > 0,
-      );
-      if (positiveOutcomes.length > 0) {
-        const baseOutcome =
-          positiveOutcomes[Math.floor(Math.random() * positiveOutcomes.length)];
-        outcome = { ...baseOutcome, multiplier: forcedMultiplier };
-      }
-    }
-
+    const outcome = selectOutcomeWithBonus(pendingStartupOffer, outcomeBonus);
     let duration = getRandomDuration(pendingStartupOffer);
 
     const maxResolvesDay = get().gameDuration;
@@ -3389,27 +3260,8 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     }
   },
   confirmAdvance: () => {
+    if (get().screen !== "game") return;
     set({ showPortfolio: false, portfolioAdvancePending: false });
-
-    const { pendingGameOver } = get();
-    if (pendingGameOver) {
-      const { day, gameDuration } = get();
-      saveGameResult(
-        false,
-        pendingGameOver.netWorth,
-        day,
-        gameDuration,
-        pendingGameOver.reason,
-        get().isLoggedIn,
-        get().username,
-      );
-      set({
-        screen: "gameover",
-        gameOverReason: pendingGameOver.reason,
-        pendingGameOver: null,
-      });
-      return;
-    }
 
     const {
       day,
@@ -3422,7 +3274,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       activeScript: activeScriptForAdvance,
     } = get();
     const netWorth = get().getNetWorth();
-    if (isCelebrationDay) {
+    if (get().pendingGameOver || day >= gameDuration || isCelebrationDay) {
       get().nextDay();
       return;
     }
@@ -3436,6 +3288,8 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           nextScriptedDay.encounter,
           encounterState,
           netWorth,
+          get().tradeLog.length > 0 || get().fbiHeat > 0,
+          get().hasPardoned,
         )
       ) {
         set({
@@ -3654,7 +3508,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       // SEC penalty may have caused bankruptcy; nextDay() won't run to check
       const nw = get().getNetWorth();
       const c = get().cash;
-      if (nw < 0 && c <= 0 && !get().pendingGameOver) {
+      if (nw < 0 && c <= 0 && !Object.values(newHoldings).some(qty => qty > 0) && !get().pendingGameOver) {
         set({ pendingGameOver: { reason: "BANKRUPT", netWorth: nw } });
       }
       return;

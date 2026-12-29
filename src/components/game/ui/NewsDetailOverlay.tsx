@@ -74,7 +74,7 @@ function getNewsContent(headline: string, effects: Record<string, number>, baseH
 
 function generateFallbackAnalysis(effects: Record<string, number>): string {
   if (Object.keys(effects).length === 0) {
-    return "Markets are digesting this news. No significant price movements expected from this development."
+    return "The market is still digesting the news."
   }
 
   const gainers = Object.entries(effects)
@@ -127,14 +127,15 @@ function generateFallbackAnalysis(effects: Record<string, number>): string {
 }
 
 export function NewsDetailOverlay() {
-  const { selectedNews, setSelectedNews } = useGame()
+  const { selectedNews, setSelectedNews, getPriceChange } = useGame()
 
   if (!selectedNews) return null
 
-  const { headline, effects, baseHeadline } = selectedNews
-  const { blurb, analysis } = getNewsContent(headline, effects, baseHeadline)
+  const { headline, effects, baseHeadline, watch } = selectedNews
+  const moves = Object.fromEntries(Object.keys(effects).map(id => [id, getPriceChange(id)]))
+  const { blurb, analysis } = getNewsContent(headline, moves, baseHeadline)
 
-  const sortedEffects = Object.entries(effects)
+  const sortedEffects = Object.entries(moves)
     .map(([id, effect]) => {
       const asset = ASSETS.find(a => a.id === id)
       return { id, name: asset?.name || id.toUpperCase(), effect }
@@ -155,7 +156,7 @@ export function NewsDetailOverlay() {
       >
         <div className="p-4 border-b border-mh-border flex justify-between items-start">
           <div className="flex-1">
-            <div className="text-mh-text-dim text-[10px] mb-1">📺 BREAKING NEWS</div>
+            <div className="text-mh-text-dim text-[10px] mb-1">📺 {selectedNews.labelType === 'none' ? 'NEWS' : selectedNews.labelType?.toUpperCase() || 'NEWS'}</div>
             <div className="text-mh-news font-bold text-lg leading-tight" style={{ textShadow: '0 0 8px rgba(255,170,0,0.4)' }}>
               {headline}
             </div>
@@ -178,15 +179,18 @@ export function NewsDetailOverlay() {
         )}
 
         <div className="p-4 border-b border-mh-border bg-[#0a1015]">
+          {watch && <div className="text-mh-accent-blue text-xs mb-2">WATCH · {watch}</div>}
           <div className="text-mh-text-dim text-[10px] mb-2">🎙️ MARKET ANALYSIS</div>
           <div className="text-mh-text-bright text-sm leading-relaxed">
-            {analysis}
+            {watch && !Object.keys(effects).length
+              ? 'This story could move prices in either direction. Watch for the next headline.'
+              : analysis}
           </div>
         </div>
 
         {(gainers.length > 0 || losers.length > 0) && (
           <div className="p-4">
-            <div className="text-mh-text-dim text-[10px] mb-3">📊 EXPECTED IMPACT</div>
+            <div className="text-mh-text-dim text-[10px] mb-3">📊 TODAY’S MOVES</div>
 
             {gainers.length > 0 && (
               <div className="mb-3">
@@ -196,7 +200,7 @@ export function NewsDetailOverlay() {
                     <div key={id} className="flex justify-between items-center">
                       <span className="text-mh-text-bright text-sm">{name}</span>
                       <span className="text-mh-profit-green text-sm font-bold">
-                        +{(effect * 100).toFixed(0)}%
+                        +{effect.toFixed(1)}%
                       </span>
                     </div>
                   ))}
@@ -212,7 +216,7 @@ export function NewsDetailOverlay() {
                     <div key={id} className="flex justify-between items-center">
                       <span className="text-mh-text-bright text-sm">{name}</span>
                       <span className="text-mh-loss-red text-sm font-bold">
-                        {(effect * 100).toFixed(0)}%
+                        {effect.toFixed(1)}%
                       </span>
                     </div>
                   ))}
@@ -222,13 +226,6 @@ export function NewsDetailOverlay() {
           </div>
         )}
 
-        {gainers.length === 0 && losers.length === 0 && (
-          <div className="p-4 text-center">
-            <div className="text-mh-text-dim text-sm">
-              No significant market impact expected.
-            </div>
-          </div>
-        )}
       </div>
     </div>
   )

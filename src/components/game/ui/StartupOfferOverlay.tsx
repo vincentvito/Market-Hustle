@@ -21,15 +21,15 @@ const CATEGORY_ICONS: Record<string, string> = {
   fintech: '💳',
 }
 
-function getRiskProfile(startup: Startup): { failRate: number; maxMultiplier: number } {
+function getRiskProfile(startup: Startup, hasPrivateJet: boolean): { failRate: number; maxMultiplier: number } {
   const failOutcome = startup.outcomes.find(o => o.multiplier === 0)
   const failRate = failOutcome ? Math.round(failOutcome.probability * 100) : 0
   const maxMultiplier = Math.max(...startup.outcomes.map(o => o.multiplier))
-  return { failRate, maxMultiplier }
+  return { failRate: Math.max(0, failRate - (hasPrivateJet ? 10 : 0)), maxMultiplier }
 }
 
 export function StartupOfferOverlay() {
-  const { pendingStartupOffer, cash, investInStartup, dismissStartupOffer, liquidateForStartup, getNetWorth, selectedTheme } = useGame()
+  const { pendingStartupOffer, cash, investInStartup, dismissStartupOffer, liquidateForStartup, getNetWorth, selectedTheme, ownedLuxury } = useGame()
   const [confirmingAmount, setConfirmingAmount] = useState<number | null>(null)
   const isRetro2 = selectedTheme === 'retro2'
 
@@ -37,7 +37,7 @@ export function StartupOfferOverlay() {
 
   const { name, tagline, category, tier, duration, hotTake, pitch, founder, founderTitle, traction } = pendingStartupOffer
   const icon = CATEGORY_ICONS[category] || '🏢'
-  const { failRate, maxMultiplier } = getRiskProfile(pendingStartupOffer)
+  const { failRate, maxMultiplier } = getRiskProfile(pendingStartupOffer, ownedLuxury.includes('private_jet'))
 
   const amounts = tier === 'angel' ? [10000, 20000, 50000] : [100000, 200000, 500000]
   const netWorth = getNetWorth()

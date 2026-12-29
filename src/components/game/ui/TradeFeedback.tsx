@@ -21,15 +21,15 @@ export function TradeFeedback() {
   const day = useGame(state => state.day)
 
   useEffect(() => {
-    if (day === 1) {
-      toast.dismiss()
-    }
+    if (day === 1) toast.dismiss()
+    else toast.dismiss('trade')
   }, [day])
 
   useEffect(() => {
     if (activeBuyMessage) {
       toast(activeBuyMessage, {
-        duration: 2500,
+        id: 'trade',
+        duration: 1600,
         style: {
           background: '#0d1a24',
           border: '1px solid rgba(126, 184, 218, 0.3)',
@@ -44,7 +44,8 @@ export function TradeFeedback() {
     if (activeSellToast) {
       const { message, isProfit } = activeSellToast
       toast(message, {
-        duration: 3000,
+        id: 'trade',
+        duration: 1800,
         style: {
           background: isProfit ? '#0a2015' : '#200a0a',
           border: `1px solid ${isProfit ? 'rgba(0, 255, 136, 0.3)' : 'rgba(255, 82, 82, 0.3)'}`,

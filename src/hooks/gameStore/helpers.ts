@@ -58,6 +58,10 @@ export function generatePositionId(): string {
 
 export function mapGameOverReasonToOutcome(reason: string): GameOutcome {
   switch (reason) {
+    case 'IN_DEBT':
+      return 'in_debt'
+    case 'BREAK_EVEN':
+      return 'break_even'
     case 'BANKRUPT':
       return 'bankrupt'
     case 'IMPRISONED':

@@ -133,7 +133,7 @@ export function recordGameEnd(
   entry: GameHistoryEntry,
   isWin: boolean
 ): UserState {
-  const profit = entry.finalNetWorth - 50000 // Starting capital is $50K
+  const profit = entry.finalNetWorth // Starting cash and debt cancel out.
 
   return {
     ...state,

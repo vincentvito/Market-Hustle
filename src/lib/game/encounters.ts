@@ -165,10 +165,10 @@ export function getAvailableEncounters(
   const available: EncounterType[] = []
 
   // SEC - once per game
-  if (!state.usedSEC) available.push('sec')
+  if (!state.usedSEC && netWorth > 0) available.push('sec')
 
   // Divorce - max 2 per game, needs at least $10K cash
-  if (state.divorceCount < 2 && cash >= 10000) available.push('divorce')
+  if (state.divorceCount < 2 && cash >= 10000 && netWorth > 0) available.push('divorce')
 
   // Shitcoin - needs $5K
   if (cash >= 5000) available.push('shitcoin')
@@ -251,14 +251,11 @@ export function rollForEncounter(
 export function resolveSEC(
   choice: 'pay' | 'fight',
   netWorth: number,
-  cash: number,
   trustFundBalance: number = 0
 ): EncounterResult {
   if (choice === 'pay') {
     const exposedNetWorth = Math.max(0, netWorth - trustFundBalance)
-    // SEC can seize what's visible regardless of trading debts
-    const penaltyBase = Math.max(exposedNetWorth, cash)
-    const fine = Math.floor(penaltyBase * 0.20)
+    const fine = Math.floor(exposedNetWorth * 0.20)
     if (fine === 0) {
       return {
         headline: 'SEC SETTLEMENT: Investigation found no seizable assets.',
@@ -289,14 +286,11 @@ export function resolveSEC(
 export function resolveDivorce(
   choice: 'settle' | 'contest',
   netWorth: number,
-  cash: number,
   trustFundBalance: number = 0
 ): EncounterResult {
   const exposedNetWorth = Math.max(0, netWorth - trustFundBalance)
-  // Divorce court sees your bank account regardless of trading debts
-  const penaltyBase = Math.max(exposedNetWorth, cash)
   if (choice === 'settle') {
-    const loss = Math.floor(penaltyBase * 0.50)
+    const loss = Math.floor(exposedNetWorth * 0.50)
     if (loss === 0) {
       return {
         headline: 'DIVORCE SETTLED: Nothing to split. Your ex\'s lawyer is baffled.',
@@ -315,7 +309,7 @@ export function resolveDivorce(
         cashChange: 0,
       }
     } else {
-      const loss = Math.floor(penaltyBase * 0.70)
+      const loss = Math.floor(exposedNetWorth * 0.70)
       if (loss === 0) {
         return {
           headline: 'CONTESTED AND LOST: But there was nothing to take.',
@@ -535,8 +529,16 @@ export function shouldSkipScriptedEncounter(
   type: EncounterType,
   state: EncounterState,
   netWorth: number,
+  hasTradingActivity: boolean,
+  hasPardoned: boolean,
 ): boolean {
   switch (type) {
+    case 'sec':
+      return !hasTradingActivity || hasPardoned || state.usedSEC || netWorth <= 0
+    case 'divorce':
+      return netWorth <= 0
+    case 'tax':
+      return hasPardoned || netWorth <= 0
     case 'kidney':
       return state.usedKidney || netWorth >= 30000
     default:

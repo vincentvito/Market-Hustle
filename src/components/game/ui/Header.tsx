@@ -13,17 +13,17 @@ export function Header() {
   const isBloomberg = selectedTheme === 'bloomberg'
 
   const getNetWorthStyle = (): React.CSSProperties => {
-    if (isModern3 && netWorth >= 10000) {
+    if (isModern3 && netWorth > 0) {
       return { textShadow: '0 0 20px rgba(0, 212, 170, 0.4)' }
     }
     return {}
   }
 
   const getBloombergNetWorthStyle = (): React.CSSProperties => {
-    if (!isBloomberg) return {}
+    if (!isBloomberg || netWorth === 0) return {}
     return {
-      backgroundColor: netWorth >= 10000 ? '#003300' : '#330000',
-      color: netWorth >= 10000 ? '#00cc00' : '#ff3333',
+      backgroundColor: netWorth > 0 ? '#003300' : '#330000',
+      color: netWorth > 0 ? '#00cc00' : '#ff3333',
       padding: '2px 8px',
     }
   }
@@ -59,7 +59,7 @@ export function Header() {
         <div className={`text-xs ${isBloomberg ? 'text-white font-bold' : 'text-mh-text-dim'}`}>NET WORTH</div>
         <div
           className={`${netWorthSize} font-bold ${
-            isBloomberg ? '' : netWorth >= 10000 ? 'text-mh-profit-green glow-green' : 'text-mh-loss-red glow-red'
+            isBloomberg ? '' : netWorth === 0 ? 'text-mh-text-bright' : netWorth > 0 ? 'text-mh-profit-green glow-green' : 'text-mh-loss-red glow-red'
           }`}
           style={isBloomberg ? getBloombergNetWorthStyle() : getNetWorthStyle()}
         >

@@ -19,7 +19,7 @@ export function formatCompact(value: number): string {
 export function formatNetWorth(value: number): { text: string; sizeClass: string } {
   // Normalize -0 to 0
   const v = Object.is(value, -0) ? 0 : value
-  const text = `$${v.toLocaleString('en-US')}`
+  const text = `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-US')}`
   const digits = Math.abs(value).toString().length
 
   // Dynamic sizing based on digit count
@@ -27,6 +27,10 @@ export function formatNetWorth(value: number): { text: string; sizeClass: string
   if (digits >= 10) return { text, sizeClass: 'text-xl' }      // Billions
   if (digits >= 7) return { text, sizeClass: 'text-2xl' }      // Millions
   return { text, sizeClass: 'text-3xl' }                       // Default
+}
+
+export function formatTradePrice(price: number): string {
+  return price.toLocaleString('en-US', { maximumFractionDigits: 2 })
 }
 
 export function formatPrice(p: number): string {

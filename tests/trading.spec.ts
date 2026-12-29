@@ -1,0 +1,91 @@
+import { expect, test } from '@playwright/test'
+import { useGame } from '@/hooks/useGame'
+import { resolveDivorce, resolveSEC } from '@/lib/game/encounters'
+import { getScriptedGame } from '@/lib/game/scriptedGames'
+import { ANGEL_STARTUPS } from '@/lib/game/startups'
+
+const game = useGame.getState
+
+test.beforeEach(() => {
+  game().startGame(30, { skipLimits: true })
+})
+
+for (const [days, balance, outcome] of [
+  [30, 0.01, 'win'],
+  [45, 0, 'break_even'],
+  [60, -0.01, 'in_debt'],
+] as const) {
+  test(`day ${days} closes at the displayed balance with outcome ${outcome}`, () => {
+    useGame.setState({ day: days, gameDuration: days, cash: 50000 + balance })
+    const prices = game().prices
+    game().triggerNextDay()
+    expect(game().day).toBe(days)
+    expect(game().prices).toEqual(prices)
+    expect(game().pendingScore).toMatchObject({
+      finalNetWorth: balance,
+      gameData: { outcome, daysSurvived: days },
+    })
+    const score = game().pendingScore
+    game().triggerNextDay()
+    expect(game().pendingScore).toBe(score)
+  })
+}
+
+test('portfolio confirmation also closes without another price change', () => {
+  game().buy('btc', 0.1)
+  useGame.setState({ day: 30, showPortfolioBeforeAdvance: true })
+  const balance = game().getNetWorth()
+  game().triggerNextDay()
+  expect(game().portfolioAdvancePending).toBe(true)
+  game().confirmAdvance()
+  expect(game().pendingScore?.finalNetWorth).toBe(balance)
+  expect(game().day).toBe(30)
+})
+
+test('a series of fractional trades can be sold in full', () => {
+  game().buy('btc', 0.071)
+  game().buy('btc', 0.049)
+  game().sell('btc', 0.02)
+  expect(game().holdings.btc).toBe(0.1)
+  game().sell('btc', 0.1)
+  expect(game().holdings.btc).toBe(0)
+  expect(game().costBasis.btc).toBeUndefined()
+})
+
+test('replaying news leaves the original market effects intact', () => {
+  const script = structuredClone(getScriptedGame(1)!)
+  useGame.setState({ activeScript: script })
+  const original = structuredClone(script.days)
+  for (let day = 1; day < 30; day++) game().nextDay()
+  expect(script.days).toEqual(original)
+})
+
+test('settlements use only positive net worth outside the trust', () => {
+  expect(resolveDivorce('settle', -5000).cashChange).toBe(0)
+  expect(resolveDivorce('settle', 30000, 10000).liquidationRequired).toBe(10000)
+  expect(resolveSEC('pay', 30000, 10000).liquidationRequired).toBe(4000)
+})
+
+test('the first startup can fail according to the offered odds', () => {
+  useGame.setState({
+    scriptedGameNumber: 1,
+    pendingStartupOffer: {
+      ...ANGEL_STARTUPS[0],
+      outcomes: [
+        { probability: 1, multiplier: 0, headline: 'Failed' },
+        { probability: 0, multiplier: 2, headline: 'Acquired' },
+      ],
+    },
+  })
+  game().investInStartup(10000)
+  expect(game().activeInvestments[0].outcome?.multiplier).toBe(0)
+})
+
+test('a player who has never traded skips the scripted SEC investigation', () => {
+  const script = structuredClone(getScriptedGame(1)!)
+  script.days[1].encounter = 'sec'
+  useGame.setState({ activeScript: script, creditCardDebt: 0 })
+  game().triggerNextDay()
+  expect(game().pendingEncounter).toBeNull()
+  expect(game().day).toBe(2)
+})

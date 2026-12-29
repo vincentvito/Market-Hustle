@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useEffect } from 'react'
 import { useGame } from '@/hooks/useGame'
 import type { NewsItem, NewsLabelType } from '@/lib/game/types'
 import { TIER_COLORS, type MilestoneTier } from '@/lib/game/milestones'
@@ -80,12 +80,6 @@ export function NewsPanel() {
         : { textShadow: '0 0 8px rgba(255,170,0,0.4)' }  // #ffaa00
   const scheduledGlowStyle: React.CSSProperties = { textShadow: '0 0 8px rgba(100,180,255,0.4)' }
 
-  const [typewriterIndex, setTypewriterIndex] = useState(0)
-  const [charIndex, setCharIndex] = useState(0)
-  const [isTypewriting, setIsTypewriting] = useState(false)
-  const [lastDay, setLastDay] = useState(day)
-  const typewriterRef = useRef<NodeJS.Timeout | null>(null)
-
   useEffect(() => {
     if (milestonePhase === 'takeover') {
       const timer = setTimeout(() => {
@@ -95,71 +89,41 @@ export function NewsPanel() {
     }
   }, [milestonePhase])
 
-  useEffect(() => {
-    if (day !== lastDay && day > 1) {
-      setLastDay(day)
-      setTypewriterIndex(0)
-      setCharIndex(0)
-      setIsTypewriting(true)
-    }
-  }, [day, lastDay])
-
-  const chainRumorItems: NewsItem[] = rumors.map(r => ({
+  const chainRumors: NewsItem[] = rumors.map(r => ({
     headline: r.rumor,
     effects: {},
-    labelType: 'rumor' as NewsLabelType,
-    predictionLine: r.predictionLine,
+    labelType: 'rumor',
+    watch: r.watch,
   }))
-  const allNews = [...todayNews, ...chainRumorItems]
+  const allNews = [...todayNews, ...chainRumors]
     .sort((a, b) => getNewsPriority(a.labelType) - getNewsPriority(b.labelType))
+  const main = allNews.find(n => n.labelType === 'breaking' || n.labelType === 'news')
+  const clue = allNews.find(n => n.labelType === 'scheduled' || n.labelType === 'rumor')
+    ?? allNews.find(n => n.labelType === 'developing')
+  const top = [main, clue].filter((n): n is NewsItem => !!n)
+  const rest = allNews.filter(n => !top.includes(n))
+  const ordered = [...top, ...rest]
 
-  useEffect(() => {
-    if (!isTypewriting) return
-
-    if (typewriterIndex >= allNews.length) {
-      setIsTypewriting(false)
-      return
-    }
-
-    const currentNews = allNews[typewriterIndex]
-    const currentLabel = getLabelDisplay(currentNews.labelType)
-    const currentHeadline = cleanHeadline(currentNews.headline, !!currentLabel)
-
-    if (charIndex >= currentHeadline.length) {
-      setTypewriterIndex(prev => prev + 1)
-      setCharIndex(0)
-      return
-    }
-
-    typewriterRef.current = setTimeout(() => {
-      setCharIndex(prev => prev + 1)
-    }, 25)
-
-    return () => {
-      if (typewriterRef.current) {
-        clearTimeout(typewriterRef.current)
-      }
-    }
-  }, [isTypewriting, typewriterIndex, charIndex, allNews])
-
-  const skipTypewriter = useCallback(() => {
-    if (isTypewriting) {
-      if (typewriterRef.current) {
-        clearTimeout(typewriterRef.current)
-      }
-      setIsTypewriting(false)
-    }
-  }, [isTypewriting])
-
-  useEffect(() => {
-    if (!isTypewriting) return
-
-    const handleKeyPress = () => skipTypewriter()
-    window.addEventListener('keydown', handleKeyPress)
-    return () => window.removeEventListener('keydown', handleKeyPress)
-  }, [isTypewriting, skipTypewriter])
-
-  const hasRumors = rumors.length > 0
+  function renderNews(news: NewsItem, idx: number) {
+    const label = getLabelDisplay(news.labelType)
+    return (
+      <button
+        key={idx}
+        onClick={() => setSelectedNews(news)}
+        className="block w-full text-left text-[13px] md:text-[15px] leading-snug text-mh-news font-bold hover:brightness-125"
+        style={news.labelType === 'scheduled' ? scheduledGlowStyle : newsGlowStyle}
+      >
+        {label && <>{label.text}: </>}
+        {cleanHeadline(news.headline, !!label)}
+        {label && <span className="text-mh-rumor ml-1 opacity-80">ⓘ</span>}
+        {news.watch && (
+          <span className="block text-[11px] md:text-xs tracking-wide text-mh-accent-blue">
+            WATCH · {news.watch}
+          </span>
+        )}
+      </button>
+    )
+  }
 
   const milestoneColor = activeMilestone
     ? TIER_COLORS[activeMilestone.tier as MilestoneTier]
@@ -172,7 +136,7 @@ export function NewsPanel() {
 
     return (
       <div
-        className={`border-b border-mh-border bg-[#0a0d10] p-3 min-h-[180px] overflow-hidden relative ${
+        className={`border-b border-mh-border bg-[#0a0d10] p-3 h-[clamp(137px,17dvh,158px)] shrink-0 overflow-hidden relative ${
           isImpossible ? 'milestone-flash' : isMythic ? 'milestone-glitch' : ''
         }`}
       >
@@ -215,16 +179,16 @@ export function NewsPanel() {
   return (
     <div
       id="tutorial-news"
-      className={`p-2.5 md:p-5 relative ${
+      className={`px-3 py-2 md:px-4 relative shrink-0 h-[clamp(137px,17dvh,158px)] ${
         isBloomberg
-          ? 'bg-black h-[180px] lg:h-[270px] border-b md:border-b-0 border-[#333333] border-l-[3px] border-l-[#ff8c00]'
+          ? 'bg-black border-b md:border-b-0 border-[#333333] border-l-[3px] border-l-[#ff8c00]'
           : isModern3
-            ? 'border-l-[3px] border-l-[#00d4aa] bg-gradient-to-r from-[rgba(0,212,170,0.08)] to-[#0a0d10] rounded-r h-[180px] lg:h-[270px] mx-2 md:mx-0 md:rounded-none md:border-l-0'
-            : 'border-b md:border-b-0 border-mh-border border-l-[3px] border-l-mh-accent-blue bg-[#0a0d10] h-[180px] lg:h-[270px]'
+            ? 'border-l-[3px] border-l-[#00d4aa] bg-gradient-to-r from-[rgba(0,212,170,0.08)] to-[#0a0d10] rounded-r mx-2 md:mx-0 md:rounded-none md:border-l-0'
+            : 'border-b md:border-b-0 border-mh-border border-l-[3px] border-l-mh-accent-blue bg-[#0a0d10]'
       }`}
       style={isModern3 ? { boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)' } : undefined}
     >
-      <div className="space-y-2 h-full overflow-y-auto overflow-x-hidden">
+      <div key={day} className="space-y-1 h-full overflow-y-auto overflow-x-hidden">
         {milestonePhase === 'persist' && activeMilestone && (
           <div
             className="text-sm leading-snug font-bold pb-1.5 mb-1.5 border-b border-mh-border"
@@ -237,65 +201,16 @@ export function NewsPanel() {
           </div>
         )}
 
-        {allNews.map((news, idx) => {
-          const label = getLabelDisplay(news.labelType)
-          const textColorClass = 'text-mh-news'
-
-          const cleanedHeadline = cleanHeadline(news.headline, !!label)
-
-          let displayedHeadline = cleanedHeadline
-          let showCursor = false
-
-          if (isTypewriting) {
-            if (idx < typewriterIndex) {
-              displayedHeadline = cleanedHeadline
-            } else if (idx === typewriterIndex) {
-              displayedHeadline = cleanedHeadline.slice(0, charIndex)
-              showCursor = true
-            } else {
-              return null
-            }
-          }
-
-          return (
-            <div
-              key={`news-${idx}`}
-              onClick={() => {
-                if (isTypewriting) {
-                  skipTypewriter()
-                } else {
-                  setSelectedNews(news)
-                }
-              }}
-              className="leading-relaxed cursor-pointer hover:brightness-125 transition-all"
-            >
-              <span className={`${textColorClass} font-bold text-[15px] md:text-[16px]`} style={label ? (news.labelType === 'scheduled' ? scheduledGlowStyle : newsGlowStyle) : undefined}>
-                {label && <>{label.text}: </>}
-                {displayedHeadline}
-                {showCursor && <span className="animate-pulse">▌</span>}
-              </span>
-              {label && !isTypewriting && (
-                <span
-                  className={`text-sm opacity-80 ml-1 ${isModern3 || isRetro2 ? 'text-mh-profit-green' : 'text-mh-rumor'}`}
-                  style={isModern3 || isRetro2 ? { textShadow: '0 0 8px rgba(0,255,136,0.5)' } : undefined}
-                >ⓘ</span>
-              )}
-              {news.predictionLine && !isTypewriting && (
-                <div
-                  className="text-[13px] md:text-[14px] font-bold mt-0.5 tracking-wide"
-                  style={{
-                    color: '#60a5fa',
-                    textShadow: '0 0 8px rgba(96,165,250,0.3)',
-                  }}
-                >
-                  {news.predictionLine}
-                </div>
-              )}
-            </div>
-          )
-        })}
-
-        {todayNews.length === 0 && !hasRumors && milestonePhase === 'idle' && (
+        {ordered.slice(0, 2).map(renderNews)}
+        {ordered.length > 2 && (
+          <details className="space-y-1">
+            <summary className="cursor-pointer text-xs text-mh-text-main hover:text-mh-text-bright">
+              {ordered.length - 2} MORE
+            </summary>
+            {ordered.slice(2).map(renderNews)}
+          </details>
+        )}
+        {ordered.length === 0 && milestonePhase === 'idle' && (
           <div className="text-base text-mh-text-dim italic">
             No news or rumors today
           </div>

@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useCallback, useState } from 'react'
+import { useState } from 'react'
+import { formatPrice, formatTradePrice } from '@/lib/utils/formatMoney'
 import { useGame } from '@/hooks/useGame'
 import { useUserDetails } from '@/hooks/useUserDetails'
 import { useStripeCheckout, PENDING_CHECKOUT_KEY } from '@/hooks/useStripeCheckout'
@@ -8,11 +9,6 @@ import { CandlestickChart } from '@/components/game/charts/CandlestickChart'
 import { ProUpgradeDialog } from '@/components/game/ui/ProUpgradeDialog'
 import { AuthModal } from '@/components/auth/AuthModal'
 import type { Asset, LeverageLevel } from '@/lib/game/types'
-
-const FRACTIONAL_ASSETS: Record<string, { minQuantity: number; step: number }> = {
-  btc: { minQuantity: 0, step: 0.001 },
-  gold: { minQuantity: 0, step: 0.01 },
-}
 
 const LEVERAGE_LEVELS: LeverageLevel[] = [2, 5, 10]
 
@@ -23,16 +19,7 @@ interface TradeSheetProps {
 }
 
 function formatQty(n: number): string {
-  if (Number.isInteger(n)) return n.toString()
-  return n.toFixed(2)
-}
-
-function formatPrice(p: number): string {
-  if (p >= 1_000_000) return `${(p / 1_000_000).toFixed(1)}M`
-  if (p >= 1_000) return `${(p / 1_000).toFixed(1)}K`
-  if (p >= 100) return p.toFixed(0)
-  if (p >= 10) return p.toFixed(1)
-  return p.toFixed(2)
+  return String(Number(n.toFixed(3)))
 }
 
 function formatCost(value: number): string {
@@ -42,113 +29,58 @@ function formatCost(value: number): string {
   if (value >= 1_000_000) {
     return `$${(value / 1_000_000).toFixed(1)}M`
   }
-  if (value >= 1_000) {
-    return `$${(value / 1_000).toFixed(1)}K`
-  }
-  return `$${value.toFixed(0)}`
+  return `$${formatTradePrice(value)}`
 }
 
-// Direct DOM manipulation keeps slider at 60fps without React re-renders
-function useSlider({ maxValue, initialValue = 1, minValue = 1, step = 1 }: {
-  maxValue: number
-  initialValue?: number
-  minValue?: number
-  step?: number
+// Use whole ticks so BTC (0.001) and gold (0.01) never pick up fractional dust.
+function OrderSize({ side, max, ticks, scale, onChange }: {
+  side: 'Buy' | 'Sell' | 'Short'
+  max: number
+  ticks: number
+  scale: number
+  onChange: (ticks: number) => void
 }) {
-  const sliderRef = useRef<HTMLDivElement>(null)
-  const thumbRef = useRef<HTMLDivElement>(null)
-  const fillRef = useRef<HTMLDivElement>(null)
-  const qtyRef = useRef<HTMLSpanElement>(null)
-  const valueRef = useRef<HTMLSpanElement>(null)
-
-  const isDragging = useRef(false)
-  const currentQty = useRef(initialValue)
-  const maxRef = useRef(maxValue)
-  const minRef = useRef(minValue)
-  const stepRef = useRef(step)
-  maxRef.current = maxValue
-  minRef.current = minValue
-  stepRef.current = step
-
-  const updateVisuals = useCallback((qty: number) => {
-    const max = maxRef.current
-    const min = minRef.current
-    const range = max - min
-    const percent = range > 0 ? ((qty - min) / range) * 100 : 0
-
-    if (thumbRef.current) thumbRef.current.style.left = `calc(${percent}% - 10px)`
-    if (fillRef.current) fillRef.current.style.width = `${percent}%`
-    if (qtyRef.current) {
-      const displayQty = stepRef.current < 1 ? qty.toFixed(3).replace(/\.?0+$/, '') : String(qty)
-      qtyRef.current.textContent = displayQty
-    }
-  }, [])
-
-  const getQtyFromPosition = useCallback((clientX: number) => {
-    if (!sliderRef.current) return minRef.current
-    const rect = sliderRef.current.getBoundingClientRect()
-    const x = clientX - rect.left
-    const percent = Math.max(0, Math.min(1, x / rect.width))
-    const min = minRef.current
-    const max = maxRef.current
-    const step = stepRef.current
-
-    const rawQty = min + percent * (max - min)
-    const qty = Math.round(rawQty / step) * step
-    return Math.max(min, Math.min(max, Math.round(qty * 1_000) / 1_000))
-  }, [])
-
-  const handleStart = useCallback((clientX: number) => {
-    isDragging.current = true
-    const qty = getQtyFromPosition(clientX)
-    currentQty.current = qty
-    updateVisuals(qty)
-  }, [getQtyFromPosition, updateVisuals])
-
-  const handleMove = useCallback((clientX: number) => {
-    if (!isDragging.current) return
-    const qty = getQtyFromPosition(clientX)
-    if (qty !== currentQty.current) {
-      currentQty.current = qty
-      updateVisuals(qty)
-    }
-  }, [getQtyFromPosition, updateVisuals])
-
-  const handleEnd = useCallback(() => {
-    isDragging.current = false
-  }, [])
-
-  const setQty = useCallback((qty: number) => {
-    currentQty.current = qty
-    updateVisuals(qty)
-  }, [updateVisuals])
-
-  const getQty = useCallback(() => currentQty.current, [])
-
-  const setMax = useCallback((newMax: number) => {
-    maxRef.current = newMax
-  }, [])
-
-  const setMin = useCallback((newMin: number) => {
-    minRef.current = newMin
-  }, [])
-
-  const setStep = useCallback((newStep: number) => {
-    stepRef.current = newStep
-  }, [])
-
-  return {
-    sliderRef, thumbRef, fillRef, qtyRef, valueRef,
-    handleStart, handleMove, handleEnd,
-    setQty, getQty, updateVisuals, currentQty, setMax, setMin, setStep
-  }
+  const accent = side === 'Buy' ? 'text-mh-profit-green' : 'text-amber-400'
+  return (
+    <div className={accent}>
+      <input
+        type="range"
+        aria-label={`${side} quantity`}
+        aria-valuetext={String(ticks / scale)}
+        min={max ? 1 : 0}
+        max={max || 1}
+        value={ticks}
+        disabled={!max}
+        onChange={event => onChange(event.currentTarget.valueAsNumber)}
+        className="block h-8 w-full cursor-pointer disabled:cursor-default"
+        style={{ accentColor: 'currentColor' }}
+      />
+      <div className="grid grid-cols-4 gap-1">
+        {[25, 50, 75, 100].map(percent => {
+          const amount = Math.floor(max * percent / 100)
+          const label = percent === 100 ? (side === 'Sell' ? 'ALL' : 'MAX') : `${percent}%`
+          return (
+            <button
+              key={percent}
+              aria-label={`${side} ${label}`}
+              disabled={!amount}
+              onClick={() => onChange(amount)}
+              className="h-8 text-xs font-bold border border-mh-border rounded bg-mh-bg/40 hover:brightness-125 disabled:opacity-30"
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
 }
 
 export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
   const {
     prices, holdings, cash, buy, sell, getPriceChange, priceHistory,
     shortPositions, leveragedPositions, shortSell, coverShort, buyWithLeverage, closeLeveragedPosition,
-    selectedTheme, gameDuration, costBasis,
+    selectedTheme, gameDuration, getAvgCost,
   } = useGame()
   const { isPro } = useUserDetails()
   const isLoggedIn = useGame(state => state.isLoggedIn)
@@ -177,165 +109,37 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
   const owned = asset ? holdings[asset.id] || 0 : 0
   const change = asset ? getPriceChange(asset.id) : 0
 
-  const isFractional = asset ? asset.id in FRACTIONAL_ASSETS : false
-  const fractionalConfig = asset ? FRACTIONAL_ASSETS[asset.id] : null
-
-  // Non-pro users always trade at 1x regardless of leverage state
-  const effectiveLeverage = isPro && leverage > 1 ? leverage : 1
-  const maxBuyRaw = isFractional && fractionalConfig
-    ? Math.floor((cash * effectiveLeverage / price) / fractionalConfig.step) * fractionalConfig.step
-    : Math.max(1, Math.floor((cash * effectiveLeverage) / price))
-  const maxBuy = isFractional ? maxBuyRaw : Math.max(1, maxBuyRaw)
-  // Available collateral = cash minus already-committed short exposure
-  // Matches the shortSell constraint: totalExposure <= cash
-  const totalShortProceeds = shortPositions.reduce((sum, pos) => sum + pos.cashReceived, 0)
-  const availableCashForShort = Math.max(0, cash - totalShortProceeds)
-  const maxShort = Math.floor(availableCashForShort / price)
-
-  const sliderMin = isFractional ? 0 : 1
-  const sliderStep = fractionalConfig?.step || 1
-
-  const maxSell = isShortMode && isPro ? Math.max(sliderMin, maxShort) : (isFractional ? owned : Math.max(1, owned))
-
-  const buySlider = useSlider({ maxValue: maxBuy, initialValue: sliderMin, minValue: sliderMin, step: sliderStep })
-  const sellSlider = useSlider({ maxValue: maxSell, initialValue: sliderMin, minValue: sliderMin, step: sliderStep })
-
-  const buyCostRef = useRef<HTMLSpanElement>(null)
-  const buyDownPaymentRef = useRef<HTMLSpanElement>(null)
-  const sellBtnRef = useRef<HTMLSpanElement>(null)
-  const sellCostRef = useRef<HTMLSpanElement>(null)
-
-  const updateBuyCost = useCallback((qty: number) => {
-    const totalCost = qty * price
-    if (buyCostRef.current) {
-      buyCostRef.current.textContent = formatCost(totalCost)
-    }
-    if (buyDownPaymentRef.current) {
-      const downPayment = totalCost / effectiveLeverage
-      buyDownPaymentRef.current.textContent = formatCost(downPayment)
-    }
-  }, [price, effectiveLeverage])
-
-  const updateSellCost = useCallback((qty: number) => {
-    if (sellCostRef.current) {
-      sellCostRef.current.textContent = formatCost(qty * price)
-    }
-    // Update sell button with profit/loss preview
-    if (sellBtnRef.current && !isShortMode) {
-      const basis = costBasis[asset?.id ?? '']
-      if (basis && basis.totalQty > 0 && qty > 0) {
-        const avgCost = basis.totalCost / basis.totalQty
-        const profitLoss = (price - avgCost) * qty
-        const sign = profitLoss >= 0 ? '+' : ''
-        const color = profitLoss >= 0 ? '#00d4aa' : '#ff4757'
-        sellBtnRef.current.innerHTML = `SELL &middot; <span style="color:${color}">${sign}${formatCost(Math.abs(profitLoss))} ${profitLoss >= 0 ? 'profit' : 'loss'}</span>`
-      } else {
-        sellBtnRef.current.textContent = 'SELL'
-      }
-    } else if (sellBtnRef.current && isShortMode) {
-      sellBtnRef.current.textContent = 'SHORT'
-    }
-  }, [price, isShortMode, costBasis, asset?.id])
-
-  // Stable refs so event listeners don't need to re-register on every render
-  const buySliderRef = useRef(buySlider)
-  const sellSliderRef = useRef(sellSlider)
-  const updateBuyCostRef = useRef(updateBuyCost)
-  const sliderMinRef = useRef(sliderMin)
-  sliderMinRef.current = sliderMin
-  const updateSellCostRef = useRef(updateSellCost)
-  buySliderRef.current = buySlider
-  sellSliderRef.current = sellSlider
-  updateBuyCostRef.current = updateBuyCost
-  updateSellCostRef.current = updateSellCost
-
-  // Document-level drag listeners run only while open to avoid leaking handlers
-  useEffect(() => {
-    if (!isOpen) return
-
-    const onMouseMove = (e: MouseEvent) => {
-      buySliderRef.current.handleMove(e.clientX)
-      sellSliderRef.current.handleMove(e.clientX)
-      updateBuyCostRef.current(buySliderRef.current.currentQty.current)
-      updateSellCostRef.current(sellSliderRef.current.currentQty.current)
-    }
-    const onMouseUp = () => {
-      buySliderRef.current.handleEnd()
-      sellSliderRef.current.handleEnd()
-    }
-    const onTouchEnd = () => {
-      buySliderRef.current.handleEnd()
-      sellSliderRef.current.handleEnd()
-    }
-
-    document.addEventListener('mousemove', onMouseMove, { passive: true })
-    document.addEventListener('mouseup', onMouseUp)
-    document.addEventListener('touchend', onTouchEnd)
-
-    return () => {
-      document.removeEventListener('mousemove', onMouseMove)
-      document.removeEventListener('mouseup', onMouseUp)
-      document.removeEventListener('touchend', onTouchEnd)
-    }
-  }, [isOpen])
-
-  useEffect(() => {
-    if (isOpen) {
-      const min = sliderMinRef.current
-      buySliderRef.current.setQty(min)
-      sellSliderRef.current.setQty(min)
-      updateBuyCostRef.current(min)
-      updateSellCostRef.current(min)
-      setLeverage(1)
-      setIsShortMode(false)
-    }
-  }, [isOpen])
-
-  useEffect(() => {
-    const min = sliderMinRef.current
-    sellSliderRef.current.setQty(min)
-    updateSellCostRef.current(min)
-  }, [isShortMode])
-
-  // Update max FIRST before resetting visuals so the thumb position is correct
-  useEffect(() => {
-    const min = sliderMinRef.current
-    buySliderRef.current.setMax(maxBuy)
-    buySliderRef.current.setQty(min)
-    buySliderRef.current.updateVisuals(min)
-    if (buyCostRef.current) buyCostRef.current.textContent = formatCost(min * price)
-    if (buyDownPaymentRef.current) buyDownPaymentRef.current.textContent = formatCost((min * price) / effectiveLeverage)
-  }, [leverage, maxBuy, price, effectiveLeverage])
+  const scale = asset?.id === 'btc' ? 1000 : asset?.id === 'gold' ? 100 : 1
+  const effectiveLeverage = isPro ? leverage : 1
+  const short = isPro && isShortMode
+  const [buyTicks, setBuyTicks] = useState(1)
+  const [sellTicks, setSellTicks] = useState(1)
+  const committed = shortPositions.reduce((sum, pos) => sum + pos.cashReceived, 0)
+  const affordable = (budget: number) => price > 0
+    ? Math.max(0, Math.floor(Math.round(budget * 100) * scale / Math.round(price * 100)))
+    : 0
+  const maxBuy = affordable(cash * effectiveLeverage)
+  const maxSell = short ? affordable(cash - committed) : Math.round(owned * scale)
+  const buyQty = Math.min(maxBuy, buyTicks) / scale
+  const sellQty = Math.min(maxSell, sellTicks) / scale
+  const canBuy = buyQty > 0
+  const canSell = sellQty > 0
+  const avgCost = asset ? getAvgCost(asset.id) : 0
+  const profit = Math.round((price - avgCost) * sellQty * 100) / 100
 
   function handleBuy() {
-    if (!asset) return
-    const qty = buySlider.currentQty.current
-    if (qty <= 0) return
-    const downPayment = (qty * price) / effectiveLeverage
-    if (downPayment > cash) return
-    if (leverage > 1 && isPro) {
-      buyWithLeverage(asset.id, qty, leverage)
-    } else {
-      buy(asset.id, qty)
-    }
+    if (!asset || !canBuy) return
+    if (effectiveLeverage > 1) buyWithLeverage(asset.id, buyQty, effectiveLeverage)
+    else buy(asset.id, buyQty)
     onClose()
   }
 
   function handleSell() {
-    if (!asset) return
-    const qty = sellSlider.currentQty.current
-    if (qty <= 0) return
-    if (isShortMode && isPro) {
-      shortSell(asset.id, qty)
-    } else if (owned > 0) {
-      sell(asset.id, qty)
-    }
+    if (!asset || !canSell) return
+    if (short) shortSell(asset.id, sellQty)
+    else sell(asset.id, sellQty)
     onClose()
   }
-
-  const minPurchaseQty = isFractional ? (fractionalConfig?.step || 0.001) : 1
-  const canBuy = cash >= (minPurchaseQty * price) / effectiveLeverage
-  const canSell = isShortMode && isPro ? maxShort > 0 : owned > 0
 
   if (!isOpen || !asset) return null
 
@@ -392,7 +196,7 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
           </div>
 
           <div className="text-right">
-            <div className="text-xl font-bold text-mh-text-main">${formatPrice(price)}</div>
+            <div className="text-xl font-bold text-mh-text-main">${formatTradePrice(price)}</div>
             <div
               className={`text-sm font-bold ${
                 change > 0
@@ -417,7 +221,7 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
               <CandlestickChart
                 candles={priceHistory[asset.id]}
                 width={360}
-                height={100}
+                height={86}
                 isBloomberg={isBloomberg}
                 maxDays={gameDuration}
               />
@@ -434,7 +238,7 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-bold text-mh-profit-green">BUY</span>
             <span className="text-xs text-mh-text-dim">
-              MAX: {canBuy ? maxBuy : 0}
+              MAX: {maxBuy / scale}
             </span>
           </div>
 
@@ -446,6 +250,7 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
                 onClick={() => {
                   if (!isPro) { setShowUpgradeDialog(true); return }
                   setLeverage(leverage === lvl ? 1 : lvl)
+                  setBuyTicks(1)
                 }}
                 className={`px-2 py-1 text-xs font-bold rounded transition-colors ${
                   isPro && leverage === lvl
@@ -458,74 +263,27 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
             ))}
             {isPro && leverage > 1 && (
               <span className="text-xs text-mh-accent-blue ml-2">
-                DEBT: {formatCost((buySlider.currentQty.current * price) * (1 - 1/leverage))}
+                DEBT: {formatCost((buyQty * price) * (1 - 1/leverage))}
               </span>
             )}
           </div>
 
-          <div className="px-6">
-            <div
-              ref={buySlider.sliderRef}
-              className={`relative h-8 touch-none select-none ${canBuy ? 'cursor-pointer' : 'cursor-not-allowed'}`}
-              style={{ touchAction: 'none' }}
-              onMouseDown={canBuy ? (e) => { e.preventDefault(); buySlider.handleStart(e.clientX); updateBuyCost(buySlider.currentQty.current) } : undefined}
-              onTouchStart={canBuy ? (e) => { e.preventDefault(); buySlider.handleStart(e.touches[0].clientX); updateBuyCost(buySlider.currentQty.current) } : undefined}
-              onTouchMove={canBuy ? (e) => { e.preventDefault(); buySlider.handleMove(e.touches[0].clientX); updateBuyCost(buySlider.currentQty.current) } : undefined}
-              onTouchEnd={canBuy ? buySlider.handleEnd : undefined}
-            >
-              <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 h-2 bg-[#1a2a3a] rounded-full" />
-              <div
-                ref={buySlider.fillRef}
-                className="absolute top-1/2 -translate-y-1/2 left-0 h-2 bg-mh-profit-green rounded-full"
-                style={{ width: '0%' }}
-              />
-              {[25, 50, 75].map(pct => (
-                <div key={pct} className="absolute top-1/2 -translate-y-1/2 w-0.5 h-3 bg-[#2a3a4a]" style={{ left: `${pct}%` }} />
-              ))}
-              <div
-                ref={buySlider.thumbRef}
-                className="absolute top-1/2 -translate-y-1/2 w-5 h-5 bg-mh-profit-green rounded-full border-2 border-mh-bg"
-                style={{
-                  left: '-10px',
-                  boxShadow: isModern3
-                    ? '0 0 10px rgba(0, 212, 170, 0.6), 0 2px 4px rgba(0,0,0,0.3)'
-                    : isRetro2
-                      ? '0 0 8px rgba(0, 255, 136, 0.5)'
-                      : '0 2px 4px rgba(0,0,0,0.3)'
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between mt-2">
-            <button
-              onClick={() => { buySlider.setQty(sliderMin); updateBuyCost(sliderMin) }}
-              disabled={!canBuy}
-              className="text-xs text-mh-text-dim hover:text-mh-profit-green cursor-pointer bg-transparent border-none p-1"
-            >
-              {sliderMin}
-            </button>
-            <div className="flex items-center gap-1">
-              <span className="text-mh-text-bright font-bold">
-                <span ref={buySlider.qtyRef}>{sliderMin}</span> × ${formatPrice(price)} = <span ref={buyCostRef} className="text-mh-profit-green">{formatCost(sliderMin * price)}</span>
-              </span>
-              {leverage > 1 && (
-                <span className="text-xs text-mh-text-dim">(↓<span ref={buyDownPaymentRef}>{formatCost(price / leverage)}</span>)</span>
-              )}
-            </div>
-            <button
-              onClick={() => { buySlider.setQty(maxBuy); updateBuyCost(maxBuy) }}
-              disabled={!canBuy}
-              className="text-xs text-mh-profit-green hover:text-mh-profit-green/80 cursor-pointer bg-transparent border-none p-1 font-bold"
-            >
-              MAX
-            </button>
+          <OrderSize
+            side="Buy"
+            max={maxBuy}
+            scale={scale}
+            ticks={Math.min(maxBuy, buyTicks)}
+            onChange={setBuyTicks}
+          />
+          <div className="mt-2 text-center font-bold text-mh-text-bright text-sm">
+            {buyQty} × ${formatTradePrice(price)} = <span className="text-mh-profit-green">{formatCost(buyQty * price)}</span>
+            {effectiveLeverage > 1 && <span className="text-xs text-mh-text-main"> (↓{formatCost(buyQty * price / effectiveLeverage)})</span>}
           </div>
 
           <button
             onClick={handleBuy}
             disabled={!canBuy}
-            className={`w-full mt-3 py-3 rounded text-base font-bold font-mono transition-colors ${
+            className={`w-full mt-2 py-2 rounded text-base font-bold font-mono transition-colors ${
               canBuy
                 ? isBloomberg
                   ? 'cursor-pointer hover:brightness-110 border'
@@ -555,7 +313,7 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
 
             <div className="flex items-center gap-1 text-xs">
               <button
-                onClick={() => setIsShortMode(false)}
+                onClick={() => { setIsShortMode(false); setSellTicks(1) }}
                 className={`px-2 py-1 rounded transition-colors ${
                   !isShortMode
                     ? 'bg-amber-500/30 text-amber-400'
@@ -568,6 +326,7 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
                 onClick={() => {
                   if (!isPro) { setShowUpgradeDialog(true); return }
                   setIsShortMode(true)
+                  setSellTicks(1)
                 }}
                 className={`px-2 py-1 rounded transition-colors ${
                   isPro && isShortMode
@@ -580,68 +339,25 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
             </div>
 
             <span className="text-xs text-mh-text-dim">
-              {isShortMode ? `MAX: ${maxShort}` : `OWN: ${formatQty(owned)}`}
+              {short ? `MAX: ${maxSell / scale}` : `OWN: ${formatQty(owned)}`}
             </span>
           </div>
 
-          <div className="px-6">
-            <div
-              ref={sellSlider.sliderRef}
-              className={`relative h-8 touch-none select-none ${canSell ? 'cursor-pointer' : 'cursor-not-allowed'}`}
-              style={{ touchAction: 'none' }}
-              onMouseDown={canSell ? (e) => { e.preventDefault(); sellSlider.handleStart(e.clientX); updateSellCost(sellSlider.currentQty.current) } : undefined}
-              onTouchStart={canSell ? (e) => { e.preventDefault(); sellSlider.handleStart(e.touches[0].clientX); updateSellCost(sellSlider.currentQty.current) } : undefined}
-              onTouchMove={canSell ? (e) => { e.preventDefault(); sellSlider.handleMove(e.touches[0].clientX); updateSellCost(sellSlider.currentQty.current) } : undefined}
-              onTouchEnd={canSell ? sellSlider.handleEnd : undefined}
-            >
-              <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 h-2 bg-[#1a2a3a] rounded-full" />
-              <div
-                ref={sellSlider.fillRef}
-                className="absolute top-1/2 -translate-y-1/2 left-0 h-2 bg-amber-500 rounded-full"
-                style={{ width: '0%' }}
-              />
-              {[25, 50, 75].map(pct => (
-                <div key={pct} className="absolute top-1/2 -translate-y-1/2 w-0.5 h-3 bg-[#2a3a4a]" style={{ left: `${pct}%` }} />
-              ))}
-              <div
-                ref={sellSlider.thumbRef}
-                className="absolute top-1/2 -translate-y-1/2 w-5 h-5 bg-amber-500 rounded-full border-2 border-mh-bg"
-                style={{
-                  left: '-10px',
-                  boxShadow: isModern3
-                    ? '0 0 10px rgba(245, 158, 11, 0.6), 0 2px 4px rgba(0,0,0,0.3)'
-                    : '0 2px 4px rgba(0,0,0,0.3)'
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between mt-2">
-            <button
-              onClick={() => { sellSlider.setQty(sliderMin); updateSellCost(sliderMin) }}
-              disabled={!canSell}
-              className="text-xs text-mh-text-dim hover:text-amber-400 cursor-pointer bg-transparent border-none p-1"
-            >
-              {sliderMin}
-            </button>
-            <div className="flex items-center gap-3">
-              <span className="text-mh-text-bright font-bold">
-                <span ref={sellSlider.qtyRef}>{sliderMin}</span> × ${formatPrice(price)} = <span ref={sellCostRef} className="text-amber-400">{formatCost(sliderMin * price)}</span>
-              </span>
-            </div>
-            <button
-              onClick={() => { sellSlider.setQty(maxSell); updateSellCost(maxSell) }}
-              disabled={!canSell}
-              className="text-xs text-amber-400 hover:text-amber-300 cursor-pointer bg-transparent border-none p-1 font-bold"
-            >
-              ALL
-            </button>
+          <OrderSize
+            side={short ? 'Short' : 'Sell'}
+            max={maxSell}
+            scale={scale}
+            ticks={Math.min(maxSell, sellTicks)}
+            onChange={setSellTicks}
+          />
+          <div className="mt-2 text-center font-bold text-mh-text-bright text-sm">
+            {sellQty} × ${formatTradePrice(price)} = <span className="text-amber-400">{formatCost(sellQty * price)}</span>
           </div>
 
           <button
             onClick={handleSell}
             disabled={!canSell}
-            className={`w-full mt-3 py-3 rounded text-base font-bold font-mono transition-colors ${
+            className={`w-full mt-2 py-2 rounded text-base font-bold font-mono transition-colors ${
               canSell
                 ? isBloomberg
                   ? 'cursor-pointer hover:brightness-110 border'
@@ -656,7 +372,14 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
               boxShadow: '0 0 15px rgba(245, 158, 11, 0.2)'
             } : undefined}
           >
-            <span ref={sellBtnRef}>{isShortMode ? 'SHORT' : 'SELL'}</span>
+            {short ? 'SHORT' : 'SELL'}
+            {!short && avgCost > 0 && canSell && (
+              profit === 0 ? ' · BREAK EVEN' : (
+                <span className={profit > 0 ? 'text-mh-profit-green' : 'text-mh-loss-red'}>
+                  {' · '}{profit > 0 ? '+' : '−'}{formatCost(Math.abs(profit))} {profit > 0 ? 'profit' : 'loss'}
+                </span>
+              )
+            )}
           </button>
         </div>
 

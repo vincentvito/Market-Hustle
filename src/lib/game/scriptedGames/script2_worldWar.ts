@@ -71,6 +71,12 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
           effects: { oil: 0.08, gold: 0.04 },
           labelType: 'news',
         },
+        {
+          headline: 'BALTIC PORTS CANCEL NIGHT SHIFTS',
+          effects: {},
+          labelType: 'rumor',
+          watch: 'OIL / DEFENSE ETF',
+        },
       ],
       flavorHeadline: 'POLAR BEARS EXTINCT — BULLISH FOR OIL',
       startupOffer: { tier: 'angel' },
@@ -291,6 +297,12 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
           headline: 'SHIPPING CRISIS: COFFEE CONTAINERS STRANDED',
           effects: { coffee: 0.06, oil: 0.03, emerging: -0.02 },
           labelType: 'news',
+        },
+        {
+          headline: 'SHIPS DIVERT AROUND THE TAIWAN STRAIT',
+          effects: {},
+          labelType: 'rumor',
+          watch: 'NASDAQ / DEFENSE ETF',
         },
       ],
       flavorHeadline:
@@ -578,6 +590,12 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
           effects: { nasdaq: 0.15, tesla: 0.12, biotech: 0.08 },
           labelType: 'news',
         },
+        {
+          headline: 'TANKERS MAY RETURN TO PREWAR ROUTES',
+          effects: {},
+          labelType: 'rumor',
+          watch: 'OIL',
+        },
       ],
       flavorHeadline:
         '@SteadySteve_dc JUST MADE $5.1M ON NASDAQ. SINGLE TRADE.',
@@ -632,6 +650,12 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
             tesla: 0.12,
           },
           labelType: 'news',
+        },
+        {
+          headline: 'JAPAN CALLS AN EMERGENCY ENERGY VOTE',
+          effects: {},
+          labelType: 'rumor',
+          watch: 'URANIUM',
         },
       ],
       flavorHeadline:

@@ -65,6 +65,12 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
           effects: { biotech: 0.03 },
           labelType: 'news',
         },
+        {
+          headline: 'SAFETY PANEL CALLS AN URGENT DRUG REVIEW',
+          effects: {},
+          labelType: 'rumor',
+          watch: 'BIOTECH ETF',
+        },
       ],
       flavorHeadline: 'REPORT: FENTANYL MIGHT CURE DEPRESSION',
       priceNudges: [{ assetId: 'biotech', nudge: 0.03 }],
@@ -275,6 +281,12 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
           effects: { tesla: -0.15, gold: 0.04 },
           labelType: 'news',
         },
+        {
+          headline: 'TESLA SENDS INVITES TO A MYSTERY LAUNCH',
+          effects: {},
+          labelType: 'rumor',
+          watch: 'TESLA / LITHIUM',
+        },
       ],
       flavorHeadline: 'MR BEAST BUYS ENTIRE GOLD MINE FOR VIDEO',
     },
@@ -351,6 +363,12 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
           headline: 'MEME STOCKS SURGE — SHORT SELLERS PANIC',
           effects: { altcoins: 0.25, btc: 0.08, tesla: 0.08 },
           labelType: 'news',
+        },
+        {
+          headline: 'BIG WALLETS MOVE MEME COINS TO EXCHANGES',
+          effects: {},
+          labelType: 'rumor',
+          watch: 'ALTCOINS',
         },
       ],
       flavorHeadline:
@@ -464,6 +482,12 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
           headline: 'GOLD CRASHES 2ND DAY — PANIC SELLING',
           effects: { gold: -0.20, btc: 0.12, nasdaq: 0.08 },
           labelType: 'news',
+        },
+        {
+          headline: 'LAWMAKERS DEBATE A BITCOIN BILL',
+          effects: {},
+          labelType: 'rumor',
+          watch: 'BTC',
         },
       ],
       flavorHeadline:

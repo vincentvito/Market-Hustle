@@ -283,7 +283,7 @@ export interface ActiveChain {
   rumor: string
   category: string
   subcategory?: string  // For regional blocking (e.g., 'asia', 'middle-east')
-  predictionLine?: string  // Pre-computed prediction market text
+  watch?: string  // Assets exposed to the possible outcomes
 }
 
 export interface ResolvedChain {
@@ -333,7 +333,7 @@ export interface NewsItem {
   headline: string
   effects: Record<string, number>
   labelType?: NewsLabelType
-  predictionLine?: string  // Prediction market probability text
+  watch?: string  // Assets to watch while the story unfolds
   baseHeadline?: string  // Original headline for dictionary lookups (when headline has dynamic suffixes)
 }
 

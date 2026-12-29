@@ -40,6 +40,7 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
     prices,
     cash,
     day,
+    gameDuration,
     activeInvestments,
     ownedLifestyle,
     lifestylePrices,
@@ -517,7 +518,7 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
                 boxShadow: '0 0 10px rgba(200, 216, 232, 0.4), 0 0 20px rgba(200, 216, 232, 0.2)',
               }}
             >
-              ADVANCE ▶
+              {day >= gameDuration ? 'FINISH' : 'ADVANCE ▶'}
             </button>
           </div>
         )}

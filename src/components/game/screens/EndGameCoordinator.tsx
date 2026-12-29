@@ -108,7 +108,7 @@ export function EndGameCoordinator() {
     })
   }, [roomId, submitRoomResult, getNetWorth, screen, gameDuration, day, gameOverReason, username])
 
-  const outcome: 'win' | 'loss' = screen === 'win' ? 'win' : 'loss'
+  const outcome = screen === 'win' ? 'win' : gameOverReason === 'BREAK_EVEN' ? 'draw' : 'loss'
   const netWorth = getNetWorth()
   const profitAmount = netWorth
   const profitPercent = (netWorth / STARTING_CAPITAL * 100) || 0

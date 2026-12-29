@@ -4,6 +4,7 @@ export interface ScriptedNewsItem {
   headline: string
   effects: Record<string, number>
   labelType: NewsLabelType
+  watch?: string
 }
 
 export interface ScriptedDay {

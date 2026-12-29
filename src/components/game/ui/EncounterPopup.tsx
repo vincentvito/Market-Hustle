@@ -291,10 +291,10 @@ export function EncounterPopup() {
 
     switch (pendingEncounter.type) {
       case 'sec':
-        result = choiceIndex === 0 ? resolveSEC('pay', netWorth, cash, trustFundBalance) : resolveSEC('fight', netWorth, cash, trustFundBalance)
+        result = resolveSEC(choiceIndex === 0 ? 'pay' : 'fight', netWorth, trustFundBalance)
         break
       case 'divorce':
-        result = choiceIndex === 0 ? resolveDivorce('settle', netWorth, cash, trustFundBalance) : resolveDivorce('contest', netWorth, cash, trustFundBalance)
+        result = resolveDivorce(choiceIndex === 0 ? 'settle' : 'contest', netWorth, trustFundBalance)
         break
       case 'shitcoin': {
         const shitcoinResult = choiceIndex === 0 ? resolveShitcoin('mint', cash) : resolveShitcoin('pass', cash)

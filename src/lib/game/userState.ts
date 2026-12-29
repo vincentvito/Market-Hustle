@@ -4,7 +4,7 @@ export type UserTier = 'free' | 'pro'
 
 export type GameDuration = 30 | 45 | 60
 
-export type GameOutcome = 'win' | 'bankrupt' | 'imprisoned' | 'deceased' | 'short_squeezed' | 'margin_called'
+export type GameOutcome = 'win' | 'break_even' | 'in_debt' | 'bankrupt' | 'imprisoned' | 'deceased' | 'short_squeezed' | 'margin_called'
 
 // Individual game record for personal scoreboard
 export interface GameHistoryEntry {

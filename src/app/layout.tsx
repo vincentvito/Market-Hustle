@@ -62,6 +62,7 @@ export default function RootLayout({
               {children}
               <Toaster
                 position="top-center"
+                mobileOffset={{ left: 0, right: 0, top: 12 }}
                 toastOptions={{
                   style: {
                     background: '#1a2634',

@@ -20,7 +20,18 @@ export const END_GAME_MESSAGES: Record<string, EndGameMessage> = {
   WIN: {
     title: 'MARKET CLOSED',
     emoji: '🏆',
-    flavor: 'You survived the chaos. The market closes, but your legend lives on.',
+    flavor: 'You finished ahead after debt. The rest is yours.',
+  },
+
+  BREAK_EVEN: {
+    title: 'BREAK EVEN',
+    emoji: '⚖️',
+    flavor: 'Every dollar went to the bank. You finished exactly at zero.',
+  },
+  IN_DEBT: {
+    title: 'IN THE RED',
+    emoji: '📉',
+    flavor: 'The market closed before you could cover your debt.',
   },
 
   // Loss outcomes

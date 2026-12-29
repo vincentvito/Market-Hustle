@@ -30,12 +30,12 @@ export function HowToPlayModal({ onClose }: { onClose: () => void }) {
 
         <ol className="text-mh-text-main text-sm space-y-3 list-decimal list-inside">
           <li><span className="text-mh-text-dim">Start with cash & debt</span> — You begin with $50K debt at 1.75% daily interest. Pay it down or it snowballs</li>
-          <li><span className="text-mh-text-dim">Read the news</span> — Headlines move markets. Buy before good news, sell before bad</li>
+          <li><span className="text-mh-text-dim">Read the news</span> — Rumors suggest what to watch. Prices can move either way</li>
           <li><span className="text-mh-text-dim">Advance days</span> — Each day updates prices, triggers events, and pays rental income</li>
           <li><span className="text-mh-text-dim">Buy real assets</span> — Properties generate passive income; Private Equity unlocks special abilities</li>
           <li><span className="text-mh-text-dim">Invest in startups</span> — High-risk deals can 10x your money or go to zero</li>
           <li><span className="text-mh-text-dim">Use PE abilities</span> — Lobbying and destabilization schemes manipulate markets (20% backfire risk)</li>
-          <li><span className="text-mh-text-dim">Maximize net worth</span> — Total assets minus debts. Build an empire before time runs out</li>
+          <li><span className="text-mh-text-dim">Finish above $0</span> — Your final net worth is cash plus assets minus debt. Zero breaks even</li>
         </ol>
 
         <button
@@ -64,7 +64,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     targetId: 'tutorial-day-counter',
     title: 'Day Counter',
-    description: 'You have 30 days to grow your wealth. Each "Next Day" advances time.',
+    description: 'Finish above $0 after debt to win. Advance moves the market one day.',
     position: 'bottom',
   },
   {
@@ -88,13 +88,13 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     targetId: 'tutorial-news',
     title: 'News Feed',
-    description: 'News impacts stock prices. Rumors hint at tomorrow\'s news.',
+    description: 'Tap a headline for details. Rumors hint at what might move next.',
     position: 'bottom',
   },
   {
     targetId: 'tutorial-price-section',
     title: 'Price Movement',
-    description: 'Green ↑ = price up. Red ↓ = price down. Buy low, sell high.',
+    description: 'Green ↑ means up. Red ↓ means down. Tap an asset to see its chart and trade.',
     position: 'bottom',
   },
   {

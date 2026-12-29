@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPrice } from '@/lib/utils/formatMoney'
 import { useGame } from '@/hooks/useGame'
 import type { Asset } from '@/lib/game/types'
 
@@ -8,14 +9,6 @@ interface AssetCellProps {
   onSelect: (assetId: string) => void
   id?: string
   priceId?: string
-}
-
-function formatPrice(p: number): string {
-  if (p >= 1_000_000) return `${(p / 1_000_000).toFixed(1)}M`
-  if (p >= 1000) return `${(p / 1000).toFixed(1)}K`
-  if (p >= 100) return p.toFixed(0)
-  if (p >= 10) return p.toFixed(1)
-  return p.toFixed(2)
 }
 
 export function AssetCell({ asset, onSelect, id, priceId }: AssetCellProps) {
@@ -99,8 +92,9 @@ export function AssetCell({ asset, onSelect, id, priceId }: AssetCellProps) {
       onClick={() => onSelect(asset.id)}
       className={`
         flex flex-col items-center justify-center border border-mh-border
-        cursor-pointer text-center relative overflow-hidden aspect-[3/2]
-        ${isBloomberg ? 'p-2 md:p-4 md:aspect-auto rounded-none' : isModern3 ? 'p-2 md:p-5 md:aspect-auto rounded-lg' : 'p-2 md:p-5 md:aspect-auto'}
+        cursor-pointer text-center relative overflow-hidden px-1 py-1 md:px-2
+        ${hasShort || hasLeveraged ? 'min-h-[84px]' : 'min-h-[64px] md:min-h-[78px]'}
+        ${isModern3 ? 'rounded-lg' : ''}
         ${isRetro2 ? 'rounded' : ''}
         ${getBackgroundClass()}
       `}
@@ -113,15 +107,15 @@ export function AssetCell({ asset, onSelect, id, priceId }: AssetCellProps) {
           style={getModern3AccentStyle()}
         />
       )}
-      <div className={`font-bold text-mh-text-bright truncate w-full ${isModern3 ? 'text-[10px] md:text-sm' : 'text-[11px] md:text-base'}`}>
+      <div className={`font-bold text-mh-text-bright truncate w-full ${isModern3 ? 'text-[11px] md:text-sm' : 'text-[11px] md:text-base'}`}>
         {asset.name}
       </div>
       <div id={priceId} className="flex flex-col items-center">
-        <div className={`font-bold text-mh-text-main mt-0.5 ${isModern3 ? 'text-sm md:text-xl' : 'text-sm md:text-2xl'}`}>
+        <div className={`font-bold text-mh-text-bright ${isModern3 ? 'text-base md:text-xl' : 'text-sm md:text-2xl'}`}>
           ${formatPrice(price)}
         </div>
         <div
-          className={`font-bold ${isModern3 ? 'text-[10px] md:text-sm mt-0' : 'text-[11px] md:text-base mt-0.5'} ${
+          className={`font-bold ${isModern3 ? 'text-[11px] md:text-sm mt-0' : 'text-[11px] md:text-base mt-0.5'} ${
             change > 0
               ? 'text-mh-profit-green'
               : change < 0
