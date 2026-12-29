@@ -623,9 +623,12 @@ export function selectOutcome(startup: Startup): StartupOutcome {
 }
 
 export function selectOutcomeWithBonus(startup: Startup, bonus: number): StartupOutcome {
-  if (bonus <= 0) {
-    return selectOutcome(startup)
-  }
+  return selectOutcome(startupWithBonus(startup, bonus))
+}
+
+// Use the same distribution for the investment roll and the midpoint rumor.
+export function startupWithBonus(startup: Startup, bonus: number): Startup {
+  if (bonus <= 0) return startup
 
   // Clone outcomes and adjust probabilities
   const adjustedOutcomes = startup.outcomes.map(o => ({ ...o }))
@@ -633,7 +636,7 @@ export function selectOutcomeWithBonus(startup: Startup, bonus: number): Startup
   // Find the failure outcome (multiplier = 0)
   const failIndex = adjustedOutcomes.findIndex(o => o.multiplier === 0)
   if (failIndex === -1) {
-    return selectOutcome(startup)  // No failure outcome to reduce
+    return startup  // No failure outcome to reduce
   }
 
   // Reduce failure probability by bonus amount
@@ -651,16 +654,7 @@ export function selectOutcomeWithBonus(startup: Startup, bonus: number): Startup
     })
   }
 
-  // Select from adjusted probabilities
-  const roll = Math.random()
-  let cumulative = 0
-  for (const outcome of adjustedOutcomes) {
-    cumulative += outcome.probability
-    if (roll <= cumulative) {
-      return outcome
-    }
-  }
-  return adjustedOutcomes[adjustedOutcomes.length - 1]
+  return { ...startup, outcomes: adjustedOutcomes }
 }
 
 export function getRandomDuration(startup: Startup): number {

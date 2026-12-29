@@ -101,6 +101,7 @@ export function NewsPanel() {
     headline: r.rumor,
     effects: {},
     labelType: 'rumor',
+    forecast: r.forecast,
     watch: r.watch,
   }))
   const allNews = [...todayNews, ...chainRumors]

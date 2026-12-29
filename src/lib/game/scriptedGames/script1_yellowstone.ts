@@ -1,4 +1,13 @@
+import { scriptedMarket } from '../predictionMarket'
 import type { ScriptedGameDefinition } from './types'
+
+const etf = scriptedMarket('ETF approved', 62, 'ETF rejected')
+const deliveries = scriptedMarket('Record deliveries', 39, 'Delivery miss')
+const nuclear = scriptedMarket('New plants approved', 65, 'Vote fails')
+const whales = scriptedMarket('Crypto sell-off', 35, 'Rally continues')
+const yellowstone = scriptedMarket('Eruption', 28, 'Tremors subside')
+const aftershocks = scriptedMarket('Second eruption', 56, 'Tremors subside')
+const rebuilding = scriptedMarket('Bill passes', 67, 'Deal stalls')
 
 /**
  * Game 1: "Yellowstone" — Bull Run Into Apocalypse
@@ -30,6 +39,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'BITCOIN ETF BACK ON THE SEC AGENDA',
           effects: {},
           labelType: 'rumor',
+          forecast: etf.forecast,
           watch: 'BTC',
         },
       ],
@@ -49,6 +59,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'SOURCES SAY SEC CLOSE TO APPROVING SPOT BITCOIN ETF',
           effects: { btc: 0.08, altcoins: 0.06 },
           labelType: 'rumor',
+          forecast: etf.forecast,
         },
       ],
       flavorHeadline: 'JEFF BEZOS SPOTTED PARTYING IN MIAMI',
@@ -69,6 +80,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'SEC APPROVES SPOT BITCOIN ETF — INSTITUTIONAL FLOODGATES OPEN',
           effects: { btc: 0.40, altcoins: 0.25, nasdaq: 0.10 },
           labelType: 'news',
+          surprise: etf.surprise,
         },
       ],
       flavorHeadline: 'JUST IN: BLACKROCK CEO CALLS BITCOIN "DIGITAL GOLD" ON LIVE TV',
@@ -87,6 +99,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'TESLA DELIVERY LOTS REPORTEDLY EMPTY',
           effects: {},
           labelType: 'rumor',
+          forecast: deliveries.forecast,
           watch: 'TESLA / LITHIUM',
         },
       ],
@@ -102,6 +115,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'TESLA REPORTS RECORD DELIVERIES — STOCK SURGES',
           effects: { tesla: 0.25, lithium: 0.12, nasdaq: 0.06 },
           labelType: 'news',
+          surprise: deliveries.surprise,
         },
         {
           headline: 'LITHIUM MINERS STRUGGLE TO KEEP UP WITH EV DEMAND',
@@ -112,6 +126,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'ENERGY MINISTERS CALL A LATE VOTE ON NUCLEAR POWER',
           effects: {},
           labelType: 'rumor',
+          forecast: nuclear.forecast,
           watch: 'URANIUM',
         },
       ],
@@ -126,6 +141,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'NUCLEAR RENAISSANCE: 50 NEW PLANTS APPROVED GLOBALLY',
           effects: { uranium: 0.28, defense: 0.08 },
           labelType: 'news',
+          surprise: nuclear.surprise,
         },
         {
           headline: 'FDA APPROVES HIGH-PROFILE CANCER DRUG',
@@ -178,6 +194,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'CRYPTO WHALES ACCUMULATING — ON-CHAIN DATA SHOWS RECORD HOLDINGS',
           effects: { btc: 0.05 },
           labelType: 'rumor',
+          forecast: whales.forecast,
         },
       ],
       flavorHeadline: 'MILLENNIAL HOMEBUYERS GIVE UP, BUY CRYPTO INSTEAD',
@@ -208,6 +225,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'MAJOR EXCHANGE FILES BANKRUPTCY',
           effects: { btc: -0.113, altcoins: -0.14, nasdaq: -0.02 },
           labelType: 'news',
+          surprise: whales.surprise,
         },
       ],
       flavorHeadline: 'STUDY: TRADING STOCKS ACTIVATES SAME BRAIN REGIONS AS COCAINE',
@@ -271,6 +289,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'UNUSUAL SEISMIC ACTIVITY DETECTED NEAR YELLOWSTONE — USGS MONITORING',
           effects: { gold: 0.04, defense: 0.02, nasdaq: -0.02 },
           labelType: 'rumor',
+          forecast: yellowstone.forecast,
         },
       ],
       flavorHeadline: 'HEDGE FUND MANAGER SEEN CRYING IN LAMBO',
@@ -310,6 +329,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
             defense: 0.30,
           },
           labelType: 'breaking',
+          surprise: yellowstone.surprise,
         },
       ],
       priceNudges: [
@@ -424,6 +444,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'NEW TREMORS RATTLE YELLOWSTONE',
           effects: {},
           labelType: 'rumor',
+          forecast: aftershocks.forecast,
           watch: 'GOLD / OIL',
         },
       ],
@@ -439,6 +460,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'SECOND ERUPTION REPORTED — GEOLOGISTS WARN OF WORSE TO COME',
           effects: { nasdaq: -0.30, tesla: -0.22, gold: 0.30, oil: 0.22, coffee: 0.28 },
           labelType: 'breaking',
+          surprise: aftershocks.surprise,
         },
       ],
       flavorHeadline: 'REPORT: VOLCANO INSURANCE CLAIMS EXCEED ENTIRE 2024 GDP OF WYOMING',
@@ -525,6 +547,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'CONGRESS WEIGHS A REBUILDING PACKAGE',
           effects: {},
           labelType: 'rumor',
+          forecast: rebuilding.forecast,
           watch: 'LITHIUM / DEFENSE ETF',
         },
       ],
@@ -540,6 +563,7 @@ export const SCRIPTED_GAME_1: ScriptedGameDefinition = {
           headline: 'RECONSTRUCTION MEGA-SPENDING BILL — $10 TRILLION INFRASTRUCTURE',
           effects: { defense: 0.22, lithium: 0.15, nasdaq: 0.12 },
           labelType: 'news',
+          surprise: rebuilding.surprise,
         },
         {
           headline: 'LITHIUM DEMAND SURGES FOR EMERGENCY INFRASTRUCTURE',

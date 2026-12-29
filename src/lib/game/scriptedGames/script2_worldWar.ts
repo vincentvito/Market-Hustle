@@ -1,4 +1,12 @@
+import { scriptedMarket } from '../predictionMarket'
 import type { ScriptedGameDefinition } from './types'
+
+const troops = scriptedMarket('Mobilization', 58, 'Routine drills')
+const taiwan = scriptedMarket('Military escalation', 38, 'Naval retreat')
+const funding = scriptedMarket('Emergency funding', 34, 'Forced BTC sale')
+const ceasefire = scriptedMarket('Strait ceasefire', 60, 'Talks collapse')
+const tankers = scriptedMarket('Oil prices fall', 66, 'Prices stay high')
+const reactors = scriptedMarket('Reactors restart', 57, 'Restart blocked')
 
 export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
   id: 'script2_worldWar',
@@ -56,6 +64,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
             'SATELLITE IMAGERY SHOWS UNUSUAL RUSSIAN MILITARY BUILDUP NEAR BALTICS',
           effects: { defense: 0.06, gold: 0.04, nasdaq: -0.04 },
           labelType: 'rumor',
+          forecast: troops.forecast,
         },
       ],
       flavorHeadline:
@@ -75,6 +84,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
           headline: 'BALTIC PORTS CANCEL NIGHT SHIFTS',
           effects: {},
           labelType: 'rumor',
+          forecast: troops.forecast,
           watch: 'OIL / DEFENSE ETF',
         },
       ],
@@ -97,6 +107,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
             btc: -0.08,
           },
           labelType: 'developing',
+          surprise: troops.surprise,
         },
       ],
       flavorHeadline:
@@ -272,6 +283,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
             lithium: -0.08,
           },
           labelType: 'rumor',
+          forecast: taiwan.forecast,
         },
       ],
       flavorHeadline:
@@ -302,6 +314,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
           headline: 'SHIPS DIVERT AROUND THE TAIWAN STRAIT',
           effects: {},
           labelType: 'rumor',
+          forecast: taiwan.forecast,
           watch: 'NASDAQ / DEFENSE ETF',
         },
       ],
@@ -326,6 +339,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
             oil: 0.28,
           },
           labelType: 'breaking',
+          surprise: taiwan.surprise,
         },
       ],
       flavorHeadline:
@@ -444,6 +458,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
             gold: 0.04,
           },
           labelType: 'rumor',
+          forecast: funding.forecast,
         },
       ],
       flavorHeadline:
@@ -472,6 +487,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
             'MICROSTRATEGY AVOIDS MARGIN CALL — SECURES EMERGENCY FUNDING',
           effects: { btc: 0.14, altcoins: 0.20, nasdaq: 0.04 },
           labelType: 'news',
+          surprise: funding.surprise,
         },
       ],
       flavorHeadline:
@@ -492,6 +508,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
             defense: -0.06,
           },
           labelType: 'rumor',
+          forecast: ceasefire.forecast,
         },
       ],
       flavorHeadline:
@@ -542,6 +559,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
             oil: -0.15,
           },
           labelType: 'news',
+          surprise: ceasefire.surprise,
         },
       ],
       flavorHeadline:
@@ -594,6 +612,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
           headline: 'TANKERS MAY RETURN TO PREWAR ROUTES',
           effects: {},
           labelType: 'rumor',
+          forecast: tankers.forecast,
           watch: 'OIL',
         },
       ],
@@ -614,6 +633,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
             nasdaq: 0.08,
           },
           labelType: 'news',
+          surprise: tankers.surprise,
         },
         {
           headline: 'MASSIVE SHORT SQUEEZE — BEARS TRAPPED IN RECOVERY RALLY',
@@ -655,6 +675,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
           headline: 'JAPAN CALLS AN EMERGENCY ENERGY VOTE',
           effects: {},
           labelType: 'rumor',
+          forecast: reactors.forecast,
           watch: 'URANIUM',
         },
       ],
@@ -691,6 +712,7 @@ export const SCRIPTED_GAME_2: ScriptedGameDefinition = {
           headline: 'JAPAN RESTARTS 12 NUCLEAR REACTORS',
           effects: { uranium: 0.10, oil: -0.03 },
           labelType: 'news',
+          surprise: reactors.surprise,
         },
       ],
       flavorHeadline:

@@ -14,7 +14,16 @@ import { SCHEDULED_EVENTS } from "@/lib/game/scheduledEvents";
 import { ANGEL_STARTUPS, VC_STARTUPS } from "@/lib/game/startups";
 import { LIFESTYLE_ASSETS } from "@/lib/game/lifestyleAssets";
 import { checkMilestone, getAllReachedMilestones } from "@/lib/game/milestones";
-import { STORIES, getStoryById, selectRandomStory } from "@/lib/game/stories";
+import { STORIES, getStoryById, selectRandomStory, type StoryBranch } from "@/lib/game/stories";
+import {
+  abilityForecast,
+  abilityOutcomes,
+  investmentForecast,
+  investmentResult,
+  marketForecast,
+  marketSurprise,
+  storyForecast,
+} from "@/lib/game/predictionMarket";
 import {
   DEFAULT_GOSSIP_STATE,
   shouldShowGossip,
@@ -97,7 +106,8 @@ import {
   selectRandomEventWithDirector,
   selectRandomChainWithDirector,
   selectRandomStartup,
-  selectOutcomeWithBonus,
+  selectOutcome,
+  startupWithBonus,
   getRandomDuration,
   selectRandomScheduledEvent,
   categoryToTheme,
@@ -998,6 +1008,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           headline: pendingStoryArc.part2Headline,
           effects: {}, // No effects yet
           labelType,
+          forecast: isSilentExecution ? pendingStoryArc.forecast : undefined,
         });
         updatedPendingStoryArc = {
           ...pendingStoryArc,
@@ -1009,6 +1020,10 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           headline: pendingStoryArc.part3Headline,
           effects: pendingStoryArc.effects,
           labelType: "breaking",
+          surprise: marketSurprise(
+            pendingStoryArc.forecast,
+            abilityOutcomes[pendingStoryArc.abilityId]?.[pendingStoryArc.storyOutcome],
+          ),
         });
 
         Object.entries(pendingStoryArc.effects).forEach(([assetId, effect]) => {
@@ -1184,8 +1199,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       if (scriptedDay) {
         scriptedDay.news.forEach((n) => {
           todayNewsItems.push({
-            headline: n.headline,
-            effects: n.effects,
+            ...n,
             labelType: detectLabelType(n.headline, n.labelType),
             watch: n.watch ?? (n.labelType === "rumor" || n.labelType === "developing"
               ? assetsToWatch([n]) : undefined),
@@ -1381,11 +1395,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
         // Supports 2-branch (positive/negative) or 3-branch (positive/neutral/negative)
         const roll = Math.random();
         const { positive, neutral, negative } = currentStageDef.branches;
-        let outcome: {
-          headline: string;
-          effects: Record<string, number>;
-          continues?: boolean;
-        };
+        let outcome: StoryBranch;
 
         if (neutral) {
           // 3-branch resolution: positive → neutral → negative
@@ -1417,6 +1427,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           headline: outcome.headline,
           effects: outcome.effects,
           labelType: storyLabelType,
+          surprise: marketSurprise(activeStory.forecast, outcome.marketLabel),
         });
         hasMarketNews = true;
         updateRippleCandidate(
@@ -1441,6 +1452,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           // Story continues to next stage (intermediate branching)
           advancedStories.push({
             ...activeStory,
+            forecast: undefined,
             currentStage: nextStage,
             lastAdvanceDay: newDay,
           });
@@ -1550,10 +1562,12 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       if (newStory) {
         // Show first stage (rumor) of the new story
         const firstStage = newStory.stages[0];
+        const forecast = storyForecast(newStory);
         todayNewsItems.push({
           headline: firstStage.headline,
           effects: firstStage.effects,
           labelType: "rumor",
+          forecast,
           watch: assetsToWatch([firstStage]),
         });
         hasMarketNews = true;
@@ -1579,6 +1593,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
         // Add to active stories (at stage 0, will advance to 1 tomorrow)
         updatedStories.push({
           storyId: newStory.id,
+          forecast,
           currentStage: 0,
           startDay: newDay,
           lastAdvanceDay: newDay,
@@ -1621,6 +1636,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           headline: selectedOutcome.headline,
           effects: selectedOutcome.effects,
           labelType: "breaking",
+          surprise: marketSurprise(updatedScheduledEvent.forecast, selectedOutcome.marketLabel),
         });
         hasMarketNews = true;
         updateRippleCandidate(
@@ -1658,10 +1674,12 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           updatedUsedScheduledEventIds,
         );
         if (newScheduled) {
+          const forecast = marketForecast(newScheduled.outcomes);
           todayNewsItems.push({
             headline: newScheduled.announcement.headline,
             effects: newScheduled.announcement.effects,
             labelType: "scheduled",
+            forecast,
             watch: assetsToWatch(newScheduled.outcomes),
           });
           hasMarketNews = true;
@@ -1672,6 +1690,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           );
           updatedScheduledEvent = {
             eventId: newScheduled.id,
+            forecast,
             startDay: newDay,
             resolved: false,
             category: newScheduled.category,
@@ -1718,6 +1737,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           headline: outcome.headline,
           effects: outcome.effects,
           labelType: chainLabelType,
+          surprise: marketSurprise(activeChain.forecast, outcome.marketLabel),
         });
         hasMarketNews = true;
         updateRippleCandidate(
@@ -1871,6 +1891,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
         if (newChain) {
           const activeChain: ActiveChain = {
             chainId: newChain.id,
+            forecast: marketForecast(newChain.outcomes),
             startDay: newDay,
             daysRemaining: newChain.duration,
             rumor: newChain.rumor,
@@ -1968,6 +1989,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
               headline: hint,
               effects: {},
               labelType: "rumor",
+              forecast: inv.forecast,
             });
             remainingInvestments.push({ ...inv, hintShown: true });
             return;
@@ -2033,6 +2055,9 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           effects: inv.outcome.marketEffects || {},
           labelType: "news",
           baseHeadline: inv.outcome.headline,
+          surprise: inv.hintShown
+            ? marketSurprise(inv.forecast, investmentResult(inv.outcome.multiplier))
+            : undefined,
         });
 
         if (inv.outcome.marketEffects) {
@@ -3023,7 +3048,8 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const hasPrivateJet = ownedLuxury.includes("private_jet");
     const outcomeBonus = hasPrivateJet ? 0.1 : 0;
 
-    const outcome = selectOutcomeWithBonus(pendingStartupOffer, outcomeBonus);
+    const offer = startupWithBonus(pendingStartupOffer, outcomeBonus);
+    const outcome = selectOutcome(offer);
     let duration = getRandomDuration(pendingStartupOffer);
 
     const maxResolvesDay = get().gameDuration;
@@ -3038,6 +3064,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       investedDay: day,
       resolvesDay: day + duration,
       hintShown: false,
+      forecast: investmentForecast(offer.outcomes),
       outcome,
     };
 
@@ -3761,6 +3788,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       return;
     }
 
+    const forecast = abilityForecast(ability);
     if (abilityId === "insider_tip") {
       const { INSIDER_TIP_SCENARIOS } = require("@/lib/game/lifestyleAssets");
 
@@ -3782,6 +3810,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
       const pendingStoryArc = {
         abilityId: "insider_tip" as PEAbilityId,
+        forecast,
         peAssetId,
         category: scenario.topic.category,
         subcategory: scenario.topic.subcategory,
@@ -3846,6 +3875,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const abilityTopics = PE_ABILITY_TOPICS[abilityId];
     const pendingStoryArc = {
       abilityId,
+      forecast,
       peAssetId,
       category: abilityTopics.category,
       subcategory: abilityTopics.subcategory,
@@ -3892,6 +3922,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
         headline: `🕵️ ${part1Headline}`,
         effects: {}, // No effects until Part 3
         labelType: "rumor" as const,
+        forecast,
       };
       set({
         cash: newCash,

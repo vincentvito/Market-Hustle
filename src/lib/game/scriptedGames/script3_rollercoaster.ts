@@ -1,4 +1,14 @@
+import { scriptedMarket } from '../predictionMarket'
 import type { ScriptedGameDefinition } from './types'
+
+const trial = scriptedMarket('Trial halted', 36, 'Trial continues')
+const pipeline = scriptedMarket('Sabotage confirmed', 56, 'False alarm')
+const recall = scriptedMarket('Recall confirmed', 64, 'No recall')
+const launch = scriptedMarket('Budget model', 41, 'Premium model')
+const squeeze = scriptedMarket('Short squeeze', 59, 'Rally stalls')
+const wallets = scriptedMarket('Meme coin sell-off', 64, 'Rally continues')
+const asteroid = scriptedMarket('Gold confirmed', 41, 'Ordinary rock')
+const bitcoin = scriptedMarket('Bitcoin adopted', 58, 'Bill rejected')
 
 /**
  * Game 3: "The Rollercoaster" — Sector Chaos & Whiplash
@@ -69,6 +79,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
           headline: 'SAFETY PANEL CALLS AN URGENT DRUG REVIEW',
           effects: {},
           labelType: 'rumor',
+          forecast: trial.forecast,
           watch: 'BIOTECH ETF',
         },
       ],
@@ -85,6 +96,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
             'CLINICAL TRIAL HALTED — SEVERE SIDE EFFECTS REPORTED',
           effects: { biotech: -0.38, nasdaq: -0.12 },
           labelType: 'breaking',
+          surprise: trial.surprise,
         },
         {
           headline: 'BIOTECH GIANT RECALLS BLOCKBUSTER DRUG',
@@ -129,6 +141,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
             'REPORTS OF EXPLOSION NEAR EUROPEAN GAS PIPELINE — UNVERIFIED',
           effects: { oil: 0.08, gold: 0.04, nasdaq: -0.04 },
           labelType: 'rumor',
+          forecast: pipeline.forecast,
         },
       ],
       flavorHeadline: 'HEDGE FUND MANAGER SEEN CRYING IN LAMBO',
@@ -149,6 +162,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
             emerging: -0.15,
           },
           labelType: 'breaking',
+          surprise: pipeline.surprise,
         },
       ],
       flavorHeadline:
@@ -226,6 +240,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
             'TESLA PREPARING MASSIVE CYBERTRUCK RECALL OVER BATTERY DEFECT',
           effects: { tesla: -0.08, lithium: -0.04 },
           labelType: 'rumor',
+          forecast: recall.forecast,
         },
       ],
       flavorHeadline: 'AMAZON LAUNCHES DRONE DELIVERY IN EUROPE',
@@ -240,6 +255,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
             'TESLA CYBERTRUCK MASSIVE RECALL — BATTERY FIRES REPORTED',
           effects: { tesla: -0.32, lithium: -0.15, nasdaq: -0.08 },
           labelType: 'developing',
+          surprise: recall.surprise,
         },
       ],
       flavorHeadline:
@@ -285,6 +301,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
           headline: 'TESLA SENDS INVITES TO A MYSTERY LAUNCH',
           effects: {},
           labelType: 'rumor',
+          forecast: launch.forecast,
           watch: 'TESLA / LITHIUM',
         },
       ],
@@ -300,6 +317,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
             'TESLA UNVEILS $25K MODEL — ORDERS CRASH SERVERS',
           effects: { tesla: 0.45, lithium: 0.28, nasdaq: 0.12 },
           labelType: 'breaking',
+          surprise: launch.surprise,
         },
         {
           headline: 'EV SALES SURPASS GAS VEHICLES FOR FIRST TIME',
@@ -348,6 +366,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
             "CRYPTO TWITTER ERUPTS — 'SHORT SQUEEZE INCOMING' TRENDING",
           effects: { altcoins: 0.05 },
           labelType: 'rumor',
+          forecast: squeeze.forecast,
         },
       ],
       flavorHeadline:
@@ -363,11 +382,13 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
           headline: 'MEME STOCKS SURGE — SHORT SELLERS PANIC',
           effects: { altcoins: 0.25, btc: 0.08, tesla: 0.08 },
           labelType: 'news',
+          surprise: squeeze.surprise,
         },
         {
           headline: 'BIG WALLETS MOVE MEME COINS TO EXCHANGES',
           effects: {},
           labelType: 'rumor',
+          forecast: wallets.forecast,
           watch: 'ALTCOINS',
         },
       ],
@@ -384,6 +405,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
             'MEME BUBBLE POPS — RETAIL TRADERS LEFT HOLDING BAGS',
           effects: { altcoins: -0.42, btc: -0.12, nasdaq: -0.06 },
           labelType: 'developing',
+          surprise: wallets.surprise,
         },
         {
           headline: 'MASSIVE DEFI EXPLOIT DRAINS $2B',
@@ -447,6 +469,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
             'ASTRONOMERS DETECT HIGH-METALLIC NEAR-EARTH ASTEROID — COULD CONTAIN GOLD',
           effects: { gold: -0.06, nasdaq: 0.04 },
           labelType: 'rumor',
+          forecast: asteroid.forecast,
         },
       ],
       flavorHeadline: 'POLYMARKET WHALES BETTING ON ASTEROID IMPACT',
@@ -461,6 +484,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
             'NASA: GOLD-RICH ASTEROID APPROACHING — MINING MISSION PLANNED',
           effects: { gold: -0.38, nasdaq: 0.12, defense: 0.08 },
           labelType: 'breaking',
+          surprise: asteroid.surprise,
         },
         {
           headline:
@@ -487,6 +511,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
           headline: 'LAWMAKERS DEBATE A BITCOIN BILL',
           effects: {},
           labelType: 'rumor',
+          forecast: bitcoin.forecast,
           watch: 'BTC',
         },
       ],
@@ -503,6 +528,7 @@ export const SCRIPTED_GAME_3: ScriptedGameDefinition = {
           headline: 'MAJOR NATION ADOPTS BITCOIN AS LEGAL TENDER',
           effects: { btc: 0.38, altcoins: 0.28, gold: -0.12 },
           labelType: 'breaking',
+          surprise: bitcoin.surprise,
         },
         {
           headline: 'VISA AND MASTERCARD PROCESS BITCOIN NATIVELY',

@@ -77,6 +77,7 @@ export interface PendingPhase2Effects {
 // 3-Part Story Arc for PE Abilities
 // Day N: Part 1 (story begins) → Day N+1: Part 2 (tension builds) → Day N+2: Part 3 (resolution)
 export interface PendingStoryArc {
+  forecast?: MarketForecast
   abilityId: PEAbilityId
   peAssetId: string
   category: string              // Topic blocking (e.g., 'biotech', 'geopolitical')
@@ -240,17 +241,21 @@ export interface ActiveEscalation {
   expiresDay: number
 }
 
-// Prediction Market Hint (displayed probability is intentionally inflated)
-export interface PredictionMarketHint {
-  outcomeIndex: number        // Which outcome to highlight
-  inflatedProbability: number // Displayed probability (0-1), higher than actual
-  label: string               // Short text, e.g. "RATE CUT"
-  missLabel: string           // Label shown when prediction is wrong (~30% of the time)
-  missRate?: number           // Override miss rate per-event (default 0.30)
+export interface MarketQuote {
+  readonly label: string
+  readonly percent: number
+}
+
+export type MarketForecast = readonly MarketQuote[]
+
+export interface MarketSurprise {
+  favorite: MarketQuote
+  actual: MarketQuote
 }
 
 // Event Chain Types
 export interface EventChainOutcome {
+  marketLabel: string
   headline: string
   probability: number
   effects: Record<string, number>
@@ -271,12 +276,12 @@ export interface EventChain {
   sentimentAssets?: string[]         // Which assets are affected by this chain
   primaryAsset?: string              // Primary asset for mood recording
   allowsReversal?: boolean           // If true, chain can start even if it conflicts with current mood
-  predictionMarket?: PredictionMarketHint  // Prediction market hint shown alongside rumor
   excludeStories?: string[]               // Story IDs to permanently block when this chain fires
   excludeChains?: string[]                // Chain IDs to permanently block when this chain fires
 }
 
 export interface ActiveChain {
+  forecast?: MarketForecast
   chainId: string
   startDay: number
   daysRemaining: number
@@ -306,10 +311,10 @@ export interface ScheduledEvent {
   // Sentiment fields for conflict prevention on the announcement
   sentimentAssets?: string[]          // Which assets to check for conflict when starting
   announcementSentiment?: EventSentiment  // Default: 'mixed' (auto-derived from small mixed effects)
-  predictionMarket?: PredictionMarketHint  // Prediction market hint shown on announcement
 }
 
 export interface ScheduledEventOutcome {
+  marketLabel: string
   headline: string
   probability: number
   effects: Record<string, number>
@@ -319,6 +324,7 @@ export interface ScheduledEventOutcome {
 }
 
 export interface ActiveScheduledEvent {
+  forecast?: MarketForecast
   eventId: string
   startDay: number
   resolved: boolean                   // false = heads-up shown, awaiting resolution
@@ -333,6 +339,8 @@ export interface NewsItem {
   headline: string
   effects: Record<string, number>
   labelType?: NewsLabelType
+  forecast?: MarketForecast
+  surprise?: MarketSurprise
   watch?: string  // Assets to watch while the story unfolds
   baseHeadline?: string  // Original headline for dictionary lookups (when headline has dynamic suffixes)
 }
@@ -577,6 +585,7 @@ export interface Startup {
 }
 
 export interface ActiveInvestment {
+  forecast?: MarketForecast
   startupId: string
   startupName: string
   amount: number
@@ -675,6 +684,7 @@ export interface Story {
 }
 
 export interface ActiveStory {
+  forecast?: MarketForecast
   storyId: string
   currentStage: number  // 0-indexed, tracks which stage we're on
   startDay: number

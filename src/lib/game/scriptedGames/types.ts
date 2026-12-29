@@ -1,10 +1,7 @@
-import type { NewsLabelType, EncounterType } from '../types'
+import type { NewsItem, NewsLabelType, EncounterType } from '../types'
 
-export interface ScriptedNewsItem {
-  headline: string
-  effects: Record<string, number>
+export interface ScriptedNewsItem extends NewsItem {
   labelType: NewsLabelType
-  watch?: string
 }
 
 export interface ScriptedDay {

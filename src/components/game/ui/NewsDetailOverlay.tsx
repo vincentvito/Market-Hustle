@@ -5,6 +5,7 @@ import { useGame } from '@/hooks/useGame'
 import { ASSETS } from '@/lib/game/assets'
 import { NEWS_EXPLANATIONS } from '@/lib/game/newsExplanations'
 import { NEWS_CONTENT } from '@/lib/game/newsContent'
+import type { MarketForecast, MarketSurprise } from '@/lib/game/types'
 
 const DYNAMIC_EXPLANATIONS: { prefix: string; explanation: string }[] = [
   {
@@ -75,7 +76,7 @@ function getNewsContent(headline: string, effects: Record<string, number>, baseH
 
 function generateFallbackAnalysis(effects: Record<string, number>): string {
   if (Object.keys(effects).length === 0) {
-    return "The market is still digesting the news."
+    return 'Watch for the next headline. Prices could move in either direction.'
   }
 
   const gainers = Object.entries(effects)
@@ -127,12 +128,54 @@ function generateFallbackAnalysis(effects: Record<string, number>): string {
   return parts.join('. ') + '.'
 }
 
+function PredictionMarket({ forecast }: { forecast: MarketForecast }) {
+  return (
+    <section className="play-inset play-forecast">
+      <h4 className="menu-label">
+        <svg aria-hidden="true" viewBox="0 0 10 10" fill="currentColor">
+          <path d="M0 6h2v4H0zM4 3h2v7H4zM8 0h2v10H8z" />
+        </svg>
+        Prediction market
+        <span>Crowd odds</span>
+      </h4>
+      <ul>
+        {forecast.map(({ label, percent }) => (
+          <li key={label} data-leading={percent === forecast[0].percent || undefined}>
+            <div className="play-split">{label}<strong>{percent}%</strong></div>
+            <div className="play-odds-track" aria-hidden="true">
+              <div style={{ width: `${percent}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function SurpriseRecap({ surprise }: { surprise: MarketSurprise }) {
+  const { favorite, actual } = surprise
+  return (
+    <section className="play-inset play-surprise">
+      <h4 className="menu-label">
+        <svg aria-hidden="true" viewBox="0 0 10 12" fill="currentColor">
+          <path d="M5 0h4v2H7v2H5v1h5v2H8v2H6v2H4v1H2v-2h1V8h1V7H0V5h2V3h2V1h1z" />
+        </svg>
+        Market surprise
+      </h4>
+      <dl>
+        <div><dt>Expected</dt><dd className="play-split">{favorite.label}<strong>{favorite.percent}%</strong></dd></div>
+        <div><dt>Actual</dt><dd className="play-split">{actual.label}<strong>{actual.percent}%</strong></dd></div>
+      </dl>
+    </section>
+  )
+}
+
 export function NewsDetailOverlay() {
   const { selectedNews, setSelectedNews, getPriceChange } = useGame()
 
   if (!selectedNews) return null
 
-  const { headline, effects, baseHeadline, watch } = selectedNews
+  const { headline, effects, baseHeadline, watch, forecast, surprise } = selectedNews
   const moves = Object.fromEntries(Object.keys(effects).map(id => [id, getPriceChange(id)]))
   const { blurb, analysis } = getNewsContent(headline, moves, baseHeadline)
 
@@ -150,12 +193,12 @@ export function NewsDetailOverlay() {
     <GameDialog art="news" title={selectedNews.labelType === 'none' ? 'News' : selectedNews.labelType || 'News'} onClose={() => setSelectedNews(null)}>
       <div className="menu-stack">
         <h3 className="play-headline">{headline}</h3>
+        {surprise && <SurpriseRecap surprise={surprise} />}
         {blurb && <p className="menu-lead">{blurb}</p>}
+        {forecast && <PredictionMarket forecast={forecast} />}
         <div className="play-inset">
           <h4 className="menu-label">Market analysis</h4>
-          <p>{watch && !Object.keys(effects).length
-            ? 'This story could move prices in either direction. Watch for the next headline.'
-            : analysis}</p>
+          <p>{analysis}</p>
           {watch && <p className="text-mh-accent-blue mt-2">Watch · {watch}</p>}
         </div>
         {[gainers, losers].map((moves, index) => moves.length > 0 && (

@@ -584,7 +584,7 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   // EVENT CHAINS - ENERGY
   "OPEC+ EMERGENCY MEETING CALLED": {
     blurb: "OPEC+ called an emergency meeting to address market conditions amid significant price volatility.",
-    analysis: "Emergency meetings signal big moves coming. OPEC either cuts or floods. Oil traders position for either outcome. Volatility guaranteed."
+    analysis: "A production cut would leave fewer barrels for buyers and could lift oil prices. If output stays flat, traders betting on a cut may rush to sell."
   },
   "OPEC MEETING RESULT: SAUDIS SLASH 3M BARRELS": {
     blurb: "Saudi Arabia announced a surprise 3 million barrel per day production cut at the OPEC+ emergency meeting.",

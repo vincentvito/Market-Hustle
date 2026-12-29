@@ -1,0 +1,174 @@
+import { expect, test } from '@playwright/test'
+import { useGame } from '@/hooks/useGame'
+import { EVENT_CHAINS } from '@/lib/game/eventChains'
+import { marketForecast, marketSurprise, storyForecast } from '@/lib/game/predictionMarket'
+import { SCHEDULED_EVENTS } from '@/lib/game/scheduledEvents'
+import { getScriptedGame } from '@/lib/game/scriptedGames'
+import { ANGEL_STARTUPS } from '@/lib/game/startups'
+import { STORIES } from '@/lib/game/stories'
+import type { MarketForecast } from '@/lib/game/types'
+
+const game = useGame.getState
+
+function checkMarket(forecast: MarketForecast | undefined, source: string) {
+  expect(forecast, source).toBeDefined()
+  const quotes = forecast!
+  expect(quotes.length, source).toBeGreaterThan(1)
+  expect(new Set(quotes.map(q => q.label)).size, source).toBe(quotes.length)
+  expect(quotes.reduce((sum, q) => sum + q.percent, 0), source).toBeCloseTo(100)
+  expect(quotes.every(q => q.label.trim() && q.percent > 0), source).toBe(true)
+}
+
+test('all generated markets and scripted rumors have complete odds', () => {
+  for (const event of [...EVENT_CHAINS, ...SCHEDULED_EVENTS]) {
+    checkMarket(marketForecast(event.outcomes), event.id)
+  }
+  for (const story of STORIES) checkMarket(storyForecast(story), story.id)
+  for (const number of [1, 2, 3]) {
+    const news = getScriptedGame(number)!.days.flatMap(day => day.news)
+    for (const article of news) {
+      if (article.labelType === 'rumor') checkMarket(article.forecast, article.headline)
+      else expect(article.forecast).toBeUndefined()
+    }
+  }
+})
+
+test('sorting the quotes preserves selection order and only a beaten favorite is a surprise', () => {
+  const outcomes = [
+    { marketLabel: 'Hold', probability: 0.175 },
+    { marketLabel: 'Cut', probability: 0.475 },
+    { marketLabel: 'Hike', probability: 0.35 },
+  ]
+  const odds = marketForecast(outcomes)
+  expect(outcomes[0].marketLabel).toBe('Hold')
+  expect(marketSurprise(odds, 'Hold')).toEqual({
+    favorite: { label: 'Cut', percent: 47.5 },
+    actual: { label: 'Hold', percent: 17.5 },
+  })
+  expect(marketSurprise(odds, 'Cut')).toBeUndefined()
+  expect(marketSurprise(odds, 'Unknown')).toBeUndefined()
+  expect(marketSurprise(undefined, 'Hold')).toBeUndefined()
+  const tied = marketForecast([
+    { marketLabel: 'Cut', probability: 0.4 },
+    { marketLabel: 'Hold', probability: 0.4 },
+    { marketLabel: 'Hike', probability: 0.2 },
+  ])
+  expect(marketSurprise(tied, 'Hike')).toBeUndefined()
+})
+
+// Keep unrelated scripted headlines deterministic while injecting specific live events.
+function start() {
+  game().startGame(30, { skipLimits: true })
+  useGame.setState({ activeScript: getScriptedGame(1) })
+}
+
+function withRoll(roll: number, run: () => void) {
+  const random = Math.random
+  try {
+    Math.random = () => roll
+    run()
+  } finally {
+    Math.random = random
+  }
+}
+
+test('a calendar result and a chain quote their own forecasts across days', () => {
+  start()
+  const chain = EVENT_CHAINS.find(e => e.id === 'energy_opec')!
+  const fed = SCHEDULED_EVENTS.find(e => e.id === 'sched_fomc')!
+  const oilOdds = marketForecast(chain.outcomes)
+  const fedOdds = marketForecast(fed.outcomes)
+  useGame.setState({
+    activeChains: [{
+      chainId: chain.id, category: chain.category, startDay: 1, daysRemaining: 2,
+      rumor: chain.rumor, forecast: oilOdds,
+    }],
+    activeScheduledEvent: {
+      eventId: fed.id, category: fed.category, startDay: 1, resolved: false, forecast: fedOdds,
+    },
+  })
+  withRoll(0.99, () => game().nextDay())
+  expect(game().rumors[0].forecast).toEqual(oilOdds)
+  expect(game().todayNews.find(n => n.headline === fed.outcomes[2].headline)?.surprise)
+    .toEqual({ favorite: fedOdds[0], actual: fedOdds[1] })
+  withRoll(0.99, () => game().nextDay())
+  expect(game().todayNews.find(n => n.headline === chain.outcomes[1].headline)?.surprise)
+    .toEqual({ favorite: oilOdds[0], actual: oilOdds[1] })
+  expect(game().rumors).toHaveLength(0)
+})
+
+test('a branching story resolves against its opening forecast', () => {
+  start()
+  const story = STORIES.find(s => s.id === 'story_fed_rate')!
+  const forecast = storyForecast(story)!
+  useGame.setState({
+    activeStories: [{ storyId: story.id, startDay: 1, lastAdvanceDay: 1, currentStage: 0, forecast }],
+  })
+  withRoll(0.25, () => game().nextDay())
+  expect(game().todayNews.find(n => n.surprise)?.surprise).toEqual({ favorite: forecast[0], actual: forecast[1] })
+})
+
+test('startup odds include bonuses and an investment without a rumor has no surprise', () => {
+  start()
+  useGame.setState({ pendingStartupOffer: ANGEL_STARTUPS[0], ownedLuxury: ['private_jet'] })
+  game().investInStartup(1000)
+  const investment = game().activeInvestments[0]
+  expect(investment.forecast?.map(q => q.percent)).toEqual([50, 50])
+  useGame.setState({ activeInvestments: [{
+    ...investment, resolvesDay: 2, hintShown: false, outcome: ANGEL_STARTUPS[0].outcomes[1],
+    forecast: [{ label: 'Loss', percent: 60 }, { label: 'Profit', percent: 40 }],
+  }] })
+  game().nextDay()
+  expect(game().todayNews.find(n => n.baseHeadline === ANGEL_STARTUPS[0].outcomes[1].headline))
+    .toMatchObject({ surprise: undefined })
+})
+
+test('an insider tip first quotes odds on its public rumor and compares them at resolution', () => {
+  start()
+  useGame.setState({
+    cash: 200000,
+    ownedLifestyle: [{ assetId: 'pe_smokeys_on_k', purchasePrice: 100000, purchaseDay: 1 }],
+  })
+  withRoll(0.05, () => game().executePEAbility('insider_tip', 'pe_smokeys_on_k'))
+  const arc = game().pendingStoryArc!
+  game().nextDay()
+  const rumor = game().todayNews.find(n => n.headline === arc.part2Headline)!
+  expect(rumor.forecast?.map(q => q.percent)).toEqual([85, 15])
+  expect(rumor.surprise).toBeUndefined()
+  game().nextDay()
+  expect(game().todayNews.find(n => n.headline === arc.part3Headline)?.surprise)
+    .toEqual({ favorite: rumor.forecast![0], actual: rumor.forecast![1] })
+})
+
+test.describe('mobile news', () => {
+  const url = process.env.MARKET_HUSTLE_URL
+  test.skip(!url, 'Requires a running game server')
+
+  test('odds stay inside details and repeat only for a surprise', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => {
+      localStorage.setItem('mh-intro-seen', 'pixel-arcade-v1')
+      localStorage.setItem('mh-tutorial-seen', '1')
+    })
+    await page.route('**/api/game/guest-start', route => route.fulfill({ json: { allowed: true, remaining: 2 } }))
+    await page.route('**/api/game-plays', route => route.fulfill({ json: {} }))
+    await page.goto(url!, { waitUntil: 'domcontentloaded' })
+    await page.locator('.arcade-menu').getByRole('button', { name: 'PLAY', exact: true }).click()
+    const panel = page.locator('#tutorial-news')
+    const dialog = page.locator('dialog[open]')
+    const headlines = ['ETF BACK', 'SEC CLOSE', 'SEC APPROVES', 'TESLA DELIVERY', 'TESLA REPORTS']
+    for (const [index, headline] of headlines.entries()) {
+      const article = panel.locator('button').filter({ hasText: headline })
+      await expect(article).toBeVisible()
+      await expect(panel).not.toContainText(/Prediction market|Market surprise|Crowd odds|\d+%/i)
+      await article.click()
+      await expect(dialog.locator('.play-headline')).toContainText(headline)
+      if (index < 2) await expect(dialog.locator('.play-forecast li')).toHaveText(['ETF approved62%', 'ETF rejected38%'])
+      if (index === 2) await expect(dialog.locator('.play-forecast, .play-surprise')).toHaveCount(0)
+      if (index === 3) await expect(dialog.locator('.play-forecast li')).toHaveText(['Delivery miss61%', 'Record deliveries39%'])
+      if (index === 4) await expect(dialog.locator('.play-surprise dd')).toHaveText(['Delivery miss61%', 'Record deliveries39%'])
+      await dialog.getByRole('button', { name: /back to market/i }).click()
+      if (index < headlines.length - 1) await page.locator('#tutorial-next-day').click()
+    }
+  })
+})

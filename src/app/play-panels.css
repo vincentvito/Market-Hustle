@@ -165,6 +165,53 @@
   text-wrap: balance;
   margin-bottom: 5px;
 }
+.play-forecast, .play-surprise {
+  --quote: var(--mint);
+  border-color: #347e80;
+  background: linear-gradient(110deg, #072c38, #031529);
+}
+.play-surprise {
+  --quote: var(--mh-news);
+  border-color: #a27639;
+  background: linear-gradient(110deg, #37251e, #13172c);
+}
+:is(.play-forecast, .play-surprise) .menu-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--quote);
+}
+:is(.play-forecast, .play-surprise) svg { width: 16px; flex: none; }
+.play-forecast .menu-label span, .play-surprise dt {
+  margin-left: auto;
+  color: var(--mh-text-dim);
+  font: 600 11px/1.2 var(--font-mono, monospace);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+:is(.play-forecast, .play-surprise) strong {
+  color: var(--quote);
+  font: 400 23px/1 var(--pixel);
+  white-space: nowrap;
+}
+.play-forecast li + li { margin-top: 7px; }
+.play-forecast li:not([data-leading]) { --quote: #91bfff; }
+.play-odds-track {
+  height: 6px;
+  margin-top: 3px;
+  background: #244359;
+  mask-image: repeating-linear-gradient(to right, #000 0 9px, transparent 9px 11px);
+}
+.play-odds-track > div { height: 100%; background: var(--quote); }
+.play-surprise dl > div { display: grid; grid-template-columns: 72px 1fr; align-items: center; }
+.play-surprise dt { margin-left: 0; }
+.play-surprise dl > div:first-child { --quote: var(--mh-text-main); }
+.play-surprise dl > div + div { color: var(--mh-news); margin-top: 4px; }
+@media (max-width: 360px) {
+  .play-forecast .menu-label { font-size: 19px; gap: 5px; }
+  .play-forecast .menu-label span { white-space: nowrap; letter-spacing: 0; }
+}
+
 .play-asset { display: flex; justify-content: center; align-items: center; gap: 14px; }
 .play-asset .arcade-sprite { width: 58px; }
 .play-choice {

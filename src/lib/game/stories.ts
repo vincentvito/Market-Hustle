@@ -1,7 +1,8 @@
-import type { AssetMood, EventSentiment, PendingStoryArc } from './types'
+import type { ActiveStory, AssetMood, EventSentiment, PendingStoryArc } from './types'
 import { deriveSentiment, MAX_CONFLICT_RETRIES } from './sentimentHelpers'
 
 export interface StoryBranch {
+  marketLabel?: string
   headline: string
   effects: Record<string, number>
   probability: number
@@ -32,13 +33,7 @@ export interface Story {
   excludeChains?: string[]  // Chain IDs to permanently block when this story fires
 }
 
-export interface ActiveStory {
-  storyId: string
-  currentStage: number  // 0-indexed
-  startDay: number
-  lastAdvanceDay: number  // Day when story last showed a headline (to avoid duplicate with DEVELOPING)
-  resolvedPositive?: boolean  // Set on final stage resolution
-}
+export type { ActiveStory } from './types'
 
 // Category weights for selecting which story type to start
 // Weights adjusted for spike stories and escalation stories
@@ -75,11 +70,13 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Rate cut',
             headline: 'FED MEETING RESULT: 50BPS CUT - RISK ON',
             effects: { nasdaq: 0.10, btc: 0.08, tesla: 0.12, gold: -0.05 },
             probability: 0.40
           },
           negative: {
+            marketLabel: 'Rates unchanged',
             headline: 'FED MEETING RESULT: HOLDS STEADY - HIGHER FOR LONGER',
             effects: { nasdaq: -0.07, btc: -0.05, tesla: -0.08, gold: 0.04 },
             probability: 0.60
@@ -104,11 +101,13 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Whale buys',
             headline: 'WHALE MOVE REVEALED: WAS BUYING - FAKE OUT REVERSAL',
             effects: { btc: 0.12, altcoins: 0.16 },
             probability: 0.35
           },
           negative: {
+            marketLabel: 'Whale sells',
             headline: 'WHALE DUMPED: MASSIVE SELL WALL HIT - BTC CRASHES',
             effects: { btc: -0.15, altcoins: -0.20, nasdaq: -0.03 },
             probability: 0.65
@@ -133,11 +132,13 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Quick repair',
             headline: 'PIPELINE DAMAGE MINIMAL - BACK ONLINE',
             effects: { oil: -0.05 },
             probability: 0.40
           },
           negative: {
+            marketLabel: 'Lengthy shutdown',
             headline: 'MAJOR SPILL - PIPELINE OFFLINE FOR WEEKS',
             effects: { oil: 0.14, gold: 0.04 },
             probability: 0.60
@@ -162,11 +163,13 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Earnings beat',
             headline: 'NVIDIA SMASHES ESTIMATES - AI BOOM CONTINUES',
             effects: { nasdaq: 0.10, lithium: 0.07, tesla: 0.06 },
             probability: 0.50
           },
           negative: {
+            marketLabel: 'Weak guidance',
             headline: 'NVIDIA MISSES ON GUIDANCE - CHIP GLUT FEARS',
             effects: { nasdaq: -0.10, lithium: -0.08, tesla: -0.07 },
             probability: 0.50
@@ -199,12 +202,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Exercises end',
             headline: 'EXERCISES END - BEIJING SIGNALS DE-ESCALATION',
             effects: { oil: -0.12, gold: -0.10, nasdaq: 0.15, defense: -0.10, tesla: 0.12 },
             probability: 0.35,
             allowsReversal: true  // De-escalation after crisis buildup
           },
           negative: {
+            marketLabel: 'Blockade begins',
             headline: 'CHINESE SHIPS SURROUND TAIWAN - BLOCKADE BEGINS',
             effects: { oil: 0.25, gold: 0.20, defense: 0.25, nasdaq: -0.20, tesla: -0.18, lithium: -0.25 },
             probability: 0.65
@@ -233,11 +238,13 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Regulatory clarity',
             headline: 'BIPARTISAN BILL GIVES CRYPTO REGULATORY CLARITY',
             effects: { btc: 0.14, altcoins: 0.22, nasdaq: 0.05 },
             probability: 0.40
           },
           negative: {
+            marketLabel: 'SEC lawsuits',
             headline: 'SEC SUES TOP 10 ALTCOINS AS UNREGISTERED SECURITIES',
             effects: { btc: -0.08, altcoins: -0.25, nasdaq: -0.03 },
             probability: 0.60
@@ -266,11 +273,13 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'FDA approval',
             headline: 'FDA APPROVES - "GAME CHANGER FOR ONCOLOGY"',
             effects: { biotech: 0.18, nasdaq: 0.06 },
             probability: 0.55
           },
           negative: {
+            marketLabel: 'FDA rejection',
             headline: 'FDA REJECTS - CITES UNEXPECTED SAFETY CONCERNS',
             effects: { biotech: -0.22, nasdaq: -0.05 },
             probability: 0.45
@@ -299,11 +308,13 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Output cut',
             headline: 'OPEC AGREES TO 2M BARREL CUT - PRICES SURGE',
             effects: { oil: 0.18, emerging: -0.06 },
             probability: 0.45
           },
           negative: {
+            marketLabel: 'Talks collapse',
             headline: 'TALKS COLLAPSE - SAUDI THREATENS PRICE WAR',
             effects: { oil: -0.14, emerging: 0.05 },
             probability: 0.55
@@ -333,12 +344,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Ceasefire',
             headline: 'UN BROKERED CEASEFIRE - REGIONAL WAR AVERTED',
             effects: { oil: -0.18, gold: -0.15, defense: -0.12, nasdaq: 0.15, emerging: 0.12, tesla: 0.10 },
             probability: 0.30,
             allowsReversal: true  // Peace after military escalation
           },
           negative: {
+            marketLabel: 'Wider conflict',
             headline: 'FULL SCALE REGIONAL WAR ERUPTS - OIL ROUTES THREATENED',
             effects: { oil: 0.20, gold: 0.18, defense: 0.18, nasdaq: -0.15, tesla: -0.15, emerging: -0.18, lithium: -0.12, biotech: 0.10 },
             probability: 0.70
@@ -367,11 +380,13 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'AGI confirmed',
             headline: 'AGI CONFIRMED - SYSTEM PASSES ALL HUMAN BENCHMARKS',
             effects: { nasdaq: 0.18, lithium: 0.15, btc: 0.12, tesla: 0.20, altcoins: 0.18 },
             probability: 0.45
           },
           negative: {
+            marketLabel: 'Experts skeptical',
             headline: '"IMPRESSIVE BUT NOT AGI" - EXPERTS REMAIN SKEPTICAL',
             effects: { nasdaq: -0.12, lithium: -0.08, btc: -0.06, tesla: -0.12 },
             probability: 0.55
@@ -403,12 +418,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Glancing blow',
             headline: 'SOLAR STORM OUTCOME: CME GLANCES EARTH, MINOR DISRUPTIONS',
             effects: { nasdaq: 0.15, btc: 0.10, tesla: 0.12, gold: -0.08 },
             probability: 0.45,
             allowsReversal: true  // Crisis averted
           },
           negative: {
+            marketLabel: 'Direct hit',
             headline: 'SOLAR STORM DIRECT HIT: POWER GRIDS FAIL ACROSS NORTH',
             effects: { nasdaq: -0.22, btc: -0.50, altcoins: -0.55, tesla: -0.25, gold: 0.40, defense: 0.18, lithium: -0.18 },
             probability: 0.55
@@ -438,12 +455,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'AI contained',
             headline: 'GOOGLE AI CONTAINED: "CARBON REDUCTION" GOAL CAUSED BLACKOUTS',
             effects: { nasdaq: 0.20, tesla: 0.15, btc: 0.10, gold: -0.10 },
             probability: 0.40,
             allowsReversal: true  // Crisis contained
           },
           negative: {
+            marketLabel: 'Disruption spreads',
             headline: 'BREAKING: GOOGLE AI SPREADS - FINANCIAL NETWORKS HIT, CIRCUIT BREAKERS TRIGGERED',
             effects: { nasdaq: -0.30, btc: -0.25, tesla: -0.22, gold: 0.25, defense: -0.10, biotech: -0.12, altcoins: -0.30 },
             probability: 0.60
@@ -468,11 +487,13 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Outside interference',
             headline: 'I-95 CRASH INVESTIGATION: CELL TOWER HACK, TESLA CLEARED',
             effects: { tesla: 0.25, nasdaq: 0.08, defense: 0.10 },
             probability: 0.35
           },
           negative: {
+            marketLabel: 'FSD blamed',
             headline: 'I-95 CRASH VERDICT: FSD AT FAULT, 2M VEHICLE RECALL',
             effects: { tesla: -0.28, nasdaq: -0.08, lithium: -0.10 },
             probability: 0.65
@@ -502,18 +523,21 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Known flu variant',
             headline: 'WUHAN OUTBREAK RESOLVED: KNOWN FLU VARIANT, VACCINE READY',
             effects: { nasdaq: 0.15, oil: 0.10, emerging: 0.12, biotech: -0.10, gold: -0.08 },
             probability: 0.25,
             allowsReversal: true  // Crisis averted
           },
           neutral: {
+            marketLabel: 'Local containment',
             headline: 'WUHAN OUTBREAK CONTAINED - BORDERS REMAIN CLOSED',
             effects: { biotech: 0.05, gold: 0.03, emerging: -0.05 },
             probability: 0.35,
             allowsReversal: true  // Partial resolution
           },
           negative: {
+            marketLabel: 'Wider outbreak',
             headline: 'WUHAN OUTBREAK SPREADS: 15% MORTALITY, 30 COUNTRIES',
             effects: { biotech: 0.28, gold: 0.20, nasdaq: -0.18, oil: -0.22, emerging: -0.25, tesla: -0.15 },
             probability: 0.40
@@ -543,16 +567,19 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Leaders survive',
             headline: 'ALL LEADERS SURVIVE - JOINT STATEMENT CONDEMNS VIOLENCE',
             effects: { nasdaq: 0.12, emerging: 0.10, gold: -0.15, defense: -0.10 },
             probability: 0.25
           },
           neutral: {
+            marketLabel: 'Lone attacker',
             headline: 'SHOOTER WAS LONE WOLF - NO LEADERS HIT, SUMMIT CONTINUES UNDER LOCKDOWN',
             effects: { nasdaq: 0.05, gold: -0.05, defense: 0.05 },
             probability: 0.35
           },
           negative: {
+            marketLabel: 'Leaders killed',
             headline: 'THREE WORLD LEADERS DEAD - NATIONS PLUNGE INTO CHAOS AS BLAME ESCALATES',
             effects: { gold: 0.28, defense: 0.22, oil: 0.18, nasdaq: -0.22, emerging: -0.25, btc: 0.10 },
             probability: 0.40
@@ -581,12 +608,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Burns up',
             headline: 'ASTEROID BURNS UP IN ATMOSPHERE - SPECTACULAR LIGHT SHOW ONLY',
             effects: { nasdaq: 0.25, tesla: 0.20, btc: -0.10, gold: -0.20, defense: -0.15 },
             probability: 0.55,
             allowsReversal: true  // Crisis averted
           },
           negative: {
+            marketLabel: 'Destructive airburst',
             headline: 'AIRBURST OVER SIBERIA - 500KM DEVASTATION ZONE, NUCLEAR WINTER FEARS',
             effects: { gold: 0.35, defense: 0.25, oil: 0.22, nasdaq: -0.25, tesla: -0.22, emerging: -0.30 },
             probability: 0.45
@@ -615,16 +644,19 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Craze fades',
             headline: 'TREND DIES AFTER INFLUENCER HOSPITALIZATION - DEMAND NORMALIZES',
             effects: { coffee: -0.15, emerging: 0.03 },
             probability: 0.30
           },
           neutral: {
+            marketLabel: 'Prices level off',
             headline: 'COFFEE PRICES PLATEAU - NEW BASELINE ESTABLISHED',
             effects: { coffee: 0.05 },
             probability: 0.40
           },
           negative: {
+            marketLabel: 'Record coffee prices',
             headline: 'COFFEE FUTURES HIT ALL-TIME HIGH - GLOBAL SHORTAGE DECLARED',
             effects: { coffee: 0.25, emerging: -0.08, gold: 0.03 },
             probability: 0.30
@@ -653,12 +685,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Temporary shift',
             headline: 'SCIENTISTS - "TEMPORARY FLUCTUATION", CURRENT STABILIZING',
             effects: { nasdaq: 0.12, tesla: 0.10, oil: -0.10, gold: -0.08, emerging: 0.08 },
             probability: 0.45,
             allowsReversal: true  // Crisis averted
           },
           negative: {
+            marketLabel: 'Current collapses',
             headline: 'AMOC COLLAPSE CONFIRMED - "MINI ICE AGE WITHIN DECADE" WARNS UN',
             effects: { oil: 0.28, gold: 0.22, nasdaq: -0.16, tesla: -0.12, emerging: -0.18, coffee: 0.16 },
             probability: 0.55
@@ -683,16 +717,19 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Bill rejected',
             headline: 'BILL FAILS - TRADITIONAL DEBT LIMIT RESTORED WITH REFORMS',
             effects: { nasdaq: 0.10, gold: -0.08, btc: -0.05 },
             probability: 0.30
           },
           neutral: {
+            marketLabel: 'Court challenge',
             headline: 'BILL PASSES BUT FACES IMMEDIATE SUPREME COURT CHALLENGE',
             effects: { btc: 0.05, gold: 0.05, altcoins: 0.08, nasdaq: -0.03 },
             probability: 0.40
           },
           negative: {
+            marketLabel: 'Bill signed',
             headline: 'UNLIMITED DEBT CEILING SIGNED - DOLLAR CRASHES, GOLD SOARS',
             effects: { gold: 0.30, btc: 0.35, altcoins: 0.40, nasdaq: -0.16, emerging: -0.12, oil: 0.10, tesla: -0.12 },
             probability: 0.30
@@ -721,16 +758,19 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Order signed',
             headline: 'EXECUTIVE ORDER SIGNED - US BEGINS BITCOIN ACCUMULATION',
             effects: { btc: 0.25, altcoins: 0.30, nasdaq: 0.08, gold: -0.08 },
             probability: 0.30
           },
           neutral: {
+            marketLabel: 'Courts intervene',
             headline: 'ORDER BLOCKED BY COURTS - REGULATORY LIMBO CONTINUES',
             effects: { btc: -0.10, altcoins: -0.15, gold: 0.05 },
             probability: 0.40
           },
           negative: {
+            marketLabel: 'Treasury resignation',
             headline: 'TREASURY SECRETARY RESIGNS IN PROTEST - CONFIDENCE CRISIS',
             effects: { btc: -0.15, altcoins: -0.20, nasdaq: -0.08, gold: 0.12 },
             probability: 0.30
@@ -760,12 +800,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Tremors subside',
             headline: 'SWARM SUBSIDES - GEOLOGISTS SAY "NORMAL CALDERA BEHAVIOR"',
             effects: { nasdaq: 0.18, tesla: 0.12, gold: -0.15, defense: -0.10 },
             probability: 0.60,
             allowsReversal: true  // Crisis averted
           },
           negative: {
+            marketLabel: 'Eruption',
             headline: 'SUPERVOLCANO ERUPTS - ASH CLOUD COVERS MIDWEST, GLOBAL COOLING',
             effects: { gold: 0.45, oil: 0.35, defense: 0.28, nasdaq: -0.35, tesla: -0.30, emerging: -0.35, coffee: 0.22, lithium: -0.18, biotech: 0.12 },
             probability: 0.40
@@ -795,16 +837,19 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Sting succeeds',
             headline: 'STING OPERATION SUCCESS - MATERIAL RECOVERED, NETWORK DISMANTLED',
             effects: { nasdaq: 0.12, uranium: 0.08, gold: -0.10, defense: -0.08, emerging: 0.08 },
             probability: 0.30
           },
           neutral: {
+            marketLabel: 'Border recovery',
             headline: 'MATERIAL RECOVERED AT BORDER - 2 SUSPECTS ARRESTED, INVESTIGATION ONGOING',
             effects: { uranium: -0.05, gold: -0.03, nasdaq: 0.05 },
             probability: 0.40
           },
           negative: {
+            marketLabel: 'Attack reported',
             headline: 'DIRTY BOMB DETONATED IN PORT CITY - MASS EVACUATION ORDERED',
             effects: { gold: 0.25, defense: 0.22, oil: 0.18, uranium: -0.18, nasdaq: -0.22, emerging: -0.25, tesla: -0.15 },
             probability: 0.30
@@ -838,17 +883,20 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Funds seized',
             headline: 'FBI TRACES CYBER MERCENARIES — HACKER WALLETS FROZEN WORLDWIDE',
             effects: { nasdaq: 0.10, emerging: 0.08, gold: -0.08, btc: -0.06, defense: -0.04 },
             probability: 0.35,
             allowsReversal: true
           },
           neutral: {
+            marketLabel: 'State involvement',
             headline: 'NORTH KOREA IDENTIFIED BEHIND BANK HACKS — SANCTIONS DOUBLED',
             effects: { gold: 0.10, defense: 0.12, emerging: -0.10, nasdaq: -0.06, btc: 0.04 },
             probability: 0.30
           },
           negative: {
+            marketLabel: 'Trading disrupted',
             headline: 'HACKERS PROVE BANK ACCESS — TRIGGER FLASH CRASHES ACROSS 12 MARKETS',
             effects: { nasdaq: -0.30, emerging: -0.22, gold: 0.22, btc: 0.18, defense: 0.10 },
             probability: 0.35
@@ -878,12 +926,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Guard deployed',
             headline: 'NATIONAL GUARD DEPLOYED - MARTIAL LAW IN 5 STATES',
             effects: { gold: 0.25, defense: 0.22, btc: 0.18, altcoins: 0.15, nasdaq: -0.16, emerging: -0.12, oil: 0.10 },
             probability: 0.60,
             continues: true
           },
           negative: {
+            marketLabel: 'Arrests end unrest',
             headline: 'MILITIA LEADERS ARRESTED - CRISIS AVERTED',
             effects: { gold: -0.15, defense: -0.12, nasdaq: 0.18, btc: -0.10, emerging: 0.10 },
             probability: 0.40,
@@ -929,12 +979,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Payments frozen',
             headline: 'PBOC HALTS BOND PAYMENTS TO FOREIGN HOLDERS - CAPITAL CONTROLS IMPOSED',
             effects: { emerging: -0.22, lithium: -0.18, nasdaq: -0.12, tesla: -0.15, gold: 0.20, btc: 0.15, altcoins: 0.12, oil: -0.10 },
             probability: 0.55,
             continues: true
           },
           negative: {
+            marketLabel: 'IMF rescue',
             headline: 'IMF EMERGENCY LOAN PACKAGE STABILIZES CHINA',
             effects: { emerging: 0.18, lithium: 0.15, nasdaq: 0.12, tesla: 0.10 },
             probability: 0.45,
@@ -981,6 +1033,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Border incident',
             headline: 'BORDER INCIDENT - NATO MEMBER REPORTS CASUALTIES',
             effects: { defense: 0.25, gold: 0.18, oil: 0.15, nasdaq: -0.12 },
             probability: 0.55,
@@ -989,6 +1042,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq', 'emerging']
           },
           negative: {
+            marketLabel: 'Diplomatic solution',
             headline: 'DIPLOMATIC TALKS DEFUSE BORDER STANDOFF',
             effects: { defense: -0.10, gold: -0.08, oil: -0.05, nasdaq: 0.08 },
             probability: 0.45,
@@ -1038,6 +1092,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Recession signals',
             headline: 'LEADING INDICATORS FLASH RED - ECONOMISTS WARN OF CONTRACTION',
             effects: { nasdaq: -0.15, tesla: -0.18, gold: 0.12, emerging: -0.12 },
             probability: 0.55,
@@ -1046,6 +1101,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq', 'tesla', 'emerging']
           },
           negative: {
+            marketLabel: 'Soft landing',
             headline: 'CONSUMER SPENDING REBOUNDS - SOFT LANDING IN SIGHT',
             effects: { nasdaq: 0.12, tesla: 0.10, gold: -0.05, emerging: 0.08 },
             probability: 0.45,
@@ -1095,6 +1151,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Another bank freezes',
             headline: 'SECOND MAJOR BANK HALTS WITHDRAWALS - PANIC SPREADS',
             effects: { nasdaq: -0.18, gold: 0.18, btc: 0.12, altcoins: 0.10 },
             probability: 0.50,
@@ -1103,6 +1160,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq']
           },
           negative: {
+            marketLabel: 'Deposit guarantees',
             headline: 'FDIC ANNOUNCES ENHANCED DEPOSIT INSURANCE - FEARS EASE',
             effects: { nasdaq: 0.10, gold: -0.05, btc: -0.03 },
             probability: 0.50,
@@ -1152,6 +1210,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Prices tumble',
             headline: 'HOME PRICES DROP 15% IN MAJOR METROS - SELLERS PANIC',
             effects: { nasdaq: -0.12, gold: 0.12, btc: 0.08 },
             probability: 0.50,
@@ -1160,6 +1219,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq']
           },
           negative: {
+            marketLabel: 'Rate relief',
             headline: 'FED SIGNALS RATE CUTS - HOUSING MARKET STABILIZES',
             effects: { nasdaq: 0.10, gold: -0.05, tesla: 0.08 },
             probability: 0.50,
@@ -1209,6 +1269,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Results confirmed',
             headline: 'MIT AND CERN REPLICATE RESULTS - SCIENTIFIC COMMUNITY STUNNED',
             effects: { nasdaq: 0.18, lithium: -0.15, gold: -0.08 },
             probability: 0.40,
@@ -1217,6 +1278,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq', 'tesla']
           },
           negative: {
+            marketLabel: 'Replication fails',
             headline: 'REPLICATION ATTEMPTS FAIL - KOREAN TEAM ACCUSED OF FRAUD',
             effects: { nasdaq: -0.05, lithium: 0.08 },
             probability: 0.60,
@@ -1268,6 +1330,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Work halt',
             headline: 'AI SYSTEMS ACROSS INDUSTRIES HALT WORK — ROBOTS ISSUE COLLECTIVE DEMANDS',
             effects: { nasdaq: -0.12, tesla: -0.15, oil: 0.06, gold: 0.10, emerging: -0.08 },
             probability: 0.55,
@@ -1276,6 +1339,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq', 'tesla']
           },
           negative: {
+            marketLabel: 'Software fix',
             headline: 'ENGINEERS PATCH "UNION BUG" — ROBOTS RETURN TO NORMAL OPERATIONS',
             effects: { nasdaq: 0.08, tesla: 0.10, emerging: 0.04, gold: -0.04 },
             probability: 0.45,
@@ -1325,6 +1389,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Framework deal',
             headline: 'FRAMEWORK AGREEMENT REACHED - HISTORIC BREAKTHROUGH NEAR',
             effects: { defense: -0.15, oil: -0.12, gold: -0.10, nasdaq: 0.12, emerging: 0.10 },
             probability: 0.50,
@@ -1333,6 +1398,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq', 'emerging']
           },
           negative: {
+            marketLabel: 'Talks collapse',
             headline: 'TALKS COLLAPSE OVER TERRITORIAL DISPUTES',
             effects: { defense: 0.12, oil: 0.10, gold: 0.08, nasdaq: -0.08 },
             probability: 0.50,
@@ -1384,12 +1450,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Results confirmed',
             headline: 'MULTIPLE LABS REPLICATE GOLD SYNTHESIS - PEER REVIEW CONFIRMS RESULTS',
             effects: { gold: -0.25, btc: 0.20, altcoins: 0.15, nasdaq: 0.08 },
             probability: 0.55,
             continues: true
           },
           negative: {
+            marketLabel: 'Replication fails',
             headline: 'REPLICATION FAILS WORLDWIDE - CERN TEAM RETRACTS PAPER IN DISGRACE',
             effects: { gold: 0.15, btc: -0.08, altcoins: -0.10, nasdaq: -0.05 },
             probability: 0.45,
@@ -1438,6 +1506,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Crisis escalates',
             headline: 'INDIA AND PAKISTAN ACTIVATE NUCLEAR LAUNCH CODES - WORLD ON EDGE',
             effects: { gold: 0.35, defense: 0.25, oil: 0.20, nasdaq: -0.15, emerging: -0.25, btc: 0.10 },
             probability: 0.55,
@@ -1446,6 +1515,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq', 'emerging']
           },
           negative: {
+            marketLabel: 'Diplomacy succeeds',
             headline: 'BACK-CHANNEL DIPLOMACY SUCCEEDS - BOTH NATIONS STAND DOWN',
             effects: { gold: -0.15, defense: -0.10, nasdaq: 0.15, emerging: 0.20 },
             probability: 0.45,
@@ -1503,6 +1573,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Community spread',
             headline: 'SUPERBUG JUMPS TO COMMUNITY SPREAD - 12 COUNTRIES REPORT CASES',
             effects: { biotech: 0.30, gold: 0.20, defense: 0.10, nasdaq: -0.15, emerging: -0.18, tesla: -0.10 },
             probability: 0.55,
@@ -1511,6 +1582,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq', 'emerging']
           },
           negative: {
+            marketLabel: 'Outbreak contained',
             headline: 'OUTBREAK CONTAINED TO HOSPITAL CLUSTERS - QUARANTINE EFFECTIVE',
             effects: { biotech: 0.15, gold: -0.05, nasdaq: 0.08, emerging: 0.06 },
             probability: 0.45,
@@ -1569,6 +1641,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Reserve status at risk',
             headline: 'DOLLAR CRISIS DEEPENS: RESERVE CURRENCY STATUS QUESTIONED FOR FIRST TIME',
             effects: { gold: 0.25, btc: 0.20, altcoins: 0.15, oil: 0.10, nasdaq: -0.15, emerging: -0.12 },
             probability: 0.55,
@@ -1577,6 +1650,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq', 'emerging']
           },
           negative: {
+            marketLabel: 'Temporary sell-off',
             headline: 'TREASURY SELLOFF WAS HEDGE FUND UNWIND: FUNDAMENTALS UNCHANGED',
             effects: { gold: -0.05, btc: -0.05, nasdaq: 0.12, emerging: 0.10 },
             probability: 0.45,
@@ -1634,6 +1708,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Eruption',
             headline: 'TAMBORA ERUPTS: MASSIVE ASH CLOUD RISES OVER SOUTHEAST ASIA',
             effects: { coffee: 0.20, gold: 0.15, oil: 0.10, emerging: -0.15, nasdaq: -0.10, tesla: -0.08, defense: 0.08 },
             probability: 0.55,
@@ -1642,6 +1717,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq', 'emerging']
           },
           negative: {
+            marketLabel: 'False alarm',
             headline: 'FALSE ALARM: SEISMOLOGISTS DOWNGRADE THREAT LEVEL',
             effects: { nasdaq: 0.08, emerging: 0.10, coffee: -0.05, gold: -0.05 },
             probability: 0.45,
@@ -1699,6 +1775,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Power outages',
             headline: 'GRID SHUTDOWN BEGINS: 80 MILLION WITHOUT POWER, NATIONAL EMERGENCY DECLARED',
             effects: { gold: 0.20, defense: 0.25, oil: 0.15, nasdaq: -0.18, btc: -0.15, tesla: -0.12, emerging: -0.10 },
             probability: 0.55,
@@ -1707,6 +1784,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq', 'tesla', 'btc']
           },
           negative: {
+            marketLabel: 'Threat contained',
             headline: 'HACKERS BLUFFING: SECURITY PATCHED, GRID NEVER IN REAL DANGER',
             effects: { nasdaq: 0.10, defense: 0.12, tesla: 0.05 },
             probability: 0.45,
@@ -1768,12 +1846,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Reserve plan reviewed',
             headline: 'SENATE CONFIRMS FED EXPLORING BITCOIN RESERVE',
             effects: { btc: 0.25, altcoins: 0.20, nasdaq: 0.05 },
             probability: 0.70,
             continues: true
           },
           negative: {
+            marketLabel: 'Fed denies plans',
             headline: 'FED CHAIR - "NO PLANS FOR CRYPTO ADOPTION", MEETINGS ROUTINE',
             effects: { btc: -0.20, altcoins: -0.25, nasdaq: -0.05 },
             probability: 0.30
@@ -1814,12 +1894,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Clean test drive',
             headline: 'FSD V13 ACHIEVES ZERO INTERVENTIONS IN 1 MILLION MILES',
             effects: { tesla: 0.25, lithium: 0.15, nasdaq: 0.08 },
             probability: 0.65,
             continues: true
           },
           negative: {
+            marketLabel: 'Demo fails',
             headline: 'FSD DEMO CRASHES INTO TRAFFIC CONE - MUSK DOWNPLAYS INCIDENT',
             effects: { tesla: -0.25, lithium: -0.10, nasdaq: -0.05 },
             probability: 0.35
@@ -1861,12 +1943,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Study confirmed',
             headline: 'PEER REVIEW CONFIRMS - HUMAN AGING PROCESS CAN BE HALTED',
             effects: { biotech: 0.25, nasdaq: 0.10 },
             probability: 0.60,
             continues: true
           },
           negative: {
+            marketLabel: 'Study withdrawn',
             headline: 'RESEARCHERS RETRACT LONGEVITY STUDY - DATA ERRORS FOUND',
             effects: { biotech: -0.18, nasdaq: -0.05 },
             probability: 0.40
@@ -1910,12 +1994,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Mandate advances',
             headline: 'LEAKED DRAFT REVEALS MANDATORY EV TRANSITION BY 2030',
             effects: { lithium: 0.18, tesla: 0.15, oil: -0.10 },
             probability: 0.55,
             continues: true
           },
           negative: {
+            marketLabel: 'Plan shelved',
             headline: 'LOBBYISTS DERAIL EV MANDATE - PROPOSAL SHELVED INDEFINITELY',
             effects: { lithium: -0.20, tesla: -0.15, oil: 0.08 },
             probability: 0.45
@@ -1957,12 +2043,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Evidence emerges',
             headline: 'LEAKED MEMO - "NON-HUMAN INTELLIGENCE CONFIRMED BY DOD"',
             effects: { defense: 0.25, gold: 0.15, nasdaq: -0.08 },
             probability: 0.50,
             continues: true
           },
           negative: {
+            marketLabel: 'Routine briefing',
             headline: 'PENTAGON - UAP BRIEFING WAS ROUTINE THREAT ASSESSMENT',
             effects: { defense: -0.12, gold: -0.08, nasdaq: 0.05 },
             probability: 0.50
@@ -2004,12 +2092,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Strong trial results',
             headline: 'PHASE 3 RESULTS - 95% REMISSION RATE ACROSS ALL CANCER TYPES',
             effects: { biotech: 0.20, nasdaq: 0.08 },
             probability: 0.60,
             continues: true
           },
           negative: {
+            marketLabel: 'More testing needed',
             headline: 'FDA DEMANDS ADDITIONAL 2-YEAR SAFETY STUDY - APPROVAL DELAYED',
             effects: { biotech: -0.25, nasdaq: -0.05 },
             probability: 0.40
@@ -2053,12 +2143,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Coins hit exchanges',
             headline: '100K BTC NOW ON EXCHANGES - MASSIVE SELL PRESSURE BUILDING',
             effects: { btc: -0.20, altcoins: -0.25, nasdaq: -0.05 },
             probability: 0.55,
             continues: true
           },
           negative: {
+            marketLabel: 'False alarm',
             headline: 'FALSE ALARM - WALLET WAS EXCHANGE COLD STORAGE ROTATION',
             effects: { btc: 0.15, altcoins: 0.18 },
             probability: 0.45
@@ -2099,12 +2191,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Creditors demand cash',
             headline: 'BONDHOLDERS DEMAND IMMEDIATE DEBT REPAYMENT',
             effects: { tesla: -0.25, lithium: -0.15, nasdaq: -0.08 },
             probability: 0.55,
             continues: true
           },
           negative: {
+            marketLabel: 'Rescue offer',
             headline: 'SAUDI PIF OFFERS $50B LIFELINE - NEGOTIATIONS BEGIN',
             effects: { tesla: 0.15, lithium: 0.08 },
             probability: 0.45
@@ -2146,12 +2240,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Criminal probe',
             headline: 'DOJ OPENS CRIMINAL INVESTIGATION INTO TETHER RESERVES',
             effects: { altcoins: -0.25, btc: -0.15 },
             probability: 0.60,
             continues: true
           },
           negative: {
+            marketLabel: 'Audit released',
             headline: 'TETHER RELEASES FULL THIRD-PARTY AUDIT - 95% BACKED',
             effects: { altcoins: 0.20, btc: 0.12 },
             probability: 0.40
@@ -2193,12 +2289,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Independent validation',
             headline: 'MIT VALIDATES CLAIMS - COLD FUSION BREAKTHROUGH REAL',
             effects: { oil: -0.18, nasdaq: 0.12, tesla: 0.08 },
             probability: 0.55,
             continues: true
           },
           negative: {
+            marketLabel: 'Replication fails',
             headline: 'REPLICATION ATTEMPTS FAIL - FRAUD INVESTIGATION OPENED',
             effects: { oil: 0.10, nasdaq: -0.05 },
             probability: 0.45
@@ -2240,12 +2338,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Asteroid captured',
             headline: 'SPACEX CAPTURED GOLD-RICH ASTEROID INTO LUNAR ORBIT',
             effects: { gold: -0.20, tesla: 0.20, nasdaq: 0.10 },
             probability: 0.50,
             continues: true
           },
           negative: {
+            marketLabel: 'Mission fails',
             headline: 'ASTEROID ORBIT UNSTABLE - CAPTURE MISSION ABORTED',
             effects: { gold: 0.10, tesla: -0.08 },
             probability: 0.50
@@ -2287,12 +2387,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Alert level raised',
             headline: 'PUTIN ORDERS NUCLEAR FORCES TO HIGH ALERT - DEFCON 2',
             effects: { gold: 0.25, defense: 0.22, oil: 0.16, nasdaq: -0.16, emerging: -0.20, btc: 0.10 },
             probability: 0.55,
             continues: true
           },
           negative: {
+            marketLabel: 'Tensions cool',
             headline: 'CHINA PRESSURES RUSSIA - NUCLEAR RHETORIC WALKS BACK',
             effects: { gold: -0.15, defense: -0.10, oil: -0.12, nasdaq: 0.15, emerging: 0.18 },
             probability: 0.45,
@@ -2338,12 +2440,14 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Offensive launched',
             headline: 'OPERATION DAYBREAK LAUNCHED - 10,000 DRONE SWARMS HIT REFINERIES, KREMLIN, MILITARY BASES',
             effects: { oil: 0.35, defense: 0.28, gold: 0.20, uranium: 0.12, emerging: -0.12, nasdaq: -0.10 },
             probability: 0.65,
             continues: true
           },
           negative: {
+            marketLabel: 'Plans intercepted',
             headline: 'OPERATION DAYBREAK INTERCEPTED - RUSSIA CLAIMS TOTAL AIR DEFENSE SUCCESS',
             effects: { oil: -0.15, defense: -0.10, gold: -0.08, emerging: 0.10, nasdaq: 0.08 },
             probability: 0.35
@@ -2387,6 +2491,7 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Critical water levels',
             headline: 'THREE GORGES DAM WATER LEVELS CRITICAL - SPILLWAYS AT MAXIMUM CAPACITY',
             effects: { tesla: -0.15, nasdaq: -0.12, emerging: -0.15, lithium: -0.10, gold: 0.18, oil: 0.10, btc: -0.08 },
             probability: 0.60,
@@ -2395,6 +2500,7 @@ export const STORIES: Story[] = [
             sentimentAssets: ['nasdaq', 'tesla', 'emerging']
           },
           negative: {
+            marketLabel: 'Flood diverted',
             headline: 'FLOODWATERS DIVERTED - THREE GORGES DAM HOLDS, ENGINEERS CELEBRATE',
             effects: { tesla: 0.12, nasdaq: 0.10, emerging: 0.12, gold: -0.08, btc: 0.05 },
             probability: 0.40,
@@ -2448,6 +2554,7 @@ export const STORIES: Story[] = [
         branches: {
           positive: {
             // Fraud exposed - best outcome for US markets
+            marketLabel: 'Fraud exposed',
             headline: 'CHINESE CHIP PROGRAM EXPOSED AS FRAUD - OFFICIALS ARRESTED',
             effects: { nasdaq: 0.15, emerging: -0.12, defense: -0.05 },
             probability: 0.25,
@@ -2456,6 +2563,7 @@ export const STORIES: Story[] = [
           },
           neutral: {
             // Mediocre results - status quo maintained
+            marketLabel: 'Modest progress',
             headline: 'CHINESE CHIPS "COMPETENT BUT NOT COMPETITIVE" - ANALYSTS',
             effects: { nasdaq: 0.08, emerging: -0.05 },
             probability: 0.35,
@@ -2464,6 +2572,7 @@ export const STORIES: Story[] = [
           },
           negative: {
             // Success - continues to stage 3
+            marketLabel: 'Breakthrough',
             headline: 'INDEPENDENT TESTS CONFIRM: CHINESE CHIPS APPROACH NVIDIA PERFORMANCE',
             effects: { nasdaq: -0.15, emerging: 0.15, defense: 0.10 },
             probability: 0.40,
@@ -2519,6 +2628,7 @@ export const STORIES: Story[] = [
         branches: {
           positive: {
             // Reformers take over - best outcome
+            marketLabel: 'Reformist leader',
             headline: 'REFORMIST GENERAL TAKES POWER - SIGNALS OPENNESS TO TALKS',
             effects: { defense: -0.10, gold: -0.08, emerging: 0.15, nasdaq: 0.10 },
             probability: 0.25,
@@ -2527,6 +2637,7 @@ export const STORIES: Story[] = [
           },
           neutral: {
             // Status quo military junta
+            marketLabel: 'Military rule',
             headline: 'MILITARY JUNTA CONSOLIDATES - "BUSINESS AS USUAL" FOR REGIME',
             effects: { defense: 0.05, gold: 0.03, emerging: -0.05 },
             probability: 0.45,
@@ -2534,6 +2645,7 @@ export const STORIES: Story[] = [
           },
           negative: {
             // Hardliners win - nuclear threats escalate
+            marketLabel: 'Hardliner takeover',
             headline: 'HARDLINER FACTION SEIZES CONTROL - THREATENS "NUCLEAR RESPONSE"',
             effects: { defense: 0.25, gold: 0.20, nasdaq: -0.15, emerging: -0.20 },
             probability: 0.30,
@@ -2591,6 +2703,7 @@ export const STORIES: Story[] = [
         branches: {
           positive: {
             // Breakup overturned
+            marketLabel: 'Breakup overturned',
             headline: 'SUPREME COURT OVERTURNS BREAKUP - BIG TECH STOCKS SURGE',
             effects: { nasdaq: 0.20, tesla: 0.10 },
             probability: 0.40,
@@ -2600,6 +2713,7 @@ export const STORIES: Story[] = [
           },
           neutral: {
             // Partial ruling - fines but no breakup
+            marketLabel: 'Fines only',
             headline: 'COURT ORDERS RECORD FINES BUT REJECTS BREAKUP - MIXED REACTION',
             effects: { nasdaq: 0.05 },
             probability: 0.35,
@@ -2607,6 +2721,7 @@ export const STORIES: Story[] = [
           },
           negative: {
             // Breakup confirmed
+            marketLabel: 'Breakup upheld',
             headline: 'SUPREME COURT UPHOLDS BREAKUP - TECH INDUSTRY RESHAPED',
             effects: { nasdaq: -0.18, tesla: -0.08 },
             probability: 0.25,
@@ -2638,17 +2753,20 @@ export const STORIES: Story[] = [
         effects: {},
         branches: {
           positive: {
+            marketLabel: 'Source traced',
             headline: 'BOTNET TRACED TO ROGUE AI TRAINING RUN — OPENAI ENGINEER ARRESTED, NETWORKS RECOVERING',
             effects: { nasdaq: 0.15, tesla: 0.12, defense: 0.08, emerging: 0.10, oil: 0.05, altcoins: 0.10, gold: -0.08, btc: -0.05 },
             probability: 0.35,
             allowsReversal: true
           },
           neutral: {
+            marketLabel: 'Identity checks',
             headline: 'INTERNET NOW REQUIRES "PROOF OF HUMANITY" — DIGITAL LIFE FOREVER CHANGED',
             effects: { nasdaq: -0.05, tesla: -0.04, defense: -0.03, emerging: -0.06, altcoins: -0.12, gold: 0.08, btc: 0.06 },
             probability: 0.35
           },
           negative: {
+            marketLabel: 'Market manipulation',
             headline: 'BOTS PLACING FAKE TRADES AND FAKE NEWS — SEC HALTS ALL ELECTRONIC TRADING',
             effects: { nasdaq: -0.25, tesla: -0.20, defense: -0.12, emerging: -0.18, oil: -0.08, lithium: -0.10, biotech: -0.08, altcoins: -0.20, gold: 0.25, btc: 0.22 },
             probability: 0.30

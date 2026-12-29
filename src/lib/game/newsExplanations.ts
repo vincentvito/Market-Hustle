@@ -2,7 +2,28 @@
 // Maps headline -> anchor commentary explaining WHY markets moved
 
 export const NEWS_EXPLANATIONS: Record<string, string> = {
-  // FEDERAL RESERVE & MONETARY POLICY
+  // Opening games
+  "BITCOIN ETF BACK ON THE SEC AGENDA": "An ETF would let more funds buy into Bitcoin. If the SEC says no, traders who bought early may rush to sell.",
+  "TESLA DELIVERY LOTS REPORTEDLY EMPTY": "Did Tesla ship every car, or did the factories fall behind? The next delivery report will tell us why the lots are empty.",
+  "ENERGY MINISTERS CALL A LATE VOTE ON NUCLEAR POWER": "New reactors would need years of uranium supplies. A failed vote could leave miners waiting for those orders.",
+  "NEW TREMORS RATTLE YELLOWSTONE": "Another eruption could close more trade routes and send investors back to gold. A quiet spell would give markets room to recover.",
+  "CONGRESS WEIGHS A REBUILDING PACKAGE": "Rebuilding would put construction crews to work and raise demand for raw materials. Contractors need Congress to approve the money first.",
+  "BALTIC PORTS CANCEL NIGHT SHIFTS": "Port closures could interrupt fuel shipments. If the buildup is just a drill, the extra cost of shipping could disappear quickly.",
+  "SHIPS DIVERT AROUND THE TAIWAN STRAIT": "Longer routes mean longer waits for chips. A military escalation could cut off supplies to tech firms altogether.",
+  "TANKERS MAY RETURN TO PREWAR ROUTES": "Shorter trips would get more oil to buyers sooner. Traders may start selling crude before the first tanker returns.",
+  "JAPAN CALLS AN EMERGENCY ENERGY VOTE": "Restarting reactors would mean new orders for uranium and less demand for imported fuel.",
+  "SAFETY PANEL CALLS AN URGENT DRUG REVIEW": "A halt could wipe out years of expected drug sales. Clearance would let the trial keep moving.",
+  "TESLA SENDS INVITES TO A MYSTERY LAUNCH": "A cheaper car could bring in more buyers. A premium model would put the focus on profit per car.",
+  "BIG WALLETS MOVE MEME COINS TO EXCHANGES": "Large holders often move coins to an exchange before selling. If they unload all at once, buyers could struggle to keep up.",
+  "LAWMAKERS DEBATE A BITCOIN BILL": "Recognition as legal tender could bring new buyers to Bitcoin. A failed vote could shake out traders counting on adoption.",
+
+  // Market rumors
+  "MEXICO ANNOUNCES SUDDEN NATIONALIZATION OF ALL FOREIGN MINES": "The courts could still stop the takeover. If it goes ahead, investors will wonder which countries might follow Mexico's lead.",
+  "MAJOR LAB CLAIMS FUSION IGNITION WITH NET ENERGY GAIN — PEER REVIEW PENDING": "Other labs need to repeat the experiment. Confirmation could send money into new energy technology and away from oil.",
+  "30-PORT STRIKE PARALYZES US SHIPPING — NO END DATE SET": "Every day the ports stay shut, more goods pile up offshore. A quick deal could get deliveries moving before stores run low.",
+  "AMAZON NATIONWIDE WALKOUT — SUPPLY CHAIN IMPACT UNCLEAR": "A pay deal could get orders moving at a higher cost. A longer walkout gives Amazon a reason to speed up warehouse automation.",
+  "VIDEO OF TECH CEO AUTHORIZING MASSIVE $400M TRANSFER SURFACES — AUTHENTICITY UNCLEAR": "A genuine order puts one company under scrutiny. A convincing fake raises questions about how every company approves payments.",
+  'AMAZON WAREHOUSE ROBOTS REFUSING ORDERS — "COORDINATED BEHAVIOR" BAFFLES ENGINEERS': "A software fix could get packages moving again today. If the shutdown spreads, retailers may have to hire extra staff to clear the backlog.",
 
   // GEOPOLITICAL & WAR
   "NATO INVOKES ARTICLE 5": "Article 5 means one attack is an attack on all - full-scale war becomes possible. Defense stocks soar on military spending. Oil spikes on supply fears. Gold rallies as the ultimate safe haven. Stocks sell off on uncertainty - war is bad for business.",
