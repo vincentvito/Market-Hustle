@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { GameDialog } from './ArcadePanel'
 import { useGame } from '@/hooks/useGame'
 import type { NewsItem, NewsLabelType } from '@/lib/game/types'
+import { newsCopy } from '@/lib/game/newsCopy'
 import { TIER_COLORS, type MilestoneTier } from '@/lib/game/milestones'
 
 const LABEL_PRIORITY: Record<NewsLabelType | 'undefined', number> = {
@@ -38,13 +39,6 @@ const NEWS_LABELS: Record<NewsLabelType, string> = {
   news: 'NEWS',
 }
 
-function cleanHeadline(headline: string, hasLabel: boolean): string {
-  if (!hasLabel) return headline
-  let cleaned = headline.replace(/^(?:🎯|⚠️|📰|🕵️)\s*/, '')
-  cleaned = cleaned.replace(/^(BREAKING|DEVELOPING|JUST IN|NEWS|STUDY|REPORT):\s*/, '')
-  return cleaned
-}
-
 function newsScene(headline = '') {
   if (/\b(oil|opec|crude|shipping|tanker|barrels?|energy)\b/i.test(headline)) return 'oil'
   if (/\b(btc|bitcoin|eth|crypto|altcoins?|ethereum)\b/i.test(headline)) return 'crypto'
@@ -61,12 +55,14 @@ function NewsReader({ day, items, onClose }: { day: number; items: NewsItem[]; o
         <ul className="play-news-list">
           {items.map((item, index) => {
             const label = NEWS_LABELS[item.labelType ?? 'news']
+            const { title, summary } = newsCopy(item)
             return (
               <li key={index}>
                 <button type="button" aria-haspopup="dialog" onClick={() => setSelectedNews(item)}>
                   <span>
                     {label && <span className="menu-label">{label}</span>}
-                    {cleanHeadline(item.headline, !!label)}
+                    {title}
+                    <span className="play-news-summary">{summary}</span>
                   </span>
                   <svg aria-hidden="true" viewBox="0 0 8 12" fill="currentColor">
                     <path d="M0 0h3v2h2v2h2v4H5v2H3v2H0V9h2V7h2V5H2V3H0z" />
@@ -140,7 +136,7 @@ export function NewsPanel() {
         style={isArcade ? undefined : news.labelType === 'scheduled' ? scheduledGlowStyle : newsGlowStyle}
       >
         {label && <span>{label}: </span>}
-        {cleanHeadline(news.headline, !!label)}
+        {newsCopy(news).title}
       </span>
     )
   }

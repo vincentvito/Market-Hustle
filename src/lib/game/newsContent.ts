@@ -1,63 +1,277 @@
-// News content with short explanations (blurbs) and market analysis
-// Maps headline -> { blurb, analysis }
+import { SCENARIO_NEWS, why } from './scenarioNews'
+
+// Original headlines are also used as simulation keys. Keep display copy separate.
 
 export interface NewsContentEntry {
-  blurb?: string    // Short news-style blurb (1 sentence, factual, ~15 words)
-  analysis?: string // Market analysis (why it matters, ~30 words)
+  title?: string
+  summary?: string
+  blurb?: string
+  analysis?: string
 }
 
 export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
+  ...SCENARIO_NEWS,
+
+  // Additional stories
+  "🎉 $1M CLUB! VCs will now pitch you their hottest deals.": {
+    title: "You reached $1 million and unlocked new startup deals",
+    summary: "You’ll now hear from investors who fund growing businesses. Each offer shows what you could earn and how much you could lose."
+  },
+  "RUG PULLED: $YOURCOIN went to zero. The dev vanished with your $5K.": {
+    title: "Your meme coin failed and you lost $5,000",
+    summary: "The developer disappeared with your money. Your coins are now worthless, so there’s no payout from this investment."
+  },
+  "$YOURCOIN IS LIVE: Your meme coin just launched — the market will decide its fate in the coming days...": {
+    title: "Your meme coin is open for trading",
+    summary: "Your money is tied up in the launch. You’ll find out soon whether buyers drove up the price or you lost your investment."
+  },
+  "STUDY: TRADING STOCKS ACTIVATES SAME BRAIN REGIONS AS COCAINE": {
+    title: "Study compares trading thrills to a drug rush",
+    summary: "The fictional study is about why some people find trading exciting. It doesn’t tell us which investments will rise."
+  },
+  "NEWS: DOOMSDAY BUNKER PRICES UP 500% IN 48 HOURS": {
+    title: "Bunker prices jump 500% in two days",
+    summary: "As more people look for shelter, owners can ask for much higher prices. A 500% rise means a bunker now costs six times as much."
+  },
+  "TIKTOK TREND: DOOMSDAY PREPPERS WERE RIGHT ALL ALONG": {
+    title: "Survival videos take over TikTok after eruption",
+    summary: "People who stocked up before the disaster are suddenly popular online. It’s a sign of public anxiety, with no direct effect on your holdings."
+  },
+  "REPORT: VOLCANO INSURANCE CLAIMS EXCEED ENTIRE 2024 GDP OF WYOMING": {
+    title: "Volcano claims top a year of Wyoming’s economic output",
+    summary: "Insurers face bills larger than the value of everything Wyoming produced in 2024. The comparison shows how hard it could be to pay every claim."
+  },
+  "JUST IN: EUROPEAN FLIGHTS GROUNDED INDEFINITELY — AIRLINE STOCKS CRATER": {
+    title: "Flights across Europe stop and airline shares plunge",
+    summary: "Grounded planes mean fewer tickets sold. Airlines still have to pay staff and maintain their planes while they wait for airports to reopen."
+  },
+  "REPORT: DOOMSDAY CLOCK MOVED BACK 30 SECONDS": {
+    title: "Doomsday Clock moves back 30 seconds",
+    summary: "The clock is a symbol of how close experts think the world is to disaster. Moving it back signals a little less danger."
+  },
+  "CONGRESS MEMBER CAUGHT DAY-TRADING DURING EMERGENCY SESSION": {
+    title: "Lawmaker caught trading stocks at emergency meeting",
+    summary: "Trading while hearing confidential news raises questions about an unfair advantage. The report doesn’t say what the lawmaker bought."
+  },
+  "REPORT: GOLD BUGS FINALLY LEAVE THEIR BUNKERS": {
+    title: "Gold fans finally come out of their bunkers",
+    summary: "The joke is that the people who bought gold for safety now feel safe enough to come outside. It’s a sign of easing nerves."
+  },
+  "POLAR BEARS EXTINCT — BULLISH FOR OIL": {
+    title: "Polar bears disappear as oil traders bet on more drilling",
+    summary: "Traders think there could be fewer limits on drilling in the Arctic. The rumor says little about how much oil will actually reach buyers."
+  },
+  "JUST IN: PENTAGON HALTS ALL MEDIA BRIEFINGS — \"NO COMMENT\"": {
+    title: "US military stops giving press briefings",
+    summary: "Reporters will get fewer updates about the conflict. Less information can make it harder for traders to judge what happens next."
+  },
+  "REPORT: STOCK EXCHANGES CONSIDER EMERGENCY SHUTDOWN": {
+    title: "Stock exchanges consider pausing trading",
+    summary: "A trading pause temporarily stops people buying and selling shares. The idea is still under discussion and your game controls work as usual."
+  },
+  "HEDGE FUND REPLACES ALL ANALYSTS WITH AI — AI SAYS \"SELL EVERYTHING\"": {
+    title: "Investment firm hires AI that wants to sell everything",
+    summary: "The software told one firm to sell its investments. It’s a joke about automated trading and doesn’t change your holdings."
+  },
+  "JUST IN: HEDGE FUND MANAGER MOVES FAMILY TO NEW ZEALAND": {
+    title: "Investment manager moves family to New Zealand",
+    summary: "The move has other traders guessing about the manager’s fears. It tells them nothing about which investments the fund still owns."
+  },
+  "REPORT: GOOGLE SEARCHES FOR \"NUCLEAR BUNKER\" UP 10,000%": {
+    title: "Searches for nuclear bunkers rise 10,000%",
+    summary: "The search spike shows how worried people are. It tells us little about the actual odds of an attack."
+  },
+  "ROGAN BRINGS ON RETIRED GENERAL — 8 HOUR EPISODE": {
+    title: "Rogan interviews retired general for eight hours",
+    summary: "Listeners are looking for clues about the conflict. The interview gives one person’s view of what might happen."
+  },
+  "REPORT: CHAMPAGNE SALES IN FINANCIAL DISTRICT UP 800% IN ONE HOUR": {
+    title: "Champagne sales near Wall Street jump 800% in an hour",
+    summary: "Some traders are celebrating after a big market move. Their good mood doesn’t tell us how long the gains will last."
+  },
+  "JUST IN: THERAPISTS IN FINANCIAL DISTRICT BOOKED THROUGH 2027": {
+    title: "Wall Street therapists booked through 2027",
+    summary: "Even traders who made money are feeling the strain. This is a joke about how stressful big price swings can be."
+  },
+  "JUST IN: PHARMA EXECS BUYING MATCHING LAMBOS BEFORE DEAL CLOSES": {
+    title: "Drug company bosses buy matching sports cars before deal closes",
+    summary: "Executives are spending as if the sale has already gone through. Both sides still need to complete the deal."
+  },
+  "ROGAN BRINGS VACCINE SKEPTIC ON — 6 HOUR EPISODE": {
+    title: "Rogan hosts six-hour debate about vaccines",
+    summary: "The interview is drawing attention to drugmakers. A podcast guest’s opinion tells us little about the results of a clinical trial."
+  },
+  "JUST IN: EUROPEAN GAS STATIONS RUNNING DRY WITHIN HOURS": {
+    title: "European gas stations risk running dry within hours",
+    summary: "Drivers are buying fuel faster than stations can replace it. Short supplies can push up the price of the next delivery."
+  },
+  "ELON CHANGES TWITTER NAME TO 'CHIEF SHITPOSTING OFFICER'": {
+    title: "Musk gives himself a new joke title online",
+    summary: "The change is getting attention on social media. Tesla hasn’t announced a change to its business."
+  },
+  "AI CHATBOT CONVINCES 50K PEOPLE TO MAX OUT CREDIT CARDS ON CRYPTO": {
+    title: "Chatbot persuades 50,000 people to borrow to buy crypto",
+    summary: "These buyers still owe their credit card bills if the coins drop in value. Interest on that debt can make losses even bigger."
+  },
+  "GENZ DISCOVERS GOLD AS \"VINTAGE INVESTING\"": {
+    title: "Young investors rediscover gold as a vintage trend",
+    summary: "Buying gold is a very old way to store savings. A new group of buyers can add demand even when the trend starts as a joke."
+  },
+  "REPORT: GOLD MINERS THREATENING TO QUIT IF ASTEROID LANDS": {
+    title: "Gold miners threaten to quit if asteroid lands",
+    summary: "Miners worry that a sudden supply of cheap gold could put them out of work. Nobody has brought that gold to market yet."
+  },
+  "REPORT: THERAPISTS SAY 'ROLLERCOASTER' IS NOW A TRIGGER WORD ON WALL STREET": {
+    title: "Wall Street traders can’t bear to hear “rollercoaster” again",
+    summary: "The joke is about weeks of sharp price rises followed by sudden falls. The ride is finally over for this round."
+  },
+  "MULTIPLE GPS SATELLITES FAIL — GLOBAL NAVIGATION SYSTEMS DOWN": {
+    title: "GPS satellites fail and disrupt navigation worldwide",
+    summary: "Ships, trucks and planes depend on satellite signals to navigate. Delays can make goods like oil and coffee harder to get."
+  },
+  "GPS OUTAGE DAY 3: GLOBAL SHIPPING PARALYZED — PORTS BACKED UP WORLDWIDE": {
+    title: "Ports back up on third day without GPS",
+    summary: "Ships are arriving late and cargo is piling up. Buyers may pay more for goods already on hand while they wait for deliveries."
+  },
+  "PENTAGON CONFIRMS DELIBERATE JAMMING BY HOSTILE NATION — SPACE FORCE ACTIVATED": {
+    title: "US says another country deliberately blocked GPS",
+    summary: "Authorities say the outage was deliberate. Governments may order more satellite protection from defense companies."
+  },
+  "EXPLOSION AT WORLD'S LARGEST LNG EXPORT TERMINAL — EUROPE GAS SUPPLY AT RISK": {
+    title: "Explosion hits world’s biggest gas export terminal",
+    summary: "Europe relies on ships carrying gas from this port. Without those supplies, buyers may need to switch to other fuels."
+  },
+  "LNG TERMINAL DESTROYED: OFFLINE FOR 18 MONTHS — EUROPE FACES WINTER ENERGY CRISIS": {
+    title: "Gas terminal out for 18 months as Europe faces winter",
+    summary: "The port won’t be ready for winter deliveries. Countries may have to pay more for gas from other sources or switch fuels."
+  },
+  "MAJOR BRANDS PULL ADS FROM MUSK PLATFORMS — BOYCOTT SPREADS TO TESLA DEALERSHIPS": {
+    title: "Advertisers leave Musk’s platforms as boycott spreads to Tesla",
+    summary: "Advertisers are leaving and customers may stay away from Tesla stores. Fewer car sales could hurt Tesla and its battery suppliers."
+  },
+  "TESLA MEGAPACK FACILITY CATCHES FIRE DURING RECORD HEAT WAVE — GRID EMERGENCY DECLARED": {
+    title: "Tesla battery storage site catches fire in heat wave",
+    summary: "A fire at the battery storage site puts backup electricity at risk. Repair bills and safety questions could cost Tesla future orders."
+  },
+  "INVESTIGATION REVEALS MEGAPACK DESIGN FLAW — NHTSA ORDERS NATIONWIDE ENERGY STORAGE RECALL": {
+    title: "Design flaw forces Tesla to recall large battery systems",
+    summary: "Tesla will have to check or replace battery systems it already sold. That means extra costs and possible delays for new buyers."
+  },
+  "SUPREME COURT RULES ALL GIG WORKERS ARE EMPLOYEES — UBER, DOORDASH FACE $200B LIABILITY": {
+    title: "Court says delivery and ride apps must treat workers as employees",
+    summary: "The ruling could make delivery and ride companies responsible for employee benefits. Paying the extra costs could cut profits or raise prices for customers."
+  },
+  "UBER AND LYFT GO FULLY AUTONOMOUS — 2 MILLION DRIVERS TERMINATED OVERNIGHT": {
+    title: "Uber and Lyft switch to self-driving cars and drop 2 million drivers",
+    summary: "Driverless cars lower wage costs but require a new fleet of vehicles. Companies supplying the cars and software could gain large orders."
+  },
+  "BITCOIN ETF BACK ON THE SEC AGENDA": {
+    title: "US regulators reconsider a Bitcoin fund",
+    summary: "The fund would let people invest in Bitcoin through a regular stock account. That could bring in new buyers if regulators say yes."
+  },
+  "TESLA DELIVERY LOTS REPORTEDLY EMPTY": {
+    title: "Tesla’s delivery lots look empty",
+    summary: "Tesla may have sold every car, or its factories may be running behind. The delivery report could reveal which story is true."
+  },
+  "ENERGY MINISTERS CALL A LATE VOTE ON NUCLEAR POWER": {
+    title: "Ministers call a vote on new nuclear plants",
+    summary: "Nuclear reactors need uranium for fuel. A yes vote could mean years of new orders for miners, while a no vote could delay them."
+  },
+  "BTC RALLIES AGAIN — ANALYSTS RAISE TARGETS": {
+    title: "Bitcoin rises as analysts raise their forecasts",
+    summary: "Analysts now think Bitcoin could climb higher. These estimates can attract buyers, but they’re still guesses about the future."
+  },
+  "NEW TREMORS RATTLE YELLOWSTONE": {
+    title: "New tremors shake Yellowstone",
+    summary: "Another eruption could close more trade routes and send buyers back to gold. If the tremors stop, deliveries could start getting back to normal."
+  },
+  "CONGRESS WEIGHS A REBUILDING PACKAGE": {
+    title: "Congress debates money for rebuilding",
+    summary: "A new spending bill could pay contractors to restore roads and power systems. Battery suppliers could see more orders if lawmakers approve it."
+  },
+  "BALTIC PORTS CANCEL NIGHT SHIFTS": {
+    title: "Baltic ports call off night shifts",
+    summary: "Fewer shifts could slow fuel shipments. If the military buildup turns out to be a drill, ports could return to normal quickly."
+  },
+  "SHIPS DIVERT AROUND THE TAIWAN STRAIT": {
+    title: "Ships avoid the Taiwan Strait",
+    summary: "Longer trips mean longer waits for computer chips. If the route closes completely, tech companies could struggle to build new products."
+  },
+  "TANKERS MAY RETURN TO PREWAR ROUTES": {
+    title: "Oil tankers may return to shorter routes",
+    summary: "Shorter trips would get more oil to buyers sooner. If the routes stay unsafe, deliveries could remain slow and expensive."
+  },
+  "JAPAN CALLS AN EMERGENCY ENERGY VOTE": {
+    title: "Japan calls an urgent vote on nuclear power",
+    summary: "Restarting reactors would mean new orders for uranium. If the vote fails, Japan may keep relying on imported fuels."
+  },
+  "SAFETY PANEL CALLS AN URGENT DRUG REVIEW": {
+    title: "Safety experts order an urgent drug review",
+    summary: "The treatment could lose years of potential sales if testing stops. A clean safety review would let the trial continue."
+  },
+  "TESLA SENDS INVITES TO A MYSTERY LAUNCH": {
+    title: "Tesla sends invitations to a mystery launch",
+    summary: "A cheaper car could attract more buyers and raise demand for lithium batteries. A luxury model might earn more per sale but sell fewer cars."
+  },
+  "BIG WALLETS MOVE MEME COINS TO EXCHANGES": {
+    title: "Large investors move meme coins to trading sites",
+    summary: "Moving coins to an exchange makes them easier to sell. A flood of sales could hurt smaller coins, but a transfer alone doesn’t prove a sale."
+  },
+  "LAWMAKERS DEBATE A BITCOIN BILL": {
+    title: "Lawmakers debate making Bitcoin official money",
+    summary: "The bill could let people use Bitcoin for more everyday payments. If it fails, traders who bought in anticipation may sell."
+  },
+  "ROGAN SAYS HE'S GOING ALL IN ON TECH — 4 HOUR EPISODE": {
+    title: "Rogan says he’s betting big on tech",
+    summary: "On his podcast, Joe Rogan said he’s putting his money into tech stocks. It’s one person’s opinion, and it doesn’t change company profits."
+  },
+  "JUST IN: BLACKROCK CEO CALLS BITCOIN \"DIGITAL GOLD\" ON LIVE TV": {
+    title: "BlackRock boss calls Bitcoin “digital gold”",
+    summary: "He thinks Bitcoin could hold its value like gold. The comparison may attract attention, but Bitcoin’s price can still swing sharply."
+  },
+  "REPORT: CYBERTRUCK SPOTTED IN EVERY WHOLE FOODS PARKING LOT IN AMERICA": {
+    title: "Report claims Cybertrucks are everywhere",
+    summary: "People keep spotting Tesla trucks in store parking lots. Only a delivery report can tell us how many Tesla actually sold."
+  },
+  "JUST IN: AI TRADING BOTS BECOME MOST DOWNLOADED APP": {
+    title: "AI trading apps top the download charts",
+    summary: "More people are trying software that places trades for them. A lot of downloads doesn’t tell us whether the trades made money."
+  },
+  "JUST IN: NANCY PELOSI BOUGHT DEFENSE CALLS LAST WEEK": {
+    title: "Report says Pelosi bet on rising defense stocks",
+    summary: "A call option gives its owner the right to buy shares at a set price. It can become more valuable if defense stocks rise in time."
+  },
+  "POLYMARKET WHALES BETTING ON ESCALATION": {
+    title: "Big bettors put money on a wider war",
+    summary: "Some people are placing large bets that fighting will spread. The size of a bet tells you how much someone risked, not whether they’re right."
+  },
+  "REPORT: FENTANYL MIGHT CURE DEPRESSION": {
+    title: "Unproven drug claim makes headlines",
+    summary: "This is a fictional report in the game. A headline alone doesn’t show whether a treatment is safe or effective."
+  },
+  "TIKTOK TREND: GEN-ALPHA DOING 'MARGIN CALL CHALLENGES'": {
+    title: "Kids compete to trigger forced sales in trading accounts",
+    summary: "Borrowing money to trade can lead to demands for more cash when prices fall. If the owner can’t pay, the broker can sell their investments."
+  },
+
   // FEDERAL RESERVE & MONETARY POLICY
 
   // GEOPOLITICAL & WAR
-  "PENTAGON AWARDS $50B CONTRACT": {
-    blurb: "The Department of Defense awarded a major defense contractor a $50 billion multi-year weapons contract.",
-    analysis: "Government defense contracts are guaranteed revenue. The winning contractors will hire, invest, and expand. Pure upside for defense stocks."
-  },
-  "SUEZ CANAL BLOCKED BY CARGO SHIP": {
-    blurb: "A massive container ship ran aground in the Suez Canal, blocking one of the world's busiest shipping lanes.",
-    analysis: "12% of global trade passes through Suez. Every day blocked means delayed goods and higher shipping costs. Oil reroutes around Africa, adding weeks to delivery."
-  },
-  "EMBASSY BOMBING IN MIDDLE EAST": {
-    blurb: "A car bomb exploded outside a foreign embassy in the Middle East, killing dozens and injuring hundreds.",
-    analysis: "Embassy attacks signal regional instability. Oil spikes on supply disruption fears. Defense contractors rally as governments boost security spending."
-  },
-  "SUBMARINE COLLISION IN SOUTH CHINA SEA": {
-    blurb: "Naval vessels from two nations collided during contested patrols in the South China Sea, heightening regional tensions.",
-    analysis: "Military accidents in disputed waters risk escalation. Defense stocks surge on rearmament speculation. Tech dips on supply chain concerns through the region."
-  },
-  "SAUDI ARABIA OPENS EMBASSY IN ISRAEL": {
-    blurb: "Saudi Arabia and Israel established formal diplomatic relations, marking a historic shift in Middle Eastern geopolitics.",
-    analysis: "Peace in the Middle East reduces regional risk premiums. Oil dips as conflict fears ease. Emerging markets rally on improved stability outlook."
-  },
-  "TURKEY CLOSES BOSPHORUS STRAIT TO RUSSIAN SHIPS": {
-    blurb: "Turkey invoked the Montreux Convention to close the Bosphorus Strait to all Russian naval and commercial vessels.",
-    analysis: "The Bosphorus is Russia's only warm-water route to the Mediterranean. Closing it chokes Russian oil exports and escalates NATO tensions. Defense rallies on conflict risk."
-  },
-  "MEXICO COMPLETES MINE SEIZURES — STATE LITHIUM MONOPOLY FORMED": {
-    blurb: "Mexico completed nationalization of all foreign mines, establishing a state monopoly over lithium and precious metals production.",
-    analysis: "Full seizure means lithium supply shock — prices explode. Gold rallies on resource nationalism theme. Emerging markets crater on anti-FDI sentiment. Tesla bleeds on battery cost fears."
-  },
+  "PENTAGON AWARDS $50B CONTRACT": { title: "US military awards a $50 billion equipment contract", summary: why.defense },
+  "SUEZ CANAL BLOCKED BY CARGO SHIP": { title: "Cargo ship blocks the Suez Canal", summary: why.ship },
+  "EMBASSY BOMBING IN MIDDLE EAST": { title: "Embassy bombing raises tensions in the Middle East", summary: why.conflict },
+  "SUBMARINE COLLISION IN SOUTH CHINA SEA": { title: "Submarines collide in the South China Sea", summary: why.conflict },
+  "SAUDI ARABIA OPENS EMBASSY IN ISRAEL": { title: "Saudi Arabia opens an embassy in Israel", summary: why.peace },
+  "TURKEY CLOSES BOSPHORUS STRAIT TO RUSSIAN SHIPS": { title: "Turkey blocks Russian ships from a key trade route", summary: why.oilRisk },
+  "MEXICO COMPLETES MINE SEIZURES — STATE LITHIUM MONOPOLY FORMED": { title: "Mexico takes sole control of its lithium mines", summary: why.lithiumSupply },
   "INTERNATIONAL COURTS BLOCK NATIONALIZATION — MEXICO BACKS DOWN": {
-    blurb: "International courts issued an emergency injunction blocking Mexico's mine seizures, and the government announced it would comply.",
-    analysis: "Rule of law wins. Emerging markets rally on restored investor confidence. Lithium normalizes as supply fears evaporate. Tesla recovers on cheaper battery materials outlook."
+    title: "Court stops Mexico from taking over mines",
+    summary: "Foreign companies can keep their mines for now. Battery makers are less worried about losing access to lithium supplies."
   },
-  "RESOURCE NATIONALISM SPREADS — BOLIVIA, CHILE FOLLOW MEXICO'S LEAD": {
-    blurb: "Bolivia and Chile announced plans to nationalize their mining sectors, following Mexico's lead in a wave of Latin American resource nationalism.",
-    analysis: "Contagion across Latin America's lithium triangle. Supply shock intensifies as three major producers go nationalist. Emerging markets in freefall on investment flight. Gold surges as hard asset hedge."
-  },
-  "INDIA BANS ALL CHINESE APPS — 500 MILLION USERS AFFECTED": {
-    blurb: "India banned all Chinese-made apps from its market, affecting half a billion users overnight.",
-    analysis: "Digital decoupling between two nuclear powers. US tech fills the vacuum — NASDAQ benefits. Emerging markets dip on geopolitical fragmentation. Crypto gets a sovereignty bid."
-  },
-  "GREENLAND DECLARES INDEPENDENCE FROM DENMARK — OPENS RARE EARTH BIDDING": {
-    blurb: "Greenland declared independence and immediately opened bidding for its vast rare earth mineral deposits.",
-    analysis: "Greenland sits on massive rare earth reserves. Independence opens a new supply source — lithium and defense stocks rally on the strategic scramble. Every major power wants in."
-  },
-  "FULLY AUTONOMOUS DRONE SWARM DEPLOYED IN COMBAT — UKRAINE RECLAIMS TERRITORY": {
-    blurb: "A fully autonomous drone swarm was deployed in combat for the first time, helping Ukraine reclaim occupied territory.",
-    analysis: "Autonomous warfare changes the defense equation forever. Defense stocks surge as every military scrambles to match. This is the biggest shift in warfare since gunpowder."
-  },
+  "RESOURCE NATIONALISM SPREADS — BOLIVIA, CHILE FOLLOW MEXICO'S LEAD": { title: "Bolivia and Chile join Mexico in taking over mines", summary: why.lithiumSupply },
+  "INDIA BANS ALL CHINESE APPS — 500 MILLION USERS AFFECTED": { title: "India bans Chinese apps used by 500 million people", summary: why.exporter },
+  "GREENLAND DECLARES INDEPENDENCE FROM DENMARK — OPENS RARE EARTH BIDDING": { title: "Independent Greenland invites bids to mine rare minerals", summary: why.rareMines },
+  "FULLY AUTONOMOUS DRONE SWARM DEPLOYED IN COMBAT — UKRAINE RECLAIMS TERRITORY": { title: "Ukraine retakes territory with self-flying drones", summary: why.defense },
   "REPORTS OF COORDINATED CYBER BREACH ACROSS CENTRAL BANK NETWORKS": {
     blurb: "Multiple central banks reported unauthorized access to their internal networks in what appears to be a coordinated attack.",
     analysis: "Early signs of a systemic cyber threat. Gold and Bitcoin get a bid as digital banking trust wavers. Markets nervous but waiting for details."
@@ -82,82 +296,43 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   // ECONOMIC & MARKETS
 
   // TECH & AI
-  "AMAZON INTRODUCES 5 MINUTE DELIVERIES": {
-    blurb: "Amazon launched ultrafast delivery service promising most items within five minutes in major cities.",
-    analysis: "Faster delivery crushes traditional retail further. Tech rallies on innovation. Emerging market retailers who can't compete see their moats erode."
-  },
+  "AMAZON INTRODUCES 5 MINUTE DELIVERIES": { title: "Amazon launches five-minute deliveries", summary: why.manufacturing },
 
   // CRYPTO
   "MAJOR EXCHANGE FILES BANKRUPTCY": {
-    blurb: "One of the world's largest cryptocurrency exchanges filed for Chapter 11 bankruptcy, freezing customer funds.",
-    analysis: "Exchange collapses trigger contagion fears across crypto. Trust evaporates. Coins held on the exchange may be lost forever. Survivors rally on reduced competition."
+    title: "Major crypto exchange goes bankrupt",
+    summary: "Customers may struggle to get their coins back. Fears that other trading sites could fail can drive people to sell Bitcoin and smaller coins."
   },
   "BRICS NATIONS ADOPT CRYPTO PAYMENT STANDARD": {
-    blurb: "BRICS nations announced a joint crypto payment standard for cross-border trade, bypassing the US dollar system.",
-    analysis: "Multiple major economies adopting crypto for real trade settlements is the biggest legitimacy boost since ETF approval. Bitcoin becomes a geopolitical hedge. Altcoins rally in sympathy."
+    title: "BRICS countries agree on crypto payments",
+    summary: "Several large economies have agreed on a common way to pay with crypto. Easier payments could give more businesses a reason to hold coins."
   },
-  "ELON SHITPOSTS DOGE MEME AT 3AM": {
-    blurb: "Elon Musk posted a Dogecoin meme on social media, sending the cryptocurrency and Tesla stock surging.",
-    analysis: "The Musk effect is real. Altcoins pump on his tweets. Tesla catches a sympathy bid. Retail traders pile in hoping to front-run the next meme."
-  },
-  "CRYPTO: ALTCOIN SEASON OFFICIALLY BEGINS": {
-    blurb: "Analysts declared the start of altcoin season as smaller cryptocurrencies dramatically outperformed Bitcoin.",
-    analysis: "When altcoins outperform Bitcoin, risk appetite is high. Capital rotates from Bitcoin into speculative tokens. Late-cycle behavior - ride it but watch for exits."
-  },
-  "CHINA LAUNCHES DIGITAL YUAN FOR INTERNATIONAL TRADE — BYPASSES SWIFT": {
-    blurb: "China launched the digital yuan for international trade settlement, offering an alternative to the SWIFT banking network.",
-    analysis: "A state-backed alternative to SWIFT chips away at dollar hegemony. Bitcoin rallies as the 'neutral' alternative. Gold catches a bid on de-dollarization fears."
-  },
-  "VISA AND MASTERCARD BEGIN PROCESSING BITCOIN NATIVELY": {
-    blurb: "Visa and Mastercard announced native Bitcoin payment processing across their global networks.",
-    analysis: "The biggest payment networks in the world just legitimized Bitcoin. Institutional adoption accelerates. Altcoins rally in sympathy. The payment rails are now crypto-native."
-  },
-  "NIGERIAN CRYPTO ADOPTION HITS 60% — LARGEST CRYPTO ECONOMY ON EARTH": {
-    blurb: "Nigeria became the world's largest crypto economy with 60% of its population actively using digital currencies.",
-    analysis: "A nation of 220 million people going crypto-native proves the use case in developing markets. Bitcoin and altcoins rally on real-world adoption. Emerging markets benefit from innovation."
-  },
+  "ELON SHITPOSTS DOGE MEME AT 3AM": { title: "Musk posts a Dogecoin joke at 3 a.m.", summary: why.altcoins },
+  "CRYPTO: ALTCOIN SEASON OFFICIALLY BEGINS": { title: "Buyers rush into cryptocurrencies beyond Bitcoin", summary: why.altcoins },
+  "CHINA LAUNCHES DIGITAL YUAN FOR INTERNATIONAL TRADE — BYPASSES SWIFT": { title: "China launches digital currency for international payments", summary: why.goldCurrency },
+  "VISA AND MASTERCARD BEGIN PROCESSING BITCOIN NATIVELY": { title: "Visa and Mastercard start processing Bitcoin directly", summary: why.payments },
+  "NIGERIAN CRYPTO ADOPTION HITS 60% — LARGEST CRYPTO ECONOMY ON EARTH": { title: "Six in ten Nigerians now use crypto", summary: why.payments },
 
   // TESLA & EV
-  "TESLA REPORTS RECORD DELIVERIES": {
-    blurb: "Tesla announced record quarterly vehicle deliveries, exceeding analyst expectations by a wide margin.",
-    analysis: "Record deliveries prove demand remains strong despite competition. Tesla rallies hard. Lithium follows on battery material demand. Bulls vindicated."
-  },
-  "TESLA Q4: OPTIMUS SELLS 10M UNITS, RECORD $30B PROFIT": {
-    blurb: "Tesla reported Q4 earnings with 10 million Optimus humanoid robot units sold and a record $30 billion profit, shattering analyst expectations.",
-    analysis: "Optimus revenue now rivals the entire car business. Tesla has proven it's a robotics empire, not just an automaker. The total addressable market just expanded massively."
-  },
-  "TESLA FSD CAUSES FATAL ACCIDENT": {
-    blurb: "A fatal crash involving Tesla's Full Self-Driving system is under federal investigation.",
-    analysis: "Fatal accidents invite regulatory scrutiny and lawsuits. Tesla falls on liability fears. The path to autonomous approval just got harder."
-  },
+  "TESLA REPORTS RECORD DELIVERIES": { title: "Tesla delivers a record number of cars", summary: why.cars },
+  "TESLA Q4: OPTIMUS SELLS 10M UNITS, RECORD $30B PROFIT": { title: "Tesla earns record $30 billion after selling 10 million robots", summary: why.robot },
+  "TESLA FSD CAUSES FATAL ACCIDENT": { title: "Tesla’s self-driving software blamed for fatal crash", summary: why.recall },
   "TESLA MISSES DELIVERY GUIDANCE BY 20%": {
-    blurb: "Tesla delivered 20% fewer vehicles than guided, citing production challenges and weakening demand.",
-    analysis: "Missing guidance badly is a cardinal sin. Tesla bulls question the growth story. Lithium takes a hit as EV demand growth assumptions get revised down."
+    title: "Tesla delivers 20% fewer cars than it predicted",
+    summary: "Tesla handed over fewer cars than buyers expected. Lower car sales can mean less money for Tesla and fewer orders for lithium batteries."
   },
-  "TESLA CYBERTRUCK RECALL - BRAKE FAILURE": {
-    blurb: "Tesla issued a recall for all Cybertrucks due to a brake system defect that could cause accidents.",
-    analysis: "Recalls are costly and embarrassing. Tesla drops on repair costs and reputation damage. The Cybertruck was supposed to be a growth driver, not a liability."
-  },
-  "ELON SELLS $5B IN TSLA SHARES": {
-    blurb: "Elon Musk sold $5 billion worth of Tesla shares, triggering concerns about insider confidence.",
-    analysis: "When the CEO sells, everyone wonders what he knows. Could be taxes, could be funding another venture, could be pessimism. Stock drops on uncertainty."
-  },
+  "TESLA CYBERTRUCK RECALL - BRAKE FAILURE": { title: "Tesla recalls Cybertrucks after brake failure", summary: why.recall },
+  "ELON SELLS $5B IN TSLA SHARES": { title: "Musk sells $5 billion in Tesla shares", summary: why.stockPrice },
   "BYD OVERTAKES TESLA IN GLOBAL SALES": {
-    blurb: "Chinese automaker BYD surpassed Tesla in global electric vehicle sales for the first time.",
-    analysis: "Competition is real. Tesla losing the sales crown hurts the narrative. Emerging markets benefit as Chinese EV exports surge. Lithium still wins either way."
+    title: "BYD passes Tesla in worldwide car sales",
+    summary: "A competitor now sells more cars than Tesla. Matching its prices could leave Tesla with less profit on each car."
   },
-  "TESLA UNVEILS $25K MODEL FOR MASSES": {
-    blurb: "Tesla unveiled a $25,000 electric vehicle aimed at mass market adoption.",
-    analysis: "The $25K Tesla changes everything. EV adoption accelerates. Oil takes a hit on obsolescence timeline. Lithium demand projections go through the roof."
-  },
+  "TESLA UNVEILS $25K MODEL FOR MASSES": { title: "Tesla introduces a $25,000 car", summary: why.cars },
   "HERTZ CANCELS MASSIVE TESLA ORDER": {
-    blurb: "Hertz cancelled a major order for Tesla vehicles, citing maintenance costs and resale value concerns.",
-    analysis: "Fleet cancellations signal institutional skepticism. Tesla drops on lost revenue. Questions emerge about EV total cost of ownership versus gas vehicles."
+    title: "Hertz cancels a huge Tesla order",
+    summary: "Losing a large customer leaves Tesla with cars to sell elsewhere. Discounts to attract new buyers could cut into profits."
   },
-  "TESLA ENERGY WINS $10B GRID CONTRACT": {
-    blurb: "Tesla Energy secured a $10 billion contract to build grid-scale battery storage across three states.",
-    analysis: "Energy is Tesla's sleeper business. Grid contracts are recurring revenue gold. Lithium rallies on battery demand. Tesla becomes more than just a car company."
-  },
+  "TESLA ENERGY WINS $10B GRID CONTRACT": { title: "Tesla wins $10 billion deal for power storage", summary: why.batteries },
 
   // BIOTECH & HEALTH
 
@@ -175,111 +350,54 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     analysis: "The fusion race goes geopolitical. Both breakthroughs can't be fake — energy disruption is real. Oil and uranium still tank, but emerging markets drop on US-China tech war fears."
   },
   "OIL TANKER EXPLODES IN STRAIT OF HORMUZ — SUPPLY ROUTE THREATENED": {
-    blurb: "An oil tanker exploded in the Strait of Hormuz, raising fears of supply disruptions in the critical waterway.",
-    analysis: "20% of world oil passes through Hormuz. Any disruption spikes prices instantly. Defense rallies on conflict risk. Gold catches a safe-haven bid."
+    title: "Tanker explosion threatens a key oil route",
+    summary: "Tankers use the Strait of Hormuz to move oil to buyers around the world. Delays could leave less oil available for immediate delivery."
   },
-  "MASSIVE OIL FIELD DISCOVERED IN TURKEY": {
-    blurb: "Geological surveys confirmed a massive oil field in Turkey containing an estimated 10 billion barrels.",
-    analysis: "New supply is bearish for oil prices. Existing producers face more competition. But the discovery takes years to develop, so near-term impact is limited."
-  },
+  "MASSIVE OIL FIELD DISCOVERED IN TURKEY": { title: "Turkey discovers a huge oil field", summary: why.oilFields },
   "NORD STREAM PIPELINE SABOTAGED": {
-    blurb: "Explosions damaged the Nord Stream pipeline, cutting off a major natural gas supply route to Europe.",
-    analysis: "Pipeline sabotage signals escalation beyond conventional warfare. Energy prices spike on supply fear. Defense stocks rally on heightened tensions."
+    title: "Sabotage shuts down a major gas pipeline",
+    summary: "Europe has lost part of its gas supply. Buyers looking for other energy sources could bid up oil and nuclear fuel."
   },
-  "NUCLEAR RENAISSANCE - 50 PLANTS APPROVED": {
-    blurb: "Global regulators approved 50 new nuclear power plants as nations race to secure carbon-free baseload power.",
-    analysis: "Nuclear is back. Uranium rallies hard on demand surge. Oil takes a long-term hit as nuclear displaces fossil fuels. Energy security trumps environmental concerns."
-  },
-  "REFINERY EXPLOSION CUTS US CAPACITY 5% — GAS PRICES SURGE": {
-    blurb: "A major refinery explosion in Texas knocked out 5% of US refining capacity for months.",
-    analysis: "Less refining means higher gas prices even if crude is stable. Regional fuel shortages possible. Oil rallies on the supply disruption."
-  },
-  "PIPELINE LEAK FORCES EMERGENCY SHUTDOWN — SUPPLY DISRUPTED": {
-    blurb: "A major oil pipeline was shut down after a leak was detected, cutting supply to the Midwest.",
-    analysis: "Pipeline shutdowns create regional supply crunches. Oil rallies on delivery disruption. Environmental concerns add regulatory risk to the sector."
-  },
-  "SURPRISE OPEC MEMBER EXITS AGREEMENT": {
-    blurb: "A major OPEC member announced its withdrawal from production agreements, pledging to maximize output.",
-    analysis: "OPEC defections mean more supply hitting the market. Oil prices drop as discipline breaks down. The cartel's power to manage prices diminishes."
-  },
-  "RECORD HURRICANE SEASON: 8 CATEGORY 5 STORMS IN ONE YEAR": {
-    blurb: "The Atlantic hurricane season shattered records with eight Category 5 storms, devastating coastal infrastructure.",
-    analysis: "Hurricanes wreck Gulf oil rigs, flood farmland, and destroy supply chains. Oil and coffee spike on disruption. Emerging markets with coastal exposure get hammered."
-  },
-  "DEEP SEA MINING BEGINS: FIRST COBALT EXTRACTED FROM OCEAN FLOOR": {
-    blurb: "A deep-sea mining operation successfully extracted cobalt from the ocean floor for the first time in history.",
-    analysis: "New supply sources threaten existing miners. Lithium dips as alternative mineral sources emerge. Tech benefits from cheaper raw materials. Emerging mining nations lose leverage."
-  },
-  "WORLD'S LARGEST CARBON CAPTURE PLANT GOES ONLINE IN ICELAND": {
-    blurb: "The world's largest direct air carbon capture facility began operations in Iceland, powered by geothermal energy.",
-    analysis: "Carbon capture becoming viable is bullish for green tech. Oil takes a small hit on climate narrative. Lithium benefits from the broader clean energy push."
-  },
+  "NUCLEAR RENAISSANCE - 50 PLANTS APPROVED": { title: "Governments approve 50 new nuclear power plants", summary: why.uranium },
+  "REFINERY EXPLOSION CUTS US CAPACITY 5% — GAS PRICES SURGE": { title: "Explosion cuts US fuel production capacity by 5%", summary: why.fuelCosts },
+  "PIPELINE LEAK FORCES EMERGENCY SHUTDOWN — SUPPLY DISRUPTED": { title: "Leak forces urgent oil pipeline shutdown", summary: why.oilRisk },
+  "SURPRISE OPEC MEMBER EXITS AGREEMENT": { title: "Oil producer leaves agreement to limit output", summary: why.oilDispute },
+  "RECORD HURRICANE SEASON: 8 CATEGORY 5 STORMS IN ONE YEAR": { title: "Eight top-strength hurricanes hit in one year", summary: why.ship },
+  "DEEP SEA MINING BEGINS: FIRST COBALT EXTRACTED FROM OCEAN FLOOR": { title: "Miners bring first cobalt up from ocean floor", summary: why.batteriesCobalt },
+  "WORLD'S LARGEST CARBON CAPTURE PLANT GOES ONLINE IN ICELAND": { title: "Iceland opens largest plant to remove carbon from air", summary: why.carbon },
 
   // EV & LITHIUM
   "EV SALES SURPASS GAS VEHICLES": {
-    blurb: "Electric vehicles outsold gasoline-powered cars globally for the first time in history.",
-    analysis: "The inflection point has arrived. Lithium demand goes parabolic. Oil faces structural decline. Tesla and the entire EV ecosystem celebrate."
+    title: "Electric cars outsell gas cars",
+    summary: "More electric cars mean more battery orders. Demand for lithium can grow even as drivers buy less gasoline."
   },
-  "CHILEAN LITHIUM MINE DISASTER — SUPPLY SHORTAGE FEARS SPIKE PRICES": {
-    blurb: "A catastrophic accident at a major Chilean lithium mine killed dozens and halted production indefinitely.",
-    analysis: "Supply disruption in a concentrated market. Lithium spikes as Chile produces 25% of global supply. Tesla takes a hit on battery cost concerns."
-  },
-  "RIVIAN DECLARES CHAPTER 11": {
-    blurb: "Electric truck maker Rivian filed for Chapter 11 bankruptcy protection after burning through cash reserves.",
-    analysis: "EV startup failures shake confidence in the space. Lithium drops on reduced demand expectations. Tesla gains as competition thins out."
-  },
+  "CHILEAN LITHIUM MINE DISASTER — SUPPLY SHORTAGE FEARS SPIKE PRICES": { title: "Mine disaster in Chile drives up lithium prices", summary: why.lithiumSupply },
+  "RIVIAN DECLARES CHAPTER 11": { title: "Electric carmaker Rivian seeks bankruptcy protection", summary: why.bankruptcy },
   "CHINA CORNERS LITHIUM SUPPLY": {
-    blurb: "Chinese state firms acquired controlling stakes in major lithium deposits worldwide, dominating the supply chain.",
-    analysis: "Resource nationalism in critical minerals. Lithium spikes on supply concerns. Non-Chinese producers become strategic assets. Tesla faces cost pressure."
+    title: "China gains control over much of the lithium supply",
+    summary: "Battery makers now have fewer independent suppliers to choose from. That could raise costs for electric car makers like Tesla."
   },
-  "TOYOTA UNVEILS 1000-MILE EV": {
-    blurb: "Toyota revealed a solid-state battery EV with 1,000-mile range, leapfrogging current technology.",
-    analysis: "Range anxiety solved. Lithium-ion battery makers scramble. Tesla faces real competition for the first time. The EV market expands dramatically."
-  },
+  "TOYOTA UNVEILS 1000-MILE EV": { title: "Toyota unveils an electric car with a 1,000-mile range", summary: why.race },
 
   // AGRICULTURE & COMMODITIES
-  "WORST DROUGHT IN 500 YEARS": {
-    blurb: "Climate scientists declared the ongoing drought the worst in 500 years, devastating agricultural regions.",
-    analysis: "Crop failures mean food inflation. Coffee and agricultural commodities spike. Gold catches a fear bid. Central banks worry about feeding inflation."
-  },
-  "LOCUST PLAGUE DEVASTATES AFRICA": {
-    blurb: "Massive locust swarms destroyed crops across East Africa, threatening famine for millions.",
-    analysis: "Agricultural disasters in poor regions create humanitarian crises and commodity spikes. Coffee rallies. Emerging markets take a hit on instability."
-  },
-  "RECORD GLOBAL HARVEST REPORTED": {
-    blurb: "Global crop yields hit record levels due to favorable weather conditions worldwide.",
-    analysis: "Abundant supply is bearish for agricultural commodities. Coffee drops on oversupply. Food inflation eases, giving central banks room to cut rates."
-  },
-  "BRAZIL COFFEE FROST WORST IN DECADES": {
-    blurb: "A devastating frost destroyed coffee crops across Brazil's growing regions, the worst damage in decades.",
-    analysis: "Brazil produces 40% of world coffee. Frost damage spikes prices immediately. Effects last for years as trees take time to recover."
-  },
+  "WORST DROUGHT IN 500 YEARS": { title: "Farmers face the worst drought in 500 years", summary: why.coffeeThreat },
+  "LOCUST PLAGUE DEVASTATES AFRICA": { title: "Locusts destroy crops across Africa", summary: why.food },
+  "RECORD GLOBAL HARVEST REPORTED": { title: "Farmers report record harvest around the world", summary: why.coffeeMore },
+  "BRAZIL COFFEE FROST WORST IN DECADES": { title: "Brazil’s coffee farms face worst frost in decades", summary: why.coffeeThreat },
   "GLOBAL SUPPLY CHAIN MELTDOWN - SHORTAGES SPREAD": {
-    blurb: "Supply chain disruptions cascaded across industries as key components became unavailable worldwide.",
-    analysis: "Supply chain meltdowns hit everything. Coffee, tech, EVs all suffer. Emerging markets dependent on imports get crushed. Gold rallies on chaos."
+    title: "Delivery delays leave stores short of goods",
+    summary: "Factories can’t get parts and shops can’t refill shelves. A shortage can raise the price of goods like coffee even as businesses lose sales."
   },
   "FERTILIZER SHORTAGE HITS GLOBAL FARMS": {
-    blurb: "A global fertilizer shortage forced farmers to reduce applications, threatening crop yields worldwide.",
-    analysis: "Less fertilizer means lower yields and higher food prices. Coffee and agricultural commodities rally. Emerging markets face food security concerns."
+    title: "Farms run short of fertilizer",
+    summary: "Farmers may grow fewer crops with less fertilizer. Buyers expecting a smaller harvest could pay more for coffee now."
   },
-  "STUDY LINKS COFFEE TO HEART DISEASE — CONSUMPTION PLUMMETS": {
-    blurb: "A major longitudinal study found strong correlation between daily coffee consumption and cardiovascular events.",
-    analysis: "Health scares crush demand. Coffee futures tank as consumers switch to tea and alternatives. Biotech rallies on cardiac drug pipeline."
-  },
-  "BRAZIL COFFEE OVERSUPPLY: RECORD HARVEST CRASHES PRICES": {
-    blurb: "Brazil reported its largest coffee harvest in history, flooding global markets with excess supply.",
-    analysis: "Too much supply kills price. Warehouses are full, exporters are desperate, and futures are in freefall. Brazilian farmers benefit from volume."
-  },
-  "SYNTHETIC COFFEE BREAKTHROUGH — LAB-GROWN BEANS IDENTICAL TO ARABICA": {
-    blurb: "A biotech startup announced lab-grown coffee beans indistinguishable from premium Arabica at 1/10th the cost.",
-    analysis: "If synthetic coffee scales, traditional coffee farming faces an existential threat. Tech wins, emerging market coffee economies lose."
-  },
+  "STUDY LINKS COFFEE TO HEART DISEASE — CONSUMPTION PLUMMETS": { title: "Coffee sales fall after health study makes headlines", summary: why.coffeeDrop },
+  "BRAZIL COFFEE OVERSUPPLY: RECORD HARVEST CRASHES PRICES": { title: "Brazil’s record crop sends coffee prices tumbling", summary: why.coffeeMore },
+  "SYNTHETIC COFFEE BREAKTHROUGH — LAB-GROWN BEANS IDENTICAL TO ARABICA": { title: "Lab-grown beans could compete with coffee farms", summary: why.coffeeDrop },
 
   // BLACK SWAN / DISASTERS
-  "BREAKING: 9.2 EARTHQUAKE DEVASTATES SAN FRANCISCO": {
-    blurb: "A magnitude 9.2 earthquake struck the San Francisco Bay Area, causing widespread destruction.",
-    analysis: "Major disaster destroys wealth and disrupts supply chains. Tech crashes as headquarters and data centers go offline. Gold rises as safe haven."
-  },
+  "BREAKING: 9.2 EARTHQUAKE DEVASTATES SAN FRANCISCO": { title: "Major earthquake devastates San Francisco", summary: why.safety },
 
   // REGULATORY EVENTS
 
@@ -291,39 +409,21 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
 
   // RECOVERY EVENTS
   "VOLATILITY SELLERS RETURN TO MARKET": {
-    blurb: "Options traders resumed selling volatility as market conditions normalized.",
-    analysis: "Volatility selling is a sign of complacency returning. Usually bullish short-term. The premium for insurance is dropping. Calm before the next storm, or genuine peace."
+    title: "Traders bet that price swings will calm down",
+    summary: "Some traders are selling protection against sharp price swings. They keep the fee if markets stay calm but risk losses if prices jump."
   },
-  "CENTRAL BANKS ANNOUNCE COORDINATED RATE CUTS — GLOBAL EASING BEGINS": {
-    blurb: "The Federal Reserve, ECB, and Bank of Japan announced simultaneous rate cuts in a coordinated easing campaign.",
-    analysis: "Coordinated cuts are the nuclear option — central banks acting together signals serious intent to reflate. Risk assets surge. Gold dips as deflation fears ease."
-  },
+  "CENTRAL BANKS ANNOUNCE COORDINATED RATE CUTS — GLOBAL EASING BEGINS": { title: "Central banks worldwide lower interest rates together", summary: why.rateCut },
   "INSTITUTIONAL BUYERS FLOOD MARKET — LARGEST INFLOW SINCE 2020": {
-    blurb: "Institutional investors poured record capital into equities and crypto, marking the largest weekly inflow since 2020.",
-    analysis: "When institutions buy, retail follows. Massive inflows across the board signal the smart money thinks the bottom is in. Broad-based recovery."
+    title: "Big funds buy more than at any time since 2020",
+    summary: "Banks and investment funds are putting more money into markets. Their orders are big enough to lift several prices at once."
   },
-  "MASSIVE SHORT SQUEEZE — BEARS LIQUIDATED AS MARKET REVERSES": {
-    blurb: "A violent short squeeze liquidated billions in bearish bets as markets reversed sharply higher.",
-    analysis: "Short squeezes feed on themselves — forced buying triggers more forced buying. The most shorted names rip hardest. Bears get destroyed."
-  },
-  "SOVEREIGN WEALTH FUNDS DEPLOY RESERVES — 'BUYING THE DIP'": {
-    blurb: "Several sovereign wealth funds announced major deployments into global markets, calling valuations 'generational'.",
-    analysis: "When sovereign wealth funds deploy, they're thinking in decades. Broad market support across equities, commodities, and emerging markets."
-  },
+  "MASSIVE SHORT SQUEEZE — BEARS LIQUIDATED AS MARKET REVERSES": { title: "Sudden rebound forces traders to buy back shares", summary: why.short },
+  "SOVEREIGN WEALTH FUNDS DEPLOY RESERVES — 'BUYING THE DIP'": { title: "Government funds buy as prices drop", summary: why.bargain },
 
   // DEFENSE EVENTS
-  "NATO ANNOUNCES MAJOR JOINT EXERCISES": {
-    blurb: "NATO announced its largest joint military exercises in decades, involving 30 member nations.",
-    analysis: "Big exercises signal deterrence posture. Defense stocks rally on readiness spending. Oil catches a bid on geopolitical tension. Message sent."
-  },
-  "PENTAGON BUDGET INCREASED 15%": {
-    blurb: "Congress approved a 15% increase in Pentagon spending, the largest defense budget in history.",
-    analysis: "More defense spending means more contracts. Lockheed, Raytheon, and friends all benefit. The military-industrial complex celebrates."
-  },
-  "LOCKHEED WINS $40B FIGHTER CONTRACT": {
-    blurb: "Lockheed Martin won a $40 billion contract to supply next-generation fighter jets to NATO allies.",
-    analysis: "Major defense contracts are multi-decade revenue streams. Lockheed leads the sector higher. Suppliers throughout the defense ecosystem benefit."
-  },
+  "NATO ANNOUNCES MAJOR JOINT EXERCISES": { title: "NATO members announce joint military exercises", summary: why.defense },
+  "PENTAGON BUDGET INCREASED 15%": { title: "US raises military budget by 15%", summary: why.defense },
+  "LOCKHEED WINS $40B FIGHTER CONTRACT": { title: "Lockheed wins $40 billion fighter jet contract", summary: why.defense },
 
   // FLAVOR EVENTS (Meme/Celebrity News)
   "GENZ DISCOVERS GOLD AS 'VINTAGE INVESTING'": {
@@ -335,12 +435,12 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     analysis: "Weird internet trends sometimes move markets. Lithium supplement demand spikes. The FDA will probably issue a warning, but for now, stonks."
   },
   "JEFF BEZOS SPOTTED PARTYING IN MIAMI": {
-    blurb: "Jeff Bezos was photographed at a Miami nightclub, sparking speculation about his next venture.",
-    analysis: "Billionaire sightings are just noise. Markets don't move on party photos. But the tabloids will run with it for days."
+    title: "Jeff Bezos spotted partying in Miami",
+    summary: "The Amazon founder’s night out is getting attention. It tells traders little about how many orders Amazon is taking."
   },
   "RIHANNA LAUNCHES COFFEE-BASED SKINCARE LINE": {
-    blurb: "Rihanna announced a new Fenty Beauty line featuring coffee-derived ingredients.",
-    analysis: "Celebrity product launches create micro-demand bumps. Coffee gets a tiny boost from the buzz. Fenty's marketing machine does its thing."
+    title: "Rihanna launches skincare made with coffee",
+    summary: "If shoppers like the products, the company will need to buy coffee beans. A launch alone doesn’t tell growers how big those orders will be."
   },
   "STUDY - LOOKING AT GOLD REDUCES ANXIETY": {
     blurb: "Researchers published a study claiming that looking at gold objects reduces anxiety levels.",
@@ -363,8 +463,8 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     analysis: "The inverse Cramer indicator strikes again. When Cramer says sell, the smart money buys. NASDAQ probably rallies just to spite him."
   },
   "WARREN BUFFETT CLAIMS ASSETS ARE OVERVALUED": {
-    blurb: "Warren Buffett warned that most asset classes appear overvalued at current prices.",
-    analysis: "When Buffett talks, people listen. But he's been cautious for years while markets rallied. Gold gets a safe-haven bid. NASDAQ dips on the headline."
+    title: "Buffett says investors are paying too much",
+    summary: "He thinks prices have risen faster than company profits can justify. Other buyers may still expect those profits to catch up."
   },
   "CONGRESS GRILLS AI CEOS - REGULATION FEARS SPIKE": {
     blurb: "Tech CEOs faced tough questioning from Congress about AI safety and market dominance.",
@@ -375,44 +475,44 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     analysis: "Rogan moves sentiment among his massive audience. Biotech takes a hit as vaccine skepticism spreads. The culture wars continue to affect markets."
   },
   "MR BEAST BUYS ENTIRE GOLD MINE FOR VIDEO": {
-    blurb: "YouTuber MrBeast purchased an entire gold mine in Nevada for an upcoming video project.",
-    analysis: "MrBeast stunts are getting bigger. Gold gets a tiny attention bump. The video will probably get 100 million views. Content is king."
+    title: "MrBeast buys a gold mine for a video",
+    summary: "A new owner can attract attention to gold. The mine itself still has to dig up and sell the metal."
   },
   "HEDGE FUND MANAGER SEEN CRYING IN LAMBO": {
-    blurb: "A hedge fund manager was photographed crying in his Lamborghini outside his Manhattan office.",
-    analysis: "Wall Street drama is just entertainment. No actual market impact. But the memes will be legendary. Someone had a very bad day."
+    title: "Fund manager spotted crying in a Lamborghini",
+    summary: "A fund manager invests money for other people. The car looks expensive, but it tells us very little about how the fund did today."
   },
   "MILLENNIAL HOMEBUYERS GIVE UP, BUY CRYPTO INSTEAD": {
-    blurb: "A survey found millennials are abandoning homeownership dreams and putting savings into crypto.",
-    analysis: "Generational despair meets speculation. Crypto gets flows from would-be homebuyers. Bitcoin and altcoins catch a bid from the disenchanted."
+    title: "Priced out of housing, younger buyers turn to crypto",
+    summary: "They’re putting money saved for a home into coins instead. More buyers can lift prices, but a sudden fall could also shrink their savings."
   },
   "POLYMARKET WHALES BETTING ON ASTEROID IMPACT": {
-    blurb: "Large bets appeared on Polymarket predicting an asteroid impact within the next decade.",
-    analysis: "Prediction market weirdness. Gold catches a tiny fear bid from people who take this seriously. Probably just someone hedging their doom portfolio."
+    title: "Big bettors put money on an asteroid strike",
+    summary: "A few gamblers placed very large bets. Their wagers can move the betting odds without changing the asteroid’s path."
   },
   "POLAR BEARS EXTINCT - BULLISH FOR OIL": {
     blurb: "Scientists declared polar bears functionally extinct, while oil traders called it 'bullish for drilling.'",
     analysis: "Peak cynicism from the oil trading desks. Environmental disaster means fewer drilling restrictions in the Arctic. Oil gets a dark bid."
   },
   "JIM CRAMER SAYS TO BUY": {
-    blurb: "CNBC's Jim Cramer enthusiastically recommended viewers buy stocks, calling it a 'generational opportunity.'",
-    analysis: "The inverse Cramer strikes again. When Cramer pounds the table to buy, the smart money gets nervous. NASDAQ probably dips on the jinx."
+    title: "TV host Jim Cramer tells viewers to buy",
+    summary: "Cramer thinks prices will rise. Other traders may disagree or may already have bought the stocks he likes."
   },
   "ELON MUSK CLAIMS GDP WILL GROW 100X THANKS TO HUMANOID ROBOTS": {
-    blurb: "Elon Musk predicted GDP will grow 100x within a decade thanks to humanoid robot deployment.",
-    analysis: "Musk predictions are always wild. Tesla rallies on the Optimus hype. Whether it's real or vaporware, the stock moves on his words."
+    title: "Musk says robots could make the economy 100 times bigger",
+    summary: "Musk thinks robots will let companies make far more goods. That’s his prediction, and building the robots could still be costly."
   },
   "JEFF BEZOS SPOTTED PARTYING IN SAINT-TROPEZ": {
-    blurb: "Jeff Bezos was photographed on a yacht in Saint-Tropez with tech executives and celebrities.",
-    analysis: "Another Bezos sighting, another non-event for markets. Rich people party on yachts. News at 11. Zero market impact."
+    title: "Bezos spotted partying in Saint-Tropez",
+    summary: "The Amazon founder’s holiday is drawing attention. It gives investors very little information about company sales."
   },
   "META HIRES 17-YEAR-OLD TO LEAD AI EFFORTS": {
-    blurb: "Meta made headlines by hiring a 17-year-old prodigy to lead a new AI research division.",
-    analysis: "Tech loves its wunderkind stories. NASDAQ gets a small innovation bump. The kid is probably smarter than everyone else there anyway."
+    title: "Meta hires a 17-year-old to lead its AI team",
+    summary: "Tech firms are competing to hire people who can build new AI products. A surprising hire gets attention before anyone knows how the products will sell."
   },
   "AMAZON LAUNCHES DRONE DELIVERY IN EUROPE": {
-    blurb: "Amazon expanded its drone delivery service to major European cities.",
-    analysis: "Drone delivery expansion shows tech progress continues. NASDAQ catches a small bid on innovation headlines. The future keeps arriving."
+    title: "Amazon starts delivering by drone in Europe",
+    summary: "Flying small orders directly to customers could cut delivery times. The company still has to make enough deliveries to cover the equipment costs."
   },
   "EU MANDATES 67.3°C ESPRESSO TEMPERATURE": {
     blurb: "The European Union passed a regulation mandating precise espresso serving temperatures.",
@@ -423,16 +523,16 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     analysis: "More EU regulatory theater. Tech dips slightly on compliance cost fears. Password managers rejoice. The absurdity never ends."
   },
   "POPE REVEALS VATICAN TREASURY NOW 10% BITCOIN — 'FAITH IN DECENTRALIZATION'": {
-    blurb: "The Vatican disclosed that 10% of its treasury reserves have been quietly converted to Bitcoin over the past year.",
-    analysis: "The world's oldest institution going long on the world's newest asset class. BTC and alts get a bump from the ultimate institutional stamp of approval. God is long crypto."
+    title: "Vatican says it keeps 10% of its savings in Bitcoin",
+    summary: "The headline puts Bitcoin alongside more traditional savings. Other buyers may be curious enough to take a look."
   },
   "FLORIDA MAN ACCIDENTALLY BUYS $2M IN URANIUM FUTURES — 'I THOUGHT IT WAS CRYPTO'": {
-    blurb: "A Florida man mistakenly purchased $2 million in uranium futures, believing he was buying cryptocurrency.",
-    analysis: "Florida Man strikes again. Uranium gets a micro-bump from the accidental whale. Somewhere, a commodities broker is very confused."
+    title: "Man buys $2 million in uranium contracts by mistake",
+    summary: "He thought he was buying crypto. The contracts actually set a price today for uranium to be delivered later."
   },
   "STUDY: TRADING STOCKS ACTIVATES SAME BRAIN REGIONS AS GAMBLING AND COCAINE": {
-    blurb: "Neuroscience researchers found that stock trading activates the same reward pathways as gambling and drug use.",
-    analysis: "We already knew this. Every trader who's refreshed their P&L at 3am knew this. Pure entertainment value, zero market impact."
+    title: "Study compares stock trading thrills to gambling",
+    summary: "The fictional study looks at why people enjoy taking risks. The excitement of a trade doesn’t tell you how much it will earn."
   },
   "TIKTOK TREND: GEN-ALPHA KIDS DOING 'MARGIN CALL CHALLENGES' ON PARENTS' BROKERAGES": {
     blurb: "A viral TikTok trend has children logging into parents' brokerage accounts to trigger margin calls for views.",
@@ -443,169 +543,94 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     analysis: "Another day, another Musk rebrand. Tesla gets the tiniest sympathy tick because attention is attention. The board has given up."
   },
   "JAPAN'S OLDEST INVESTOR, 107, BEATS S&P 500 FOR 40TH CONSECUTIVE YEAR": {
-    blurb: "A 107-year-old Japanese investor has beaten the S&P 500 for the 40th year running with a simple buy-and-hold strategy.",
-    analysis: "The ultimate argument for patience over trading. No market effect, but every day trader just felt a little worse about themselves."
+    title: "Investor aged 107 beats the US stock market again",
+    summary: "The comparison uses the S&P 500, a group of large US companies. This investor’s shares did better than that group for 40 years running."
   },
   "HEDGE FUND REPLACES ALL ANALYSTS WITH AI — UNDERPERFORMS INDEX BY 30%": {
     blurb: "A prominent hedge fund that replaced its entire analyst team with AI has underperformed the index by 30%.",
     analysis: "AI hubris meets market reality. Tech gets a tiny ironic bump. The fired analysts are laughing from their new jobs at competing funds."
   },
   "ZUCKERBERG CHALLENGES BEZOS TO CAGE MATCH FOR CHARITY — PPV PRE-SALES HIT $1B": {
-    blurb: "Mark Zuckerberg challenged Jeff Bezos to a cage match, with pay-per-view pre-sales already hitting $1 billion.",
-    analysis: "Billionaire fight club is apparently a thing now. NASDAQ ticks up on the spectacle. Tech CEOs have too much free time and money."
+    title: "Zuckerberg challenges Bezos to $1 billion charity fight",
+    summary: "Viewers have already spent a fortune on advance tickets. The buzz tells us more about the fight than either company’s profits."
   },
   "CONGRESS MEMBER CAUGHT DAY-TRADING DURING HEARING ON BANNING CONGRESS FROM TRADING": {
-    blurb: "A Congress member was caught actively trading stocks on their phone during a hearing about banning congressional trading.",
-    analysis: "Peak irony. No market impact, but the memes write themselves. The STOCK Act remains toothless. Washington never changes."
+    title: "Lawmaker trades stocks at hearing on banning lawmakers’ trades",
+    summary: "The proposed ban aims to prevent officials from profiting from private information. Someone at the hearing apparently missed the point."
   },
   "AI CHATBOT CONVINCES 50,000 PEOPLE TO MAX OUT CREDIT CARDS ON CRYPTO": {
     blurb: "An AI chatbot went viral after convincing 50,000 users to invest their credit card limits into cryptocurrency.",
     analysis: "AI-powered financial advice meets peak retail FOMO. BTC and alts get a small bump from the sudden inflow. This will end well."
   },
   "MCDONALDS LAUNCHES MCBITCOIN MEAL — COMES WITH PAPER WALLET AND FRIES": {
-    blurb: "McDonald's introduced the McBitcoin Meal, which includes a paper wallet with a small Bitcoin balance and fries.",
-    analysis: "Corporate crypto adoption goes mainstream fast food. BTC gets a small marketing bump. Billions served, now with blockchain."
+    title: "McDonald’s bundles Bitcoin with fries",
+    summary: "The meal includes a paper code that gives the buyer access to Bitcoin. It’s a playful way to get new customers to try crypto."
   },
   "BILLIONAIRE PROPOSES TAXING PEOPLE WHO DON'T INVEST — 'IDLE CASH IS THEFT'": {
-    blurb: "A tech billionaire proposed a tax on uninvested cash, calling savings accounts 'economic treason.'",
-    analysis: "Billionaires say the wildest things. No market effect but Twitter is on fire. The audacity is almost impressive."
+    title: "Billionaire wants a tax on savings left in cash",
+    summary: "The proposal would make it more expensive to hold money without investing it. It’s only an idea, so your cash balance is unchanged."
   },
   "REPORT: AVERAGE RETAIL TRADER HOLDS POSITION FOR 47 SECONDS": {
-    blurb: "A new study found the average retail trader holds a position for just 47 seconds before selling.",
-    analysis: "Speed trading meets attention deficit. No market impact, but it explains a lot about retail volume. Patience is dead."
+    title: "Average trader sells after just 47 seconds",
+    summary: "The report looks at people trading their own money. They’re buying and selling so quickly that small price changes matter a lot."
   },
   "VIRAL VIDEO: SQUIRREL ON TRADING FLOOR OUTPERFORMS 85% OF FUND MANAGERS": {
-    blurb: "A viral video showed a squirrel randomly pressing buttons on a trading terminal, outperforming most fund managers.",
-    analysis: "Random chance beats active management — again. No market effect, but the efficient market hypothesis just got a furry mascot."
+    title: "Squirrel beats 85% of professional investors in viral video",
+    summary: "The joke is that random picks beat most of the experts. Even experienced investors can have a bad day."
   },
 
   // EVENT CHAINS - GEOPOLITICAL (Taiwan)
-  "CHINA MOBILIZES TROOPS NEAR TAIWAN": {
-    blurb: "Satellite imagery shows Chinese military forces massing near Taiwan strait, with amphibious vessels positioned for potential action.",
-    analysis: "Troop mobilization is the ultimate uncertainty. Markets freeze awaiting outcome. Tech exposed to Taiwan semiconductor supply. Defense catches a bid on escalation risk."
-  },
-  "BREAKING: CHINA INVADES TAIWAN - FULL SCALE WAR": {
-    blurb: "Chinese forces launched a full-scale invasion of Taiwan, with amphibious landings reported across multiple beachheads.",
-    analysis: "The nightmare scenario. Global supply chains collapse as TSMC goes dark. Defense explodes. Oil spikes on shipping disruption. Tech enters free fall on chip shortage."
-  },
-  "TAIWAN CRISIS: BEIJING BACKS DOWN AFTER US WARNING": {
-    blurb: "China withdrew military forces from Taiwan strait positions following stern warnings from US officials.",
-    analysis: "Diplomacy wins, markets exhale. Tech rallies as semiconductor supply fears fade. Defense gives back gains. The crisis premium evaporates fast."
-  },
-  "TAIWAN DECLARES EMERGENCY, RECALLS DIPLOMATS": {
-    blurb: "Taiwan declared a national emergency and recalled all overseas diplomats amid escalating tensions with mainland China.",
-    analysis: "Emergency declarations signal imminent action. Markets panic on supply chain exposure. Lithium drops as EV production relies on Taiwanese chips."
-  },
-  "TAIWAN EMERGENCY ESCALATES: FULL BLOCKADE OF STRAIT": {
-    blurb: "Chinese naval forces established a complete blockade of the Taiwan Strait, halting all commercial shipping.",
-    analysis: "A blockade is war by another name. Global trade through the strait stops. Oil spikes on rerouting. Tech crashes on chip supply fears. Gold surges on uncertainty."
-  },
-  "TAIWAN CRISIS AVERTED: SURPRISE DIPLOMATIC BREAKTHROUGH": {
-    blurb: "Secret negotiations produced a surprise diplomatic agreement, defusing the Taiwan Strait crisis.",
-    analysis: "Markets love surprise peace. Tech rallies hard as supply chains secure. Defense gives back gains. The relief rally could be aggressive."
-  },
-  "US AND CHINA AGREE TO EMERGENCY SUMMIT": {
-    blurb: "The United States and China announced an emergency summit to address escalating tensions in the Pacific.",
-    analysis: "Summit announcements create hope but no certainty. Markets stabilize on diplomatic progress. The outcome will determine everything. Wait and see."
-  },
-  "US-CHINA SUMMIT: HISTORIC PEACE FRAMEWORK SIGNED": {
-    blurb: "US and Chinese leaders signed a historic framework agreement establishing new rules of engagement in the Pacific.",
-    analysis: "Peace frameworks are the best outcome. Markets rally across the board. Defense falls as tensions ease. Emerging markets celebrate reduced risk premiums."
-  },
-  "US-CHINA SUMMIT COLLAPSES - TENSIONS ESCALATE": {
-    blurb: "Emergency summit between US and Chinese leaders ended without agreement, with both sides blaming the other.",
-    analysis: "Failed diplomacy means escalation. Markets sell off on renewed conflict risk. Defense rallies. Gold catches a bid. The situation just got worse."
-  },
+  "CHINA MOBILIZES TROOPS NEAR TAIWAN": { title: "China moves troops closer to Taiwan", summary: why.chipRisk },
+  "BREAKING: CHINA INVADES TAIWAN - FULL SCALE WAR": { title: "China invades Taiwan", summary: why.chipRisk },
+  "TAIWAN CRISIS: BEIJING BACKS DOWN AFTER US WARNING": { title: "China pulls back after US warning", summary: why.peace },
+  "TAIWAN DECLARES EMERGENCY, RECALLS DIPLOMATS": { title: "Taiwan declares emergency and recalls diplomats", summary: why.chipRisk },
+  "TAIWAN EMERGENCY ESCALATES: FULL BLOCKADE OF STRAIT": { title: "Blockade stops ships crossing the Taiwan Strait", summary: why.chipRisk },
+  "TAIWAN CRISIS AVERTED: SURPRISE DIPLOMATIC BREAKTHROUGH": { title: "Surprise agreement eases tensions over Taiwan", summary: why.peace },
+  "US AND CHINA AGREE TO EMERGENCY SUMMIT": { title: "US and China agree to urgent talks", summary: why.peace },
+  "US-CHINA SUMMIT: HISTORIC PEACE FRAMEWORK SIGNED": { title: "US and China agree on steps toward peace", summary: why.peace },
+  "US-CHINA SUMMIT COLLAPSES - TENSIONS ESCALATE": { title: "US and China end talks without a deal", summary: why.conflict },
 
   // EVENT CHAINS - FED/MONETARY
-  "POWELL HINTS AT POLICY SHIFT IN SPEECH": {
-    blurb: "Fed Chair Powell's speech contained language suggesting a potential shift in monetary policy direction.",
-    analysis: "Fed hints are intentional signals. Markets parse every word. The anticipation builds. Position for the pivot but don't get ahead of it."
-  },
-  "POWELL DELIVERS: FED PIVOTS TO RATE CUTS": {
-    blurb: "Federal Reserve announced a pivot to rate cuts, citing progress on inflation and labor market concerns.",
-    analysis: "The pivot is here. Risk assets explode higher. Crypto catches massive bids. Growth stocks lead. The party is back on."
-  },
-  "POWELL REVERSES: FED STAYS HAWKISH DESPITE HINTS": {
-    blurb: "Fed Chair Powell reversed earlier dovish signals, reaffirming the Fed's commitment to fighting inflation.",
-    analysis: "Fake pivot, real pain. Markets got ahead of themselves. Stocks sell off on renewed rate fears. Gold catches a small bid. Back to higher-for-longer."
-  },
-  "INFLATION REPORT DUE TOMORROW": {
-    blurb: "The Bureau of Labor Statistics will release the monthly Consumer Price Index report tomorrow morning.",
-    analysis: "CPI day is always volatile. Position light into the number. The outcome determines Fed policy for months. Everyone's watching."
-  },
-  "INFLATION REPORT — 9.2% - FED POLICY TRAPPED": {
-    blurb: "The Consumer Price Index came in at 9.2% year-over-year, far exceeding expectations and trapping Fed policy.",
-    analysis: "Hot inflation is a nightmare for the Fed. They have to hike into weakness. Stocks sell, gold rallies. The soft landing hopes just crashed."
-  },
-  "INFLATION REPORT — COOLING DATA SIGNALS SOFT LANDING": {
-    blurb: "Inflation data showed meaningful cooling, reviving hopes for an economic soft landing.",
-    analysis: "Goldilocks data is the best outcome. Stocks rally on soft landing hopes. The Fed can ease up. Risk-on across the board."
-  },
+  "POWELL HINTS AT POLICY SHIFT IN SPEECH": { title: "US central bank chief hints at changing interest rates", summary: why.rateDecision },
+  "POWELL DELIVERS: FED PIVOTS TO RATE CUTS": { title: "US central bank switches to cutting rates", summary: why.rateCut },
+  "POWELL REVERSES: FED STAYS HAWKISH DESPITE HINTS": { title: "US signals rates will stay high despite earlier hints", summary: why.rateHold },
+  "INFLATION REPORT DUE TOMORROW": { title: "Inflation report arrives tomorrow", summary: why.inflationWatch },
+  "INFLATION REPORT — 9.2% - FED POLICY TRAPPED": { title: "Prices rise 9.2% in a year as US faces tough rate decision", summary: why.inflationHigh },
+  "INFLATION REPORT — COOLING DATA SIGNALS SOFT LANDING": { title: "Price rises slow without signs of a slump", summary: why.inflationLow },
 
   // EVENT CHAINS - CRYPTO
-  "BINANCE FACING DOJ CRIMINAL PROBE": {
-    blurb: "The Department of Justice opened a criminal investigation into Binance over alleged money laundering violations.",
-    analysis: "DOJ probes are serious. The largest exchange under investigation creates systemic fear. Crypto sells off on contagion risk. Not your keys, not your coins."
-  },
-  "DOJ ACTS: BINANCE CEO ARRESTED, EXCHANGE FROZEN": {
-    blurb: "DOJ agents arrested the Binance CEO as authorities froze exchange operations, trapping billions in customer funds.",
-    analysis: "Another exchange catastrophe. Trust in centralized crypto evaporates. Bitcoin drops but recovers faster than altcoins. Self-custody narrative strengthens."
-  },
+  "BINANCE FACING DOJ CRIMINAL PROBE": { title: "US opens criminal investigation into crypto exchange Binance", summary: why.exchangeRisk },
+  "DOJ ACTS: BINANCE CEO ARRESTED, EXCHANGE FROZEN": { title: "US arrests Binance boss and freezes trading", summary: why.exchangeRisk },
   "DOJ PROBE RESOLVED: BINANCE SETTLES FOR $4B": {
-    blurb: "Binance reached a $4 billion settlement with the DOJ, resolving criminal charges and allowing continued operations.",
-    analysis: "Settlements remove uncertainty. The fine hurts but operations continue. Crypto rallies on resolution. The worst-case scenario avoided."
+    title: "Binance pays $4 billion to settle US case",
+    summary: "The company can keep trading after paying a large fine. Customers now have less reason to fear the site will suddenly close."
   },
-  "SEC REVIEWING BLACKROCK BITCOIN ETF": {
-    blurb: "The SEC announced an extended review period for BlackRock's spot Bitcoin ETF application.",
-    analysis: "BlackRock is the key. If they get approved, the floodgates open. The review creates anticipation. Position before the decision."
-  },
-  "SEC RULING: SPOT BITCOIN ETF APPROVED": {
-    blurb: "The SEC approved the first spot Bitcoin ETF, allowing institutional investors direct exposure through traditional markets.",
-    analysis: "ETF approval is the catalyst everyone waited for. Institutional money floods in. Bitcoin enters price discovery. The beginning of a new era."
-  },
+  "SEC REVIEWING BLACKROCK BITCOIN ETF": { title: "US considers BlackRock’s proposed Bitcoin fund", summary: why.bitcoinFund },
+  "SEC RULING: SPOT BITCOIN ETF APPROVED": { title: "US approves fund that buys Bitcoin directly", summary: why.fundBuying },
   "SEC RULING: ETF REJECTED, CITES MANIPULATION": {
-    blurb: "The SEC rejected the Bitcoin ETF application, citing concerns about market manipulation in underlying spot markets.",
-    analysis: "Rejection hurts but isn't final. The SEC keeps moving goalposts. Crypto sells off on disappointment. They'll try again with modifications."
+    title: "US rejects Bitcoin fund over fears of price manipulation",
+    summary: "The proposed fund would have made it easier to invest in Bitcoin. Traders who expected new buyers may now sell their coins."
   },
-  "MICROSTRATEGY MARGIN CALL RUMORS SWIRL": {
-    blurb: "Speculation increased about potential margin calls on MicroStrategy's leveraged Bitcoin position.",
-    analysis: "Saylor's leveraged bet is the market's biggest risk. If he gets margin called, forced selling crashes Bitcoin. The whole market holds its breath."
-  },
+  "MICROSTRATEGY MARGIN CALL RUMORS SWIRL": { title: "MicroStrategy may need to sell Bitcoin to repay lenders", summary: why.cashNeed },
   "MARGIN CALL CONFIRMED: SAYLOR LIQUIDATES 100K BTC": {
-    blurb: "MicroStrategy confirmed forced liquidation of 100,000 Bitcoin to meet margin requirements, flooding the market.",
-    analysis: "Forced selling cascades. Bitcoin crashes as 100K BTC hits market. Altcoins get obliterated. The leverage unwind is ugly but creates buying opportunity."
+    title: "MicroStrategy sells 100,000 Bitcoin to cover loans",
+    summary: "The company needed cash to satisfy its lenders. Selling that many coins at once can force the seller to accept lower and lower offers."
   },
   "MARGIN CRISIS AVERTED: MICROSTRATEGY SECURES FUNDING": {
-    blurb: "MicroStrategy announced new financing that resolved margin call concerns and preserved its Bitcoin holdings.",
-    analysis: "Crisis averted. The market exhales. Bitcoin rallies on removed overhang. Saylor lives to fight another day. Leverage concerns fade."
+    title: "MicroStrategy finds cash and avoids forced Bitcoin sale",
+    summary: "The company found cash to meet its lenders’ demands. Buyers no longer have to worry about a huge forced sale of Bitcoin today."
   },
 
   // EVENT CHAINS - ENERGY
-  "OPEC+ EMERGENCY MEETING CALLED": {
-    blurb: "OPEC+ called an emergency meeting to address market conditions amid significant price volatility.",
-    analysis: "A production cut would leave fewer barrels for buyers and could lift oil prices. If output stays flat, traders betting on a cut may rush to sell."
-  },
-  "OPEC MEETING RESULT: SAUDIS SLASH 3M BARRELS": {
-    blurb: "Saudi Arabia announced a surprise 3 million barrel per day production cut at the OPEC+ emergency meeting.",
-    analysis: "Massive cuts spike oil prices. The Saudis flex their market power. Consumers pay more at the pump. Inflation concerns reignite."
-  },
+  "OPEC+ EMERGENCY MEETING CALLED": { title: "Oil producers call an emergency meeting", summary: why.oilMeeting },
+  "OPEC MEETING RESULT: SAUDIS SLASH 3M BARRELS": { title: "Saudi Arabia cuts oil output by 3 million barrels", summary: why.oilCut },
   "OPEC MEETING FAILS - OUTPUT UNCHANGED": {
-    blurb: "OPEC+ members failed to reach agreement on production changes, leaving output levels unchanged.",
-    analysis: "No deal means supply stays elevated. Oil drops on supply glut concerns. OPEC unity fractures. The cartel's pricing power weakens."
+    title: "Oil producers fail to agree on a change in supply",
+    summary: "Producers will keep pumping the same amount of oil. Traders who expected a cut may now be willing to pay less."
   },
-  "REPORTS OF FIRE AT MAJOR GULF REFINERY": {
-    blurb: "Unconfirmed reports emerged of a significant fire at a major Gulf Coast refinery.",
-    analysis: "Refinery fires create instant supply disruption. Oil spikes on the news. Confirmation will determine severity. Regional gas prices already moving."
-  },
-  "REFINERY FIRE CONFIRMED: OFFLINE FOR MONTHS": {
-    blurb: "Officials confirmed the refinery fire caused extensive damage, with the facility expected to remain offline for months.",
-    analysis: "Months offline means serious supply crunch. Oil rallies hard. Regional shortages likely. The repair timeline will extend, these things always do."
-  },
-  "REFINERY FIRE CONTAINED - MINIMAL DAMAGE CONFIRMED": {
-    blurb: "Firefighters contained the refinery blaze with minimal damage to critical infrastructure.",
-    analysis: "False alarm. Oil gives back the fear premium. Supply concerns fade as quickly as they appeared. Back to normal operations."
-  },
+  "REPORTS OF FIRE AT MAJOR GULF REFINERY": { title: "Reports of fire at major Gulf refinery", summary: why.oilRisk },
+  "REFINERY FIRE CONFIRMED: OFFLINE FOR MONTHS": { title: "Fire shuts refinery for months", summary: why.oilRisk },
+  "REFINERY FIRE CONTAINED - MINIMAL DAMAGE CONFIRMED": { title: "Firefighters save refinery from major damage", summary: why.oilMore },
   "LENINGRAD-2 NUCLEAR PLANT EVACUATION ORDERED": {
     blurb: "Russian authorities ordered evacuation of areas surrounding the Leningrad-2 nuclear plant following an incident.",
     analysis: "Nuclear evacuations terrify markets. Uranium drops on sentiment despite supply being constrained. Oil rallies as energy security fears spike."
@@ -708,18 +733,9 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     blurb: "Tesla's robotaxi demonstration failed publicly on stage, with the vehicle unable to complete basic autonomous tasks.",
     analysis: "Public failure is humiliating. Tesla crashes on execution concerns. The technology isn't ready. Musk's timelines prove unreliable again."
   },
-  "NHTSA INVESTIGATING TESLA FSD INCIDENTS": {
-    blurb: "NHTSA opened a formal investigation into Tesla's Full Self-Driving system following multiple reported incidents.",
-    analysis: "Regulatory scrutiny creates overhang. Tesla drops on investigation news. The outcome could force recalls or restrict FSD rollout."
-  },
-  "FSD INVESTIGATION RESULT: NHTSA ORDERS RECALL": {
-    blurb: "NHTSA concluded its investigation by ordering a recall of all Tesla vehicles with Full Self-Driving capability.",
-    analysis: "Recall is the worst outcome. Tesla crashes on the news. The FSD dream delayed. Costs pile up as every vehicle needs software updates."
-  },
-  "FSD INVESTIGATION CLOSED: NHTSA CLEARS TESLA": {
-    blurb: "NHTSA closed its investigation, finding no systemic defects in Tesla's Full Self-Driving system.",
-    analysis: "Clean bill of health. Tesla rallies on regulatory clarity. FSD rollout can continue. The overhang lifts and bulls celebrate."
-  },
+  "NHTSA INVESTIGATING TESLA FSD INCIDENTS": { title: "US opens investigation into Tesla’s driving software", summary: why.recall },
+  "FSD INVESTIGATION RESULT: NHTSA ORDERS RECALL": { title: "US orders Tesla recall after safety investigation", summary: why.recall },
+  "FSD INVESTIGATION CLOSED: NHTSA CLEARS TESLA": { title: "Investigators clear Tesla’s driving software", summary: why.cleared },
   "CHINA REVIEWING TESLA GIGAFACTORY PERMITS": {
     blurb: "Chinese authorities announced a review of Tesla's Gigafactory permits amid regulatory scrutiny.",
     analysis: "China reviews are never random. Political tensions could threaten Tesla's biggest market. The stock drops on uncertainty."
@@ -734,18 +750,9 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   },
 
   // EVENT CHAINS - BIOTECH
-  "MODERNA CANCER VACCINE ENTERS FINAL FDA REVIEW": {
-    blurb: "Moderna's cancer vaccine entered final FDA review after demonstrating strong efficacy in late-stage trials.",
-    analysis: "FDA review is the final hurdle. Biotech rallies on approval hopes. Cancer vaccines could transform oncology. The decision will move the sector."
-  },
-  "MODERNA VACCINE: FDA FAST-TRACKS APPROVAL": {
-    blurb: "The FDA granted fast-track approval to Moderna's cancer vaccine, citing breakthrough therapy designation.",
-    analysis: "Fast-track approval is the best outcome. Biotech explodes higher. Moderna leads the oncology revolution. Cancer patients get hope."
-  },
-  "MODERNA VACCINE: FDA DEMANDS MORE TRIALS": {
-    blurb: "The FDA requested additional clinical trials before approving Moderna's cancer vaccine, citing safety data gaps.",
-    analysis: "More trials means years of delay. Biotech sells off on disappointment. The promising therapy isn't ready yet. Patience required."
-  },
+  "MODERNA CANCER VACCINE ENTERS FINAL FDA REVIEW": { title: "US begins final review of Moderna cancer vaccine", summary: why.futureDrug },
+  "MODERNA VACCINE: FDA FAST-TRACKS APPROVAL": { title: "US speeds up Moderna vaccine review", summary: why.drugs },
+  "MODERNA VACCINE: FDA DEMANDS MORE TRIALS": { title: "US wants more vaccine trials from Moderna", summary: why.drugDelay },
   "MYSTERY RESPIRATORY ILLNESS SPREADING IN SE ASIA": {
     blurb: "Health officials reported clusters of a mystery respiratory illness spreading across Southeast Asian cities.",
     analysis: "Pandemic flashbacks hit markets. Biotech rallies on treatment hopes. Everything else sells on lockdown fears. Here we go again?"
@@ -829,17 +836,14 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     blurb: "US naval forces secured the Strait of Hormuz, reopening shipping lanes after the Iranian blockade.",
     analysis: "Military success reopens supply. Oil retreats from panic highs. The crisis passes but leaves markets shaken. Defense retains gains."
   },
-  "EMERGENCY FED MEETING CALLED - SOURCES CITE BANKING STRESS": {
-    blurb: "The Federal Reserve called an emergency meeting amid reports of significant stress in the banking system.",
-    analysis: "Emergency Fed meetings signal crisis. Banks under stress could trigger contagion. Markets wait for the response. The Fed has tools."
-  },
+  "EMERGENCY FED MEETING CALLED - SOURCES CITE BANKING STRESS": { title: "US central bank calls emergency meeting over troubled banks", summary: why.bankRisk },
   "EMERGENCY FED RESULT: UNLIMITED QE ANNOUNCED": {
-    blurb: "The Federal Reserve announced unlimited quantitative easing to stabilize the banking system.",
-    analysis: "Money printer go brrr. Unlimited QE floods markets with liquidity. Stocks and crypto explode. Gold surges as inflation hedge. Don't fight the Fed."
+    title: "US central bank offers to buy bonds without a limit",
+    summary: "Buying bonds puts money back into the hands of banks and investors. The central bank hopes they’ll use that cash to lend or invest."
   },
   "EMERGENCY FED RESULT: NO ACTION, SYSTEM RESILIENT": {
-    blurb: "The Federal Reserve concluded its emergency meeting without action, declaring the banking system resilient.",
-    analysis: "No action means the crisis wasn't real or the Fed is blind. Markets uncertain on the message. The stress remains unaddressed."
+    title: "US central bank says banks need no extra help",
+    summary: "Officials think banks can meet their obligations without extra money. Traders who were counting on emergency help may remain cautious."
   },
   "MOODY'S REVIEWING US SOVEREIGN CREDIT RATING": {
     blurb: "Moody's announced a formal review of the United States sovereign credit rating amid debt ceiling concerns.",
@@ -915,14 +919,8 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     blurb: "Lab-grown meat achieved price parity with conventional beef, triggering an agricultural revolution.",
     analysis: "The tipping point arrives. Animal agriculture faces existential disruption. Biotech explodes on the new market. Emerging markets benefit from food security."
   },
-  "FDA APPROVES - GRADUAL ADOPTION EXPECTED": {
-    blurb: "The FDA approved lab-grown meat for sale, though analysts expect gradual consumer adoption.",
-    analysis: "Approval is the green light. Adoption takes time as consumers adjust. Biotech rallies on the milestone. Traditional agriculture has runway to adapt."
-  },
-  "SAFETY CONCERNS HALT FDA REVIEW - YEARS OF TESTING NEEDED": {
-    blurb: "The FDA halted lab meat review citing safety concerns, requiring years of additional testing.",
-    analysis: "Regulatory setback delays the revolution. Biotech sells off on extended timeline. Traditional agriculture gets a reprieve. The future postponed."
-  },
+  "FDA APPROVES - GRADUAL ADOPTION EXPECTED": { title: "US approves treatment but rollout will take time", summary: why.drugYes },
+  "SAFETY CONCERNS HALT FDA REVIEW - YEARS OF TESTING NEEDED": { title: "Safety concerns put approval on hold for years", summary: why.drugDelay },
   "HOSPITALS OVERWHELMED AS POST-AUTOMATION DEPRESSION EPIDEMIC SPREADS": {
     blurb: "Hospitals report surging admissions as mass unemployment from automation triggers a depression epidemic across major cities.",
     analysis: "The human cost of automation emerges. Pharma and mental health platforms benefit. The productivity gains come with social costs."
@@ -1016,37 +1014,28 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     analysis: "False alarm. Biotech gives back panic gains. Gold retreats. The scare was nothing. Quality control matters."
   },
   "WORLD'S LARGEST PENSION FUND CALLS EMERGENCY BOARD MEETING - LIQUIDITY CRISIS RUMORED": {
-    blurb: "The world's largest pension fund called an emergency board meeting amid rumors of a liquidity crisis.",
-    analysis: "Pension fund distress affects millions of retirees. Contagion risk to financial system. Gold catches a bid on instability. Markets brace for bad news."
+    title: "Huge retirement fund may be running short of cash",
+    summary: "Retirement funds need cash to pay people every month. If the fund runs short, it may have to sell investments quickly at a loss."
   },
-  "BREAKING: PENSION FUND COLLAPSES - $2 TRILLION EVAPORATES, RETIREES DEVASTATED": {
-    blurb: "The pension fund declared insolvency, with $2 trillion in assets evaporating and millions of retirees losing benefits.",
-    analysis: "Financial catastrophe. Trillions vanish. Retirees devastated. Gold explodes on system failure. Stocks crash on contagion fears. Trust in institutions dies."
-  },
+  "BREAKING: PENSION FUND COLLAPSES - $2 TRILLION EVAPORATES, RETIREES DEVASTATED": { title: "Pension fund collapses and retirees lose $2 trillion", summary: why.bankruptcy },
   "PARTIAL GOVERNMENT RESCUE - BENEFITS CUT 40%, MARKETS STABILIZE": {
-    blurb: "The government announced a partial rescue package cutting benefits 40% while stabilizing the pension fund.",
-    analysis: "Painful rescue. Retirees take massive cuts but system survives. Gold holds gains. Markets stabilize on contained damage. Bad but not catastrophic."
+    title: "Government rescues pension fund but payments fall 40%",
+    summary: "The rescue keeps some payments going but leaves retirees with less to spend. Shops and other businesses may lose sales as a result."
   },
   "FULL GOVERNMENT BAILOUT - TAXPAYERS ON HOOK, MORAL HAZARD DEBATE ERUPTS": {
-    blurb: "The government announced a full bailout of the pension fund, putting taxpayers on the hook for trillions.",
-    analysis: "Bailout saves retirees but creates moral hazard. Gold rallies on debt concerns. Markets stabilize but the precedent is troubling. Privatize gains, socialize losses."
+    title: "Government uses public money to cover pension losses",
+    summary: "The government will cover the missing money so retirees keep getting paid. That protects spending now but adds to the public bill."
   },
   "ACCOUNTING ERROR CORRECTED - FUND SOLVENT, BOARD MEMBERS RESIGN": {
-    blurb: "An accounting error was discovered and corrected, revealing the pension fund was actually solvent.",
-    analysis: "Spectacular incompetence, not crisis. Fund is fine. Gold retreats. Markets rally on relief. Heads roll for the scare but no real damage."
+    title: "Corrected accounts show pension fund can pay its bills",
+    summary: "The fund can pay retirees without selling off investments in a rush. The error still raises questions about how its directors checked the accounts."
   },
   "EGYPTIAN MILITARY DEPLOYING HEAVY EQUIPMENT TO SUEZ CANAL ZONE": {
     blurb: "Egyptian military forces deployed heavy equipment to the Suez Canal zone for unspecified operations.",
     analysis: "Military near Suez creates shipping fears. Oil catches a bid on potential disruption. The canal handles 12% of global trade. Everyone watches Egypt."
   },
-  "BREAKING: SUEZ CANAL NATIONALIZED - CANAL CLOSED INDEFINITELY, GLOBAL SHIPPING CHAOS": {
-    blurb: "Egypt nationalized the Suez Canal and closed it indefinitely, throwing global shipping into chaos.",
-    analysis: "Suez closure is a global emergency. Oil explodes as ships reroute around Africa. Everything shipped gets expensive. Defense rallies on instability."
-  },
-  "TRANSIT FEES TRIPLED - SHIPPING COSTS SURGE, INFLATION FEARS SPIKE": {
-    blurb: "Egypt tripled Suez Canal transit fees, causing shipping costs to surge and reigniting inflation fears.",
-    analysis: "Fee hikes are a hidden tax on trade. Inflation gets a new boost. Oil rallies on transport costs. The cost flows through to everything."
-  },
+  "BREAKING: SUEZ CANAL NATIONALIZED - CANAL CLOSED INDEFINITELY, GLOBAL SHIPPING CHAOS": { title: "Egypt takes over Suez Canal and closes it to ships", summary: why.ship },
+  "TRANSIT FEES TRIPLED - SHIPPING COSTS SURGE, INFLATION FEARS SPIKE": { title: "Canal fees triple and push shipping costs higher", summary: why.ship },
   "DIPLOMATIC RESOLUTION - NEW TREATY SIGNED, FEES MODEST INCREASE": {
     blurb: "International negotiations produced a new treaty with Egypt agreeing to only modest fee increases.",
     analysis: "Diplomacy delivers. Suez stays open at reasonable cost. Markets rally on resolution. The crisis passes with minimal damage."
@@ -1079,10 +1068,7 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     blurb: "International bodies proposed a coordinated 10% global wealth tax on all assets above $100 million.",
     analysis: "Wealth tax proposal sends capital seeking exits. Crypto and gold rally as untaxable stores of value. Stocks sell on capital flight fears."
   },
-  "WEALTH TAX PASSES - GLOBAL CAPITAL FLIGHT TO CRYPTO AND GOLD": {
-    blurb: "The global wealth tax passed, triggering massive capital flight into cryptocurrency and gold.",
-    analysis: "Capital flees to safety. Crypto and gold explode as the wealthy exit traditional assets. Stocks crash as money leaves the system."
-  },
+  "WEALTH TAX PASSES - GLOBAL CAPITAL FLIGHT TO CRYPTO AND GOLD": { title: "New wealth tax sends investors to crypto and gold", summary: why.switch },
   "COMPROMISE REACHED - 2% WEALTH TAX IMPLEMENTED INSTEAD": {
     blurb: "Negotiations produced a compromise 2% wealth tax, far less than originally proposed.",
     analysis: "Compromise softens the blow. Crypto and gold rally but moderately. Stocks stabilize as the worst avoided. The rich pay more but not much more."
@@ -1242,173 +1228,95 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
 
   // QUIET NEWS (Low-Impact Market Days)
   "MARKETS TRADE SIDEWAYS": {
-    blurb: "Major indices traded in a narrow range as investors awaited catalysts for the next directional move.",
-    analysis: "Sideways action means the market is digesting. No news is sometimes good news. Use quiet days to research, not trade."
+    title: "Prices finish close to where they started",
+    summary: "Buyers and sellers are evenly matched. Prices can still move a little even when there’s no big story."
   },
   "LIGHT VOLUME SESSION": {
-    blurb: "Trading volume came in well below average as institutional investors remained on the sidelines.",
-    analysis: "Light volume days are noise. Big money isn't participating. Don't read too much into price moves when nobody's trading."
+    title: "Fewer trades go through today",
+    summary: "Only a small number of people are buying and selling. A large order could move the price more than usual."
   },
   "TRADERS AWAIT CATALYST": {
-    blurb: "Market participants held positions steady as traders awaited the next major economic catalyst.",
-    analysis: "Waiting mode. The market knows something is coming but not what. Position sizing matters more than direction in moments like these."
+    title: "Traders wait for news before buying",
+    summary: "Buyers are looking for a reason to commit more money. Some may keep their cash in gold while they wait."
   },
   "MIXED SIGNALS FROM FUTURES": {
-    blurb: "Overnight futures sent mixed signals with indices pointing in different directions ahead of the open.",
-    analysis: "Mixed futures mean confusion. The market lacks conviction. Expect choppy action. Sometimes the best trade is no trade."
+    title: "Early bets give mixed signals about prices",
+    summary: "Traders have already agreed on prices for some future purchases. Those deals suggest some markets may rise and others may fall."
   },
   "WALL ST HOLDS STEADY": {
-    blurb: "Wall Street held steady as major financial institutions reported stable conditions across trading desks.",
-    analysis: "Steady is fine. No drama from the banks. The plumbing is working. Boring is good for long-term investors."
+    title: "US stocks hold steady",
+    summary: "Buyers and sellers agree on prices close to yesterday’s. Individual companies can still gain or lose ground."
   },
   "VOLATILITY INDEX DROPS": {
-    blurb: "The CBOE Volatility Index dropped to multi-week lows as options traders reduced hedging activity.",
-    analysis: "Falling VIX means complacency. Fear is low. Good for momentum but watch for the snap back. Low vol regimes don't last forever."
+    title: "Traders expect smaller price swings",
+    summary: "The cost of protection against sudden price changes has fallen. Traders seem less worried about a crash."
   },
   "MARKET DIGESTS RECENT MOVES": {
-    blurb: "Markets consolidated as investors digested recent price action and reassessed positioning.",
-    analysis: "Digestion periods are healthy. Markets need time to process moves. The trend will resume once the consolidation completes."
+    title: "Investors pause after recent price changes",
+    summary: "Traders are deciding whether the last big move went too far. Some may take profits while others wait for another chance to buy."
   },
   "INSTITUTIONS REBALANCING": {
-    blurb: "Large institutional investors conducted routine portfolio rebalancing, creating temporary price dislocations.",
-    analysis: "Rebalancing flows are mechanical, not fundamental. Don't chase moves caused by pension funds hitting targets. It's noise."
+    title: "Large funds adjust what they own",
+    summary: "Funds buy and sell to get back to their planned mix of investments. That can move prices even without fresh news about a company."
   },
   "ALGO TRADERS DOMINATE VOLUME": {
-    blurb: "Algorithmic trading systems dominated volume as human traders stepped back from the market.",
-    analysis: "Algo-dominated markets are treacherous for humans. The machines trade against each other. Stay out of their way."
+    title: "Computers place most of today’s trades",
+    summary: "Trading programs automatically buy or sell when prices reach certain levels. Many programs acting together can move a price quickly."
   },
   "RETAIL SENTIMENT NEUTRAL": {
-    blurb: "Retail investor sentiment indicators showed neutral readings with no strong directional bias.",
-    analysis: "Neutral retail is actually interesting. They're not all-in bullish or bearish. Could go either way. Watch for the herd to pick a direction."
+    title: "Small investors split on where prices go next",
+    summary: "About as many individual traders expect gains as losses. Neither group is placing enough orders to push prices far."
   },
 
   // STORIES - 2-STAGE QUICK STORIES
 
   // Fed Rate Decision Story
-  "FED MEETING TOMORROW - MARKETS HOLD BREATH": {
-    blurb: "The Federal Reserve begins its two-day policy meeting with markets pricing in significant uncertainty.",
-    analysis: "Pre-Fed anxiety always spikes volatility. Everyone's guessing. Position accordingly because the decision moves everything."
-  },
-  "FED MEETING RESULT: 50BPS CUT - RISK ON": {
-    blurb: "The Federal Reserve slashed rates by 50 basis points in a dovish surprise that sent traders scrambling.",
-    analysis: "Bigger cut than expected screams 'risk on!' Cheap money floods back into growth stocks and crypto. Bears got crushed."
-  },
+  "FED MEETING TOMORROW - MARKETS HOLD BREATH": { title: "US central bank meets tomorrow to decide rates", summary: why.rateDecision },
+  "FED MEETING RESULT: 50BPS CUT - RISK ON": { title: "US central bank cuts rates by half a point", summary: why.rateCut },
   "FED MEETING RESULT: HOLDS STEADY - HIGHER FOR LONGER": {
-    blurb: "The Federal Reserve held rates unchanged, signaling a prolonged period of elevated interest rates.",
-    analysis: "Higher for longer is the market's nightmare phrase. Growth stocks suffer as the easy money party stays postponed."
+    title: "US keeps interest rates high",
+    summary: "Traders who expected cheaper loans will have to wait. Companies that borrow to grow may put off spending if rates stay high."
   },
 
   // Crypto Whale Alert Story
-  "WHALE MOVES 50,000 BTC TO EXCHANGE - DUMP INCOMING?": {
-    blurb: "Blockchain tracking services detected a massive Bitcoin transfer to a major exchange, sparking selloff fears.",
-    analysis: "Whale moves to exchanges usually mean selling. The crypto community watches these wallets like hawks. Fear precedes the dump."
-  },
-  "WHALE MOVE REVEALED: WAS BUYING - FAKE OUT REVERSAL": {
-    blurb: "The mysterious whale was actually accumulating, using the exchange as a decoy while buying the dip aggressively.",
-    analysis: "The ultimate fake-out. Weak hands sold into whale accumulation. Now shorts are trapped and the squeeze begins."
-  },
-  "WHALE DUMPED: MASSIVE SELL WALL HIT - BTC CRASHES": {
-    blurb: "The whale executed a massive market sell, triggering cascading liquidations across crypto exchanges.",
-    analysis: "When whales dump, retail gets wrecked. Leverage gets liquidated. The cascade takes prices far below fundamental value."
-  },
+  "WHALE MOVES 50,000 BTC TO EXCHANGE - DUMP INCOMING?": { title: "Big investor sends 50,000 Bitcoin to a trading site", summary: why.coinSale },
+  "WHALE MOVE REVEALED: WAS BUYING - FAKE OUT REVERSAL": { title: "Big Bitcoin investor was buying and prices rebound", summary: why.short },
+  "WHALE DUMPED: MASSIVE SELL WALL HIT - BTC CRASHES": { title: "One huge sale sends Bitcoin tumbling", summary: why.coinDump },
 
   // Pipeline Incident Story
-  "REPORTS OF EXPLOSION AT TEXAS PIPELINE": {
-    blurb: "Emergency services responded to reports of an explosion at a major Texas oil pipeline facility.",
-    analysis: "Pipeline incidents immediately spike oil prices. Supply disruption fears dominate until damage assessment completes."
-  },
-  "PIPELINE DAMAGE MINIMAL - BACK ONLINE": {
-    blurb: "Engineers restored the damaged pipeline to full capacity after confirming structural integrity.",
-    analysis: "False alarm. Oil gives back the fear premium as supply fears evaporate. Back to regular programming."
-  },
-  "MAJOR SPILL - PIPELINE OFFLINE FOR WEEKS": {
-    blurb: "Environmental damage forced an extended shutdown of the pipeline with repairs expected to take weeks.",
-    analysis: "Extended outage means real supply crunch. Oil stays elevated until alternative routes absorb the shortfall."
-  },
+  "REPORTS OF EXPLOSION AT TEXAS PIPELINE": { title: "Reports of blast at Texas oil pipeline", summary: why.oilRisk },
+  "PIPELINE DAMAGE MINIMAL - BACK ONLINE": { title: "Texas oil pipeline reopens after minor damage", summary: why.oilMore },
+  "MAJOR SPILL - PIPELINE OFFLINE FOR WEEKS": { title: "Major spill shuts pipeline for weeks", summary: why.oilRisk },
 
   // Nvidia Earnings Story
-  "NVIDIA EARNINGS AFTER CLOSE - AI DEMAND IN FOCUS": {
-    blurb: "Nvidia prepared to report quarterly earnings with all eyes on AI chip demand and forward guidance.",
-    analysis: "Nvidia is the AI bellwether. Their numbers tell us if the AI boom is real or hype. The whole tech sector hangs on this."
-  },
-  "NVIDIA SMASHES ESTIMATES - AI BOOM CONTINUES": {
-    blurb: "Nvidia crushed Wall Street estimates with record revenue as AI chip demand exceeded all projections.",
-    analysis: "AI doubters in shambles. The boom is real and accelerating. Tech rips higher as the AI trade gets validated again."
-  },
-  "NVIDIA MISSES ON GUIDANCE - CHIP GLUT FEARS": {
-    blurb: "Nvidia's weak forward guidance sparked fears of oversupply as AI spending plateaus.",
-    analysis: "The AI dream deferred. If Nvidia sees slowing demand, the whole AI trade unwinds. Tech selloff incoming."
-  },
+  "NVIDIA EARNINGS AFTER CLOSE - AI DEMAND IN FOCUS": { title: "Nvidia reports AI chip sales after trading ends", summary: why.techReport },
+  "NVIDIA SMASHES ESTIMATES - AI BOOM CONTINUES": { title: "Nvidia beats forecasts as demand for AI grows", summary: why.chips },
+  "NVIDIA MISSES ON GUIDANCE - CHIP GLUT FEARS": { title: "Nvidia cuts forecast as unsold chips pile up", summary: why.aiCut },
 
   // STORIES - 3-STAGE FULL ARC STORIES
 
   // Taiwan Strait Crisis Story
-  "UNUSUAL PLA NAVAL ACTIVITY DETECTED NEAR TAIWAN": {
-    blurb: "Satellite imagery revealed an unusual concentration of Chinese naval vessels conducting operations near Taiwan.",
-    analysis: "Taiwan tensions are the ultimate geopolitical risk. Any escalation threatens the global chip supply chain. Defense up, tech down."
-  },
-  "CHINA ANNOUNCES \"MILITARY EXERCISES\" IN TAIWAN STRAIT": {
-    blurb: "Beijing announced large-scale military exercises in the Taiwan Strait, prompting international concern.",
-    analysis: "Exercises can become invasions. Markets price in worst case scenarios. Safe havens rally as risk assets flee."
-  },
-  "EXERCISES END - BEIJING SIGNALS DE-ESCALATION": {
-    blurb: "China concluded military exercises and diplomatic channels indicated a willingness to reduce tensions.",
-    analysis: "Crisis averted, for now. The relief rally will be sharp. Risk assets bounce as war premium gets extracted."
-  },
-  "CHINESE SHIPS SURROUND TAIWAN - BLOCKADE BEGINS": {
-    blurb: "Chinese naval vessels established a de facto blockade around Taiwan, cutting off major shipping lanes.",
-    analysis: "Blockade is an act of war without firing a shot. Global chip supply devastated. This is the nightmare scenario for tech."
-  },
+  "UNUSUAL PLA NAVAL ACTIVITY DETECTED NEAR TAIWAN": { title: "Chinese warships spotted near Taiwan", summary: why.chipRisk },
+  "CHINA ANNOUNCES \"MILITARY EXERCISES\" IN TAIWAN STRAIT": { title: "China starts military drills near Taiwan", summary: why.conflict },
+  "EXERCISES END - BEIJING SIGNALS DE-ESCALATION": { title: "China ends military drills and signals calmer relations", summary: why.peace },
+  "CHINESE SHIPS SURROUND TAIWAN - BLOCKADE BEGINS": { title: "Chinese ships block routes around Taiwan", summary: why.chipRisk },
 
   // SEC Crypto Crackdown Story
-  "SEC SUBPOENAS MAJOR CRYPTO EXCHANGES": {
-    blurb: "The Securities and Exchange Commission issued subpoenas to leading cryptocurrency exchanges.",
-    analysis: "Regulatory crackdown fears hit crypto hard. The uncertainty is worse than the ruling itself. Expect volatility."
-  },
-  "CONGRESSIONAL HEARING - \"CRYPTO IS A SCAM\" SAYS SENATOR": {
-    blurb: "A Senate hearing on cryptocurrency regulation featured harsh criticism from key legislators.",
-    analysis: "Political theater, but it shapes regulation. Hostile rhetoric from lawmakers means stricter rules ahead."
-  },
-  "BIPARTISAN BILL GIVES CRYPTO REGULATORY CLARITY": {
-    blurb: "Congress passed bipartisan legislation establishing clear regulatory frameworks for cryptocurrency.",
-    analysis: "Clarity is bullish, even if rules are strict. Institutions can finally enter with legal certainty. Adoption accelerates."
-  },
-  "SEC SUES TOP 10 ALTCOINS AS UNREGISTERED SECURITIES": {
-    blurb: "The SEC filed enforcement actions against ten major altcoins, classifying them as unregistered securities.",
-    analysis: "Altcoin apocalypse. Most projects can't survive securities classification. Only Bitcoin remains clearly safe."
-  },
+  "SEC SUBPOENAS MAJOR CRYPTO EXCHANGES": { title: "US regulators demand records from crypto exchanges", summary: why.cryptoRules },
+  "CONGRESSIONAL HEARING - \"CRYPTO IS A SCAM\" SAYS SENATOR": { title: "Senator calls crypto a scam at hearing on new rules", summary: why.cryptoRules },
+  "BIPARTISAN BILL GIVES CRYPTO REGULATORY CLARITY": { title: "Congress agrees on new rules for crypto trading", summary: why.cryptoRules },
+  "SEC SUES TOP 10 ALTCOINS AS UNREGISTERED SECURITIES": { title: "US sues creators of ten major cryptocurrencies", summary: why.cryptoRules },
 
   // Biotech Breakthrough Story
-  "LEAKED MEMO - PHASE 3 CANCER DRUG RESULTS \"REMARKABLE\"": {
-    blurb: "An internal memo leaked from a biotech firm revealed exceptional Phase 3 trial results.",
-    analysis: "Leaked results cause chaos. If real, it's transformative. Biotech speculators pile in on the rumor."
-  },
-  "FDA GRANTS PRIORITY REVIEW - DECISION IN 48 HOURS": {
-    blurb: "The FDA granted priority review status to the cancer drug with a decision expected within 48 hours.",
-    analysis: "Priority review means the FDA sees something special. Approval odds just jumped. The clock is ticking."
-  },
-  "FDA APPROVES - \"GAME CHANGER FOR ONCOLOGY\"": {
-    blurb: "The FDA approved the breakthrough cancer treatment, calling it a transformative advance in oncology.",
-    analysis: "Approval is the holy grail for biotech. Revenue projections skyrocket. The whole sector gets a halo effect."
-  },
-  "FDA REJECTS - CITES UNEXPECTED SAFETY CONCERNS": {
-    blurb: "The FDA rejected the drug application citing unexpected safety signals discovered in late-stage data.",
-    analysis: "FDA rejection is brutal. Years of R&D wiped out. Biotech investors learn again why this sector is high risk."
-  },
+  "LEAKED MEMO - PHASE 3 CANCER DRUG RESULTS \"REMARKABLE\"": { title: "Leaked memo claims promising cancer drug results", summary: why.drugTrial },
+  "FDA GRANTS PRIORITY REVIEW - DECISION IN 48 HOURS": { title: "US speeds up drug review and expects decision in two days", summary: why.futureDrug },
+  "FDA APPROVES - \"GAME CHANGER FOR ONCOLOGY\"": { title: "US approves promising cancer treatment", summary: why.drugYes },
+  "FDA REJECTS - CITES UNEXPECTED SAFETY CONCERNS": { title: "US rejects new drug over safety concerns", summary: why.drugDelay },
 
   // OPEC Emergency Story
-  "SAUDI CROWN PRINCE CALLS EMERGENCY OPEC MEETING": {
-    blurb: "Saudi Arabia convened an emergency OPEC session amid growing tensions over production quotas.",
-    analysis: "Emergency meetings mean something big is brewing. Oil traders brace for supply shock announcements."
-  },
-  "OPEC NEGOTIATIONS HEATED - RUSSIA DEMANDS BIGGER CUTS": {
-    blurb: "OPEC negotiations stalled as Russia demanded deeper production cuts than other members would accept.",
-    analysis: "OPEC discord is dangerous. They could agree to cuts (bullish) or collapse into a price war (bearish). High stakes poker."
-  },
-  "OPEC AGREES TO 2M BARREL CUT - PRICES SURGE": {
-    blurb: "OPEC members agreed to cut daily production by 2 million barrels, the largest reduction in years.",
-    analysis: "Massive cut means tight supply. Oil surges. Energy stocks celebrate while consumers and emerging markets suffer."
-  },
+  "SAUDI CROWN PRINCE CALLS EMERGENCY OPEC MEETING": { title: "Saudi Arabia calls urgent meeting of oil producers", summary: why.oilMeeting },
+  "OPEC NEGOTIATIONS HEATED - RUSSIA DEMANDS BIGGER CUTS": { title: "Russia presses oil producers for deeper cuts", summary: why.oilDispute },
+  "OPEC AGREES TO 2M BARREL CUT - PRICES SURGE": { title: "Oil rises as producers agree to cut 2 million barrels", summary: why.oilCut },
   "TALKS COLLAPSE - SAUDI THREATENS PRICE WAR": {
     blurb: "OPEC negotiations collapsed with Saudi Arabia threatening to flood the market with cheap oil.",
     analysis: "Price war incoming. Saudi can pump at $10/barrel and survive. Everyone else gets crushed. Oil crashes."
@@ -1497,10 +1405,7 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     blurb: "Investigators determined hackers compromised nearby cell towers, absolving Tesla's autopilot system.",
     analysis: "Tesla vindicated but new risks exposed. Cybersecurity for autonomous vehicles becomes a priority. Defense stocks benefit."
   },
-  "I-95 CRASH VERDICT: FSD AT FAULT, 2M VEHICLE RECALL": {
-    blurb: "The NTSB determined Full Self-Driving software was at fault, mandating a recall of 2 million vehicles.",
-    analysis: "Catastrophic for Tesla. Years of FSD development questioned. Regulatory approval now years away."
-  },
+  "I-95 CRASH VERDICT: FSD AT FAULT, 2M VEHICLE RECALL": { title: "Tesla’s driving software blamed for crash and 2 million cars recalled", summary: why.recall },
 
   // Lab Leak 2.0 Story
   "WUHAN HOSPITALS REPORT UNUSUAL PNEUMONIA CLUSTER - 12 DEAD": {
@@ -1627,10 +1532,7 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     blurb: "The newly inaugurated president tweeted support for Bitcoin, promising executive action on crypto policy.",
     analysis: "Pro-crypto president changes the game. Regulatory clarity incoming. Institutional adoption accelerates."
   },
-  "DRAFT ORDER LEAKED - US TO BUY 1M BTC FOR STRATEGIC RESERVE": {
-    blurb: "A leaked draft executive order revealed plans for the US to acquire one million Bitcoin as a strategic reserve.",
-    analysis: "Government buying Bitcoin is the ultimate legitimization. Supply shock meets unlimited demand. Parabolic potential."
-  },
+  "DRAFT ORDER LEAKED - US TO BUY 1M BTC FOR STRATEGIC RESERVE": { title: "Leaked plan suggests US may buy 1 million Bitcoin", summary: why.coinReserve },
   "EXECUTIVE ORDER SIGNED - US BEGINS BITCOIN ACCUMULATION": {
     blurb: "The president signed the executive order establishing Bitcoin as a strategic reserve asset.",
     analysis: "Historic moment for crypto. The US government is now a Bitcoin whale. Other nations will follow."
@@ -1709,25 +1611,13 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   },
 
   // China Sovereign Default Story
-  "CHINA EVERGRANDE CONTAGION SPREADS TO STATE BANKS": {
-    blurb: "The Evergrande debt crisis spread to major Chinese state banks, raising systemic risk concerns.",
-    analysis: "China's debt bomb detonating. If state banks fall, the second largest economy is in crisis. Global contagion fears."
-  },
-  "PBOC HALTS BOND PAYMENTS TO FOREIGN HOLDERS - CAPITAL CONTROLS IMPOSED": {
-    blurb: "China's central bank suspended foreign bond payments and imposed strict capital controls.",
-    analysis: "China choosing domestic stability over international credibility. Emerging markets exposed. Supply chains at risk."
-  },
-  "IMF EMERGENCY LOAN PACKAGE STABILIZES CHINA": {
-    blurb: "The IMF approved an emergency loan package that stabilized China's financial system.",
-    analysis: "Global institutions step in to prevent contagion. China stabilized but humbled. Markets breathe easier."
-  },
-  "BREAKING: CHINA DEFAULTS ON SOVEREIGN DEBT - GLOBAL PANIC": {
-    blurb: "China defaulted on sovereign debt obligations, triggering a global financial crisis.",
-    analysis: "The second largest economy defaulting is unprecedented. Global supply chains collapse. Everything falls except gold."
-  },
+  "CHINA EVERGRANDE CONTAGION SPREADS TO STATE BANKS": { title: "Chinese developer’s debt problems spread to state banks", summary: why.bankRisk },
+  "PBOC HALTS BOND PAYMENTS TO FOREIGN HOLDERS - CAPITAL CONTROLS IMPOSED": { title: "China stops paying overseas lenders and limits transfers abroad", summary: why.debts },
+  "IMF EMERGENCY LOAN PACKAGE STABILIZES CHINA": { title: "Emergency loan helps China pay its bills", summary: why.credit },
+  "BREAKING: CHINA DEFAULTS ON SOVEREIGN DEBT - GLOBAL PANIC": { title: "China misses payments on government debt", summary: why.debts },
   "CHINA RESTRUCTURES DEBT - MANAGED CRISIS": {
-    blurb: "China negotiated a managed debt restructuring with international creditors.",
-    analysis: "Controlled demolition beats chaotic collapse. Markets still suffer but systemic crisis contained."
+    title: "China negotiates new terms to repay its loans",
+    summary: "China has arranged a new schedule for paying lenders. That gives it more time and reduces the immediate risk of missing payments."
   },
 
   // NATO Article 5 Story
@@ -1743,80 +1633,35 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     blurb: "Emergency diplomatic negotiations successfully defused the border standoff between NATO and Russia.",
     analysis: "Diplomacy works. War premium gets extracted from markets. Risk assets rally on de-escalation."
   },
-  "NATO INVOKES ARTICLE 5 - COLLECTIVE DEFENSE ACTIVATED": {
-    blurb: "NATO formally invoked Article 5 for collective defense after confirming the attack on a member state.",
-    analysis: "World war threshold. Defense spending explodes. Energy crisis for Europe. Safe havens surge."
-  },
+  "NATO INVOKES ARTICLE 5 - COLLECTIVE DEFENSE ACTIVATED": { title: "NATO agrees to defend member under attack", summary: why.conflict },
   "RUSSIA WITHDRAWS - CEASEFIRE AGREEMENT REACHED": {
     blurb: "Russia withdrew forces and agreed to a ceasefire following intense diplomatic pressure.",
     analysis: "War avoided. The relief rally is massive. Defense gives back gains. Risk assets celebrate peace."
   },
 
   // Recession Story
-  "GDP GROWTH SLOWS FOR THIRD CONSECUTIVE QUARTER": {
-    blurb: "The economy slowed for the third straight quarter, raising concerns about a potential recession.",
-    analysis: "Three quarters of slowing growth is the recession warning light. Markets start pricing economic contraction."
-  },
-  "LEADING INDICATORS FLASH RED - ECONOMISTS WARN OF CONTRACTION": {
-    blurb: "Leading economic indicators turned negative as economists warned of impending contraction.",
-    analysis: "The data confirms what markets feared. Recession is coming. Growth stocks suffer, defensive assets rise."
-  },
-  "CONSUMER SPENDING REBOUNDS - SOFT LANDING IN SIGHT": {
-    blurb: "Consumer spending unexpectedly rebounded, raising hopes for a soft economic landing.",
-    analysis: "The consumer saves the economy. Soft landing hopes revive. Risk-on trades return cautiously."
-  },
-  "RECESSION OFFICIALLY DECLARED - NBER CONFIRMS TWO NEGATIVE QUARTERS": {
-    blurb: "The National Bureau of Economic Research officially declared a recession after two negative quarters.",
-    analysis: "It's official. Recession trades dominate. Defensive stocks, gold, and bonds outperform. Growth crushed."
-  },
-  "ECONOMY AVOIDS RECESSION - GROWTH RESUMES": {
-    blurb: "The economy avoided recession as GDP growth resumed, confounding pessimistic forecasts.",
-    analysis: "The bears were wrong. Growth comes back. Risk assets rally hard as recession fears evaporate."
-  },
+  "GDP GROWTH SLOWS FOR THIRD CONSECUTIVE QUARTER": { title: "Economic growth slows for a third quarter", summary: why.weakGrowth },
+  "LEADING INDICATORS FLASH RED - ECONOMISTS WARN OF CONTRACTION": { title: "Economists warn the economy may shrink", summary: why.weakGrowth },
+  "CONSUMER SPENDING REBOUNDS - SOFT LANDING IN SIGHT": { title: "Shoppers spend again and ease fears of a slump", summary: why.softGrowth },
+  "RECESSION OFFICIALLY DECLARED - NBER CONFIRMS TWO NEGATIVE QUARTERS": { title: "Economy enters recession after six months of decline", summary: why.weakGrowth },
+  "ECONOMY AVOIDS RECESSION - GROWTH RESUMES": { title: "Economy starts growing again and avoids recession", summary: why.softGrowth },
 
   // Bank Contagion Story
-  "REGIONAL BANK SHARES PLUNGE ON DEPOSIT OUTFLOW REPORTS": {
-    blurb: "Regional bank stocks collapsed after reports of accelerating deposit outflows sparked contagion fears.",
-    analysis: "Bank runs in the social media age spread fast. Contagion fears hit all banks. Flight to safety begins."
-  },
-  "SECOND MAJOR BANK HALTS WITHDRAWALS - PANIC SPREADS": {
-    blurb: "A second major bank froze withdrawals as panic spread through the banking sector.",
-    analysis: "Two banks down means systemic crisis. FDIC scrambling. Markets fear who's next. Gold and crypto surge."
-  },
+  "REGIONAL BANK SHARES PLUNGE ON DEPOSIT OUTFLOW REPORTS": { title: "Bank shares fall on reports of heavy withdrawals", summary: why.bankRisk },
+  "SECOND MAJOR BANK HALTS WITHDRAWALS - PANIC SPREADS": { title: "Second major bank stops customers taking out cash", summary: why.bankRisk },
   "FDIC ANNOUNCES ENHANCED DEPOSIT INSURANCE - FEARS EASE": {
-    blurb: "The FDIC announced enhanced deposit insurance measures that calmed banking sector fears.",
-    analysis: "Government backstop works. Confidence returns. Bank stocks stabilize as contagion fears fade."
+    title: "US expands protection for bank deposits",
+    summary: "More of each customer’s savings will be protected if their bank fails. That gives people less reason to withdraw cash in a panic."
   },
-  "MAJOR BANK DECLARES INSOLVENCY - FED INTERVENES": {
-    blurb: "A major bank declared insolvency as the Federal Reserve took emergency intervention measures.",
-    analysis: "Too big to fail activated. Fed prints to save the system. Banks stabilize but moral hazard grows."
-  },
-  "EMERGENCY BANK MERGER PREVENTS COLLAPSE - CRISIS CONTAINED": {
-    blurb: "An emergency merger between major banks prevented collapse and contained the crisis.",
-    analysis: "Consolidation saves the day. Crisis contained but banking sector forever changed. Stability returns."
-  },
+  "MAJOR BANK DECLARES INSOLVENCY - FED INTERVENES": { title: "Major bank can’t cover debts and central bank steps in", summary: why.bankruptcy },
+  "EMERGENCY BANK MERGER PREVENTS COLLAPSE - CRISIS CONTAINED": { title: "Emergency deal combines banks to prevent collapse", summary: why.bankAid },
 
   // Housing Crash Story
-  "MORTGAGE APPLICATIONS HIT 20-YEAR LOW - AFFORDABILITY CRISIS": {
-    blurb: "Mortgage applications dropped to a 20-year low as housing affordability reached crisis levels.",
-    analysis: "No one can afford houses anymore. The housing market is freezing. Prices must adjust eventually."
-  },
-  "HOME PRICES DROP 15% IN MAJOR METROS - SELLERS PANIC": {
-    blurb: "Home prices fell 15% in major metropolitan areas as sellers rushed to exit the market.",
-    analysis: "The housing correction is real. Sellers panic, buyers wait. Wealth effect hits consumer spending."
-  },
-  "FED SIGNALS RATE CUTS - HOUSING MARKET STABILIZES": {
-    blurb: "Federal Reserve signals of rate cuts stabilized the housing market and revived buyer interest.",
-    analysis: "Lower rates save housing. Affordability improves. The market finds a floor. Crisis averted."
-  },
-  "HOUSING MARKET CRASHES 30% - 2008 COMPARISONS MOUNT": {
-    blurb: "Housing prices crashed 30% from peaks as analysts drew comparisons to the 2008 crisis.",
-    analysis: "2008 flashbacks trigger broader market fears. Bank exposure to mortgages becomes focus. Contagion risk rises."
-  },
-  "GOVERNMENT ANNOUNCES BUYER TAX CREDITS - MARKET BOTTOMS": {
-    blurb: "Government tax credits for homebuyers helped establish a market bottom in housing prices.",
-    analysis: "Policy intervention creates floor. Housing stabilizes. Consumer confidence improves. Recovery begins."
-  },
+  "MORTGAGE APPLICATIONS HIT 20-YEAR LOW - AFFORDABILITY CRISIS": { title: "Home loan applications fall to a 20-year low", summary: why.homeLoan },
+  "HOME PRICES DROP 15% IN MAJOR METROS - SELLERS PANIC": { title: "Home prices drop 15% in major cities", summary: why.housing },
+  "FED SIGNALS RATE CUTS - HOUSING MARKET STABILIZES": { title: "Housing market steadies as US hints at cheaper loans", summary: why.rateCutHint },
+  "HOUSING MARKET CRASHES 30% - 2008 COMPARISONS MOUNT": { title: "Home prices plunge 30%", summary: why.housing },
+  "GOVERNMENT ANNOUNCES BUYER TAX CREDITS - MARKET BOTTOMS": { title: "Tax relief for buyers helps stop home prices falling", summary: why.softGrowth },
 
   // Room-Temperature Superconductor Story
   "KOREAN LAB CLAIMS ROOM-TEMPERATURE SUPERCONDUCTOR - SKEPTICISM HIGH": {
@@ -1865,40 +1710,19 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   // STORIES - LEGENDARY MOON STORIES
 
   // BTC Fed Adoption Story
-  "WHISPERS FROM DC - MAJOR CRYPTO POLICY SHIFT IMMINENT": {
-    blurb: "Washington insiders reported imminent major policy changes regarding cryptocurrency regulation.",
-    analysis: "DC whispers move markets. If the Fed is considering crypto, the game changes completely."
-  },
-  "SENATE CONFIRMS FED EXPLORING BITCOIN RESERVE": {
-    blurb: "A Senate hearing confirmed the Federal Reserve is actively exploring Bitcoin as a reserve asset.",
-    analysis: "The Fed taking Bitcoin seriously is the ultimate legitimization. Institutional floodgates opening."
-  },
-  "FED CHAIR - \"NO PLANS FOR CRYPTO ADOPTION\", MEETINGS ROUTINE": {
-    blurb: "The Federal Reserve Chair dismissed crypto adoption rumors as routine policy discussions.",
-    analysis: "Hopes crushed. The rumor was just a rumor. Bitcoin gives back all gains. Back to square one."
-  },
+  "WHISPERS FROM DC - MAJOR CRYPTO POLICY SHIFT IMMINENT": { title: "Reports suggest US could change its crypto rules", summary: why.cryptoRules },
+  "SENATE CONFIRMS FED EXPLORING BITCOIN RESERVE": { title: "US central bank considers keeping Bitcoin in reserve", summary: why.coinReserve },
+  "FED CHAIR - \"NO PLANS FOR CRYPTO ADOPTION\", MEETINGS ROUTINE": { title: "US central bank denies plans to adopt crypto", summary: why.reserveTalk },
   "US FEDERAL RESERVE ADOPTS BITCOIN STANDARD": {
-    blurb: "The Federal Reserve officially adopted Bitcoin as a reserve currency standard.",
-    analysis: "The world changes today. Dollar hegemony ends. Bitcoin becomes global reserve. Price goes vertical."
+    title: "US central bank adopts Bitcoin as a currency standard",
+    summary: "The central bank will use Bitcoin as a reference for its money. Traders expect the bank to need a large supply of coins to make that work."
   },
-  "FED ADDS BTC TO RESERVES BUT NO STANDARD - MARKETS MIXED": {
-    blurb: "The Fed added Bitcoin to reserves but stopped short of adopting it as a standard.",
-    analysis: "Halfway measure. Bullish but not moon material. Bitcoin rallies but expectations were higher."
-  },
+  "FED ADDS BTC TO RESERVES BUT NO STANDARD - MARKETS MIXED": { title: "US central bank adds Bitcoin to its savings", summary: why.coinReserve },
 
   // Tesla Robotaxi Story
-  "TESLA INSIDERS BUYING SHARES AHEAD OF MYSTERIOUS EVENT": {
-    blurb: "Tesla insiders accumulated shares ahead of a mysterious upcoming company announcement.",
-    analysis: "Insider buying signals confidence. Something big is coming. Tesla volatility about to spike."
-  },
-  "FSD V13 ACHIEVES ZERO INTERVENTIONS IN 1 MILLION MILES": {
-    blurb: "Tesla's Full Self-Driving V13 completed one million miles without a single human intervention.",
-    analysis: "FSD finally works. The robotaxi dream becomes possible. Tesla's valuation thesis validated."
-  },
-  "FSD DEMO CRASHES INTO TRAFFIC CONE - MUSK DOWNPLAYS INCIDENT": {
-    blurb: "Tesla's FSD demonstration ended embarrassingly when the vehicle struck a traffic cone.",
-    analysis: "Demo disaster. FSD still not ready. Years more development needed. Tesla bulls humbled again."
-  },
+  "TESLA INSIDERS BUYING SHARES AHEAD OF MYSTERIOUS EVENT": { title: "Tesla executives buy shares before a mystery event", summary: why.stockPrice },
+  "FSD V13 ACHIEVES ZERO INTERVENTIONS IN 1 MILLION MILES": { title: "Tesla cars drive a million miles without human help", summary: why.robot },
+  "FSD DEMO CRASHES INTO TRAFFIC CONE - MUSK DOWNPLAYS INCIDENT": { title: "Tesla’s self-driving car hits a cone during demo", summary: why.taxiDelay },
   "TESLA ROBOTAXI LAUNCHES WORLDWIDE - UBER DECLARES BANKRUPTCY": {
     blurb: "Tesla launched robotaxi service globally as ride-sharing competitors faced existential crisis.",
     analysis: "Tesla wins transportation. Uber obsolete. Tesla becomes a mobility platform. Valuation goes exponential."
@@ -1925,31 +1749,19 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     blurb: "A biotech firm successfully reversed human aging in clinical trials.",
     analysis: "Immortality achieved. Society changes forever. Biotech valuation goes to infinity. Historic moment."
   },
-  "FDA BLOCKS IMMORTALITY TREATMENT - LONG-TERM EFFECTS UNKNOWN": {
-    blurb: "The FDA blocked the immortality treatment citing unknown long-term effects.",
-    analysis: "Regulatory block on immortality. Treatment works but can't be sold. Biotech deflates on bureaucracy."
-  },
+  "FDA BLOCKS IMMORTALITY TREATMENT - LONG-TERM EFFECTS UNKNOWN": { title: "US blocks anti-aging treatment over long-term risks", summary: why.drugDelay },
 
   // Lithium EV Mandate Story
   "AUTO INDUSTRY INSIDERS BUYING LITHIUM FUTURES": {
     blurb: "Auto industry executives were detected accumulating large lithium futures positions.",
     analysis: "Insiders know something about EV policy. Lithium positioning suggests major mandate coming."
   },
-  "LEAKED DRAFT REVEALS MANDATORY EV TRANSITION BY 2030": {
-    blurb: "A leaked policy draft revealed plans for mandatory electric vehicle transition by 2030.",
-    analysis: "EV mandate confirmed. Lithium demand explodes. Oil's death sentence signed. Tesla vindicated."
-  },
-  "LOBBYISTS DERAIL EV MANDATE - PROPOSAL SHELVED INDEFINITELY": {
-    blurb: "Oil industry lobbyists successfully derailed the EV mandate legislation.",
-    analysis: "Big Oil wins again. EV transition delayed. Lithium gives back gains. Oil stabilizes."
-  },
-  "GLOBAL EV MANDATE PASSED - LITHIUM SHORTAGE IMMINENT": {
-    blurb: "A global EV mandate passed, creating an immediate lithium supply shortage.",
-    analysis: "Lithium is the new oil. Shortage guarantees price explosion. Mining stocks become the new tech stocks."
-  },
+  "LEAKED DRAFT REVEALS MANDATORY EV TRANSITION BY 2030": { title: "Leaked plan would require electric cars by 2030", summary: why.cars },
+  "LOBBYISTS DERAIL EV MANDATE - PROPOSAL SHELVED INDEFINITELY": { title: "Lawmakers drop plan to require electric cars", summary: why.cars },
+  "GLOBAL EV MANDATE PASSED - LITHIUM SHORTAGE IMMINENT": { title: "New electric car rule raises fears of a lithium shortage", summary: why.batteries },
   "CHINA FLOODS MARKET WITH LITHIUM RESERVES - PRICES CRASH": {
-    blurb: "China released strategic lithium reserves, flooding the market and crashing prices.",
-    analysis: "China playing commodity games. Lithium oversupplied overnight. Western miners crushed."
+    title: "China releases stored lithium and prices fall sharply",
+    summary: "Battery makers now have more places to get lithium. Miners may have to lower prices to compete with the newly released supply."
   },
 
   // Defense Aliens Story
@@ -1975,22 +1787,10 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   },
 
   // Biotech Cancer Cure Story
-  "FDA FAST-TRACKING MYSTERIOUS NEW DRUG APPLICATION": {
-    blurb: "The FDA announced fast-track review for an undisclosed new drug application.",
-    analysis: "Fast-track signals something special. Biotech speculation intensifies. Could be transformative."
-  },
-  "PHASE 3 RESULTS - 95% REMISSION RATE ACROSS ALL CANCER TYPES": {
-    blurb: "Phase 3 trials showed 95% remission rate across all tested cancer types.",
-    analysis: "Universal cancer cure data is unprecedented. Biotech goes parabolic. Healthcare transformed."
-  },
-  "FDA DEMANDS ADDITIONAL 2-YEAR SAFETY STUDY - APPROVAL DELAYED": {
-    blurb: "The FDA demanded additional safety studies, delaying approval by at least two years.",
-    analysis: "Regulatory delay crushes momentum. Biotech deflates. Investors don't wait two years."
-  },
-  "FDA APPROVES UNIVERSAL CANCER CURE - HEALTHCARE TRANSFORMED": {
-    blurb: "The FDA approved a universal cancer cure, fundamentally transforming healthcare.",
-    analysis: "Cancer cured. Historic moment. Biotech moons. Old oncology stocks collapse as new paradigm wins."
-  },
+  "FDA FAST-TRACKING MYSTERIOUS NEW DRUG APPLICATION": { title: "US speeds up review of mysterious new medicine", summary: why.drugs },
+  "PHASE 3 RESULTS - 95% REMISSION RATE ACROSS ALL CANCER TYPES": { title: "Researchers report promising late-stage cancer trial", summary: why.trialHopes },
+  "FDA DEMANDS ADDITIONAL 2-YEAR SAFETY STUDY - APPROVAL DELAYED": { title: "US requests two more years of safety tests", summary: why.drugDelay },
+  "FDA APPROVES UNIVERSAL CANCER CURE - HEALTHCARE TRANSFORMED": { title: "US approves experimental cancer treatment", summary: why.drugYes },
   "RARE FATAL SIDE EFFECTS EMERGE IN POST-APPROVAL DATA": {
     blurb: "Post-approval data revealed rare but fatal side effects from the cancer treatment.",
     analysis: "Side effects kill the dream. Treatment recalled. Biotech collapses on safety failure."
@@ -1999,70 +1799,34 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   // STORIES - CRASH STORIES
 
   // BTC Satoshi Dump Story
-  "BLOCKCHAIN ANALYSTS TRACKING DORMANT WHALE WALLET": {
-    blurb: "Blockchain analysts detected activity in a dormant whale wallet containing massive Bitcoin holdings.",
-    analysis: "Dormant whale awakening creates fear. If this is Satoshi, the implications are enormous."
-  },
-  "100K BTC NOW ON EXCHANGES - MASSIVE SELL PRESSURE BUILDING": {
-    blurb: "One hundred thousand Bitcoin moved to exchanges, building unprecedented sell pressure.",
-    analysis: "Massive supply hitting exchanges. The order books can't absorb this. Crash incoming."
-  },
+  "BLOCKCHAIN ANALYSTS TRACKING DORMANT WHALE WALLET": { title: "Huge Bitcoin account shows activity after years of silence", summary: why.coinSale },
+  "100K BTC NOW ON EXCHANGES - MASSIVE SELL PRESSURE BUILDING": { title: "Traders fear a sale as 100,000 Bitcoin reach trading sites", summary: why.coinSale },
   "FALSE ALARM - WALLET WAS EXCHANGE COLD STORAGE ROTATION": {
-    blurb: "The whale activity was identified as routine exchange cold storage rotation.",
-    analysis: "False alarm. Not a dump, just housekeeping. Bitcoin relief rally as fear evaporates."
+    title: "Bitcoin transfer was routine storage move",
+    summary: "Trading sites sometimes move customers’ coins between accounts for safekeeping. This time the transfer didn’t put any extra coins up for sale."
   },
-  "SATOSHI'S WALLET DUMPS 1 MILLION BTC ON MARKET": {
-    blurb: "The original Satoshi wallet dumped one million Bitcoin onto the market in a single transaction.",
-    analysis: "Satoshi selling is the ultimate bearish signal. Bitcoin's founder abandoning the project. Existential crisis."
-  },
-  "BLACKROCK ABSORBS ENTIRE SELL WALL - BTC STABILIZES": {
-    blurb: "BlackRock's Bitcoin fund absorbed the entire sell wall, stabilizing prices.",
-    analysis: "Institutional demand saves the day. BlackRock is the new whale. Bitcoin found its floor."
-  },
+  "SATOSHI'S WALLET DUMPS 1 MILLION BTC ON MARKET": { title: "Bitcoin creator’s account sells a million coins", summary: why.coinDump },
+  "BLACKROCK ABSORBS ENTIRE SELL WALL - BTC STABILIZES": { title: "BlackRock buys the available Bitcoin and price steadies", summary: why.coinBuying },
 
   // Tesla Bankruptcy Story
-  "TESLA EXECUTIVES QUIETLY SELLING SHARES": {
-    blurb: "Multiple Tesla executives were detected quietly selling their stock holdings.",
-    analysis: "Insider selling is never bullish. Executives know something. Time to pay attention."
-  },
-  "BONDHOLDERS DEMAND IMMEDIATE DEBT REPAYMENT": {
-    blurb: "Tesla bondholders triggered early repayment clauses demanding immediate debt settlement.",
-    analysis: "Liquidity crisis. If Tesla can't pay bondholders, bankruptcy enters the conversation."
-  },
-  "SAUDI PIF OFFERS $50B LIFELINE - NEGOTIATIONS BEGIN": {
-    blurb: "Saudi Arabia's Public Investment Fund offered a $50 billion lifeline to Tesla.",
-    analysis: "White knight arrives. Saudi money could save Tesla. Stock stabilizes on rescue hopes."
-  },
-  "TESLA DECLARES BANKRUPTCY - ELON FORCED TO STEP DOWN": {
-    blurb: "Tesla filed for bankruptcy protection as Elon Musk was forced to resign as CEO.",
-    analysis: "Tesla without Elon. Bankruptcy wipes shareholders. The EV revolution leader falls. Historic collapse."
-  },
+  "TESLA EXECUTIVES QUIETLY SELLING SHARES": { title: "Tesla executives sell their shares", summary: why.stockPrice },
+  "BONDHOLDERS DEMAND IMMEDIATE DEBT REPAYMENT": { title: "Lenders demand Tesla repay its debt now", summary: why.cashNeed },
+  "SAUDI PIF OFFERS $50B LIFELINE - NEGOTIATIONS BEGIN": { title: "Saudi investment fund offers Tesla $50 billion rescue", summary: why.credit },
+  "TESLA DECLARES BANKRUPTCY - ELON FORCED TO STEP DOWN": { title: "Tesla goes bankrupt and Musk steps down", summary: why.bankruptcy },
   "MUSK SELLS SPACEX STAKE TO SAVE TESLA - CRISIS AVERTED": {
-    blurb: "Elon Musk sold his SpaceX stake to inject capital into Tesla, averting bankruptcy.",
-    analysis: "Elon saves Tesla with SpaceX money. The ultimate sacrifice. Tesla survives but Elon diminished."
+    title: "Musk sells SpaceX shares to rescue Tesla",
+    summary: "Musk is using the proceeds to cover Tesla’s debts. The company can keep operating without an immediate bankruptcy."
   },
 
   // Altcoins Tether Collapse Story
-  "STABLECOIN AUDIT RESULTS DELAYED INDEFINITELY": {
-    blurb: "Tether delayed the release of its audit results indefinitely, sparking concerns.",
-    analysis: "Delayed audits mean hidden problems. Tether backing questions resurface. Crypto stability at risk."
-  },
-  "DOJ OPENS CRIMINAL INVESTIGATION INTO TETHER RESERVES": {
-    blurb: "The Department of Justice opened a criminal investigation into Tether's reserve claims.",
-    analysis: "DOJ investigation is serious. If Tether isn't backed, the entire crypto market's liquidity is fake."
-  },
+  "STABLECOIN AUDIT RESULTS DELAYED INDEFINITELY": { title: "Checks on dollar-linked coin face indefinite delay", summary: why.stableCheck },
+  "DOJ OPENS CRIMINAL INVESTIGATION INTO TETHER RESERVES": { title: "US investigates money backing Tether", summary: why.stableCheck },
   "TETHER RELEASES FULL THIRD-PARTY AUDIT - 95% BACKED": {
-    blurb: "Tether released a comprehensive third-party audit showing 95% reserve backing.",
-    analysis: "Mostly backed is good enough. Tether survives. Crypto exhales as systemic risk fades."
+    title: "Review finds only 95 cents backing each Tether dollar",
+    summary: "There’s a small gap between the money available and what customers expect to get back. If everyone cashed out now, there wouldn’t be enough to pay in full."
   },
-  "TETHER COLLAPSE - CRYPTO LIQUIDITY CRISIS UNFOLDS": {
-    blurb: "Tether collapsed as it was revealed reserves did not exist, triggering a crypto liquidity crisis.",
-    analysis: "The crypto house of cards falls. Tether was the foundation. Everything built on it crashes."
-  },
-  "TETHER FREEZES REDEMPTIONS - ORDERLY WIND-DOWN BEGINS": {
-    blurb: "Tether froze redemptions and announced an orderly wind-down of operations.",
-    analysis: "Controlled demolition better than panic collapse. Crypto suffers but systemic contagion contained."
-  },
+  "TETHER COLLAPSE - CRYPTO LIQUIDITY CRISIS UNFOLDS": { title: "Tether collapses and crypto traders struggle to cash out", summary: why.coinPayout },
+  "TETHER FREEZES REDEMPTIONS - ORDERLY WIND-DOWN BEGINS": { title: "Tether stops exchanging coins for dollars as it shuts down", summary: why.coinPayout },
 
   // Oil Free Energy Story
   "ENERGY STARTUP DEMO SCHEDULED FOR MAJOR INVESTORS": {
@@ -2136,8 +1900,8 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     analysis: "Major offensive could change the war. Oil spikes on disruption fears. Defense rallies."
   },
   "OPERATION DAYBREAK LAUNCHED - 10,000 DRONE SWARMS HIT REFINERIES, KREMLIN, MILITARY BASES": {
-    blurb: "Ukraine launched Operation Daybreak with unprecedented drone swarms striking deep into Russia.",
-    analysis: "The largest drone attack in history. Oil refineries burning. War escalation maximum. Chaos reigns."
+    title: "Thousands of drones hit Russian oil and military sites",
+    summary: "Oil refineries turn crude oil into usable fuels. Damaged refineries may delay fuel deliveries, while military suppliers could get new orders."
   },
   "OPERATION DAYBREAK INTERCEPTED - RUSSIA CLAIMS TOTAL AIR DEFENSE SUCCESS": {
     blurb: "Russia claimed complete interception of the Ukrainian drone offensive.",
@@ -2269,26 +2033,11 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   // NEW EVENT CHAINS - RUMORS & OUTCOMES
 
   // --- Chain 1: geo_trade_war (US-India) ---
-  "US-INDIA TARIFF ESCALATION: WHITE HOUSE THREATENS 200% DUTIES ON INDIAN TECH EXPORTS": {
-    blurb: "The White House threatened 200% tariffs on Indian tech exports amid escalating trade tensions.",
-    analysis: "Massive tariff threat rattles supply chains. Indian IT outsourcing firms plunge. US tech costs could spike if duties take effect."
-  },
-  "FULL TRADE WAR: US SLAPS 200% TARIFFS ON INDIA - INDIA RETALIATES WITH TECH BAN": {
-    blurb: "The US imposed 200% tariffs on India, which retaliated by banning American tech products.",
-    analysis: "Full-scale trade war disrupts $200B in bilateral trade. Global supply chains fracture. Defensive sectors and gold rally hard."
-  },
-  "PARTIAL DEAL: US AND INDIA AGREE TO LIMITED TARIFFS, MARKETS EXHALE": {
-    blurb: "The US and India reached a partial trade deal with limited tariffs, easing market fears.",
-    analysis: "Compromise avoids worst-case scenario. Markets recover on relief but uncertainty lingers. Trade-sensitive stocks bounce modestly."
-  },
-  "TRADE BREAKTHROUGH: INDIA OPENS MARKETS, US DROPS ALL THREATS": {
-    blurb: "India agreed to open its markets fully as the US withdrew all tariff threats.",
-    analysis: "Best possible outcome for markets. India-exposed multinationals surge. Free trade narrative strengthens global risk appetite."
-  },
-  "INDIA PLAYS WILDCARD: JOINS BRICS TRADE BLOC, DUMPS DOLLAR FOR SETTLEMENTS": {
-    blurb: "India joined the BRICS trade bloc and abandoned the US dollar for trade settlements.",
-    analysis: "De-dollarization accelerates dramatically. Dollar index drops as major economy exits dollar system. Gold and crypto surge as hedges."
-  },
+  "US-INDIA TARIFF ESCALATION: WHITE HOUSE THREATENS 200% DUTIES ON INDIAN TECH EXPORTS": { title: "US threatens 200% tax on tech imports from India", summary: why.tariff },
+  "FULL TRADE WAR: US SLAPS 200% TARIFFS ON INDIA - INDIA RETALIATES WITH TECH BAN": { title: "US imposes 200% tax and India responds with tech ban", summary: why.tariff },
+  "PARTIAL DEAL: US AND INDIA AGREE TO LIMITED TARIFFS, MARKETS EXHALE": { title: "US and India agree to limit import taxes", summary: why.truce },
+  "TRADE BREAKTHROUGH: INDIA OPENS MARKETS, US DROPS ALL THREATS": { title: "India opens markets and US drops tax threat", summary: why.truce },
+  "INDIA PLAYS WILDCARD: JOINS BRICS TRADE BLOC, DUMPS DOLLAR FOR SETTLEMENTS": { title: "India joins BRICS trade group and stops paying in dollars", summary: why.goldCurrency },
   // --- Chain 2: geo_africa_coup (Lithium Mine) ---
   "MILITARY COUP IN PROGRESS: WORLD'S 2ND LARGEST LITHIUM MINE SURROUNDED BY TANKS": {
     blurb: "Military forces surrounded the world's second-largest lithium mine during an active coup attempt.",
@@ -2333,26 +2082,14 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   },
 
   // --- Chain 4: econ_credit_cards ---
-  "CREDIT CARD DELINQUENCIES HIT ALL-TIME HIGH: CONSUMER SPENDING COLLAPSING": {
-    blurb: "Credit card delinquencies reached record levels as consumer spending showed signs of collapse.",
-    analysis: "Consumer credit stress signals recession. Bank stocks drop on loss provisions. Retail and discretionary sectors face demand destruction."
-  },
-  "CONSUMER CREDIT CRISIS: BANKS TIGHTEN LENDING, RECESSION FEARS SPIKE": {
-    blurb: "Banks sharply tightened lending standards as the consumer credit crisis deepened recession fears.",
-    analysis: "Credit crunch amplifies economic slowdown. Small businesses lose access to capital. Recession probability models flash red across Wall Street."
-  },
+  "CREDIT CARD DELINQUENCIES HIT ALL-TIME HIGH: CONSUMER SPENDING COLLAPSING": { title: "Record numbers miss credit card payments as spending falls", summary: why.debts },
+  "CONSUMER CREDIT CRISIS: BANKS TIGHTEN LENDING, RECESSION FEARS SPIKE": { title: "Banks tighten lending rules and raise fears of a slump", summary: why.credit },
   "FED EMERGENCY BACKSTOP: CREDIT FACILITY PREVENTS CONTAGION": {
-    blurb: "The Federal Reserve launched an emergency credit facility to prevent consumer debt contagion.",
-    analysis: "Fed intervention stabilizes credit markets. Bank stocks recover on backstop guarantee. Moral hazard concerns mount but crisis averted short-term."
+    title: "US emergency loans stop credit problems from spreading",
+    summary: "Banks have access to emergency cash to bridge the gap left by late payments. They can keep lending while borrowers catch up."
   },
-  "CREDIT SCARE OVERBLOWN: DELINQUENCIES PLATEAU, CONSUMER RESILIENT": {
-    blurb: "Credit card delinquencies plateaued as consumer finances proved more resilient than feared.",
-    analysis: "False alarm triggers relief rally. Consumer discretionary stocks bounce. Banks ease lending restrictions as data normalizes."
-  },
-  "BUY NOW PAY NEVER: MAJOR BNPL PLATFORMS COLLAPSE, FINTECH BLOODBATH": {
-    blurb: "Major buy-now-pay-later platforms collapsed under bad debt, triggering a fintech sector crisis.",
-    analysis: "BNPL model implodes as defaults surge. Fintech valuations crater. Traditional banks benefit as alternative lending credibility destroyed."
-  },
+  "CREDIT SCARE OVERBLOWN: DELINQUENCIES PLATEAU, CONSUMER RESILIENT": { title: "Late payments stop rising and shoppers keep spending", summary: why.softGrowth },
+  "BUY NOW PAY NEVER: MAJOR BNPL PLATFORMS COLLAPSE, FINTECH BLOODBATH": { title: "Major buy-now-pay-later companies collapse", summary: why.debts },
   // --- Story: story_gold_synthesis ---
   "CERN PAPER CLAIMS GOLD SYNTHESIS FROM LEAD - SCIENTIFIC COMMUNITY STUNNED": {
     blurb: "CERN physicists published a paper claiming successful gold synthesis from lead, stunning the scientific community.",
@@ -2552,51 +2289,24 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   },
 
   // --- Story: story_dollar_crisis ---
-  "DOLLAR INDEX PLUNGES 5% OVERNIGHT - FOREIGN CENTRAL BANKS SELLING": {
-    blurb: "The dollar index plunged 5% overnight as foreign central banks began selling US Treasury holdings.",
-    analysis: "Dollar confidence shaken. Gold and crypto rally as alternative stores of value. Markets dip as the developing situation raises reserve currency questions."
-  },
-  "DOLLAR CRISIS DEEPENS: RESERVE CURRENCY STATUS QUESTIONED FOR FIRST TIME": {
-    blurb: "The dollar crisis deepened as reserve currency status faced serious questioning for the first time.",
-    analysis: "Existential threat to dollar hegemony. Gold, crypto, and commodities surge as alternatives. Capital flight from dollar assets accelerates globally."
-  },
-  "TREASURY SELLOFF WAS HEDGE FUND UNWIND: FUNDAMENTALS UNCHANGED": {
-    blurb: "The Treasury selloff was traced to a massive hedge fund unwind with fundamentals unchanged.",
-    analysis: "Technical selling, not structural crisis. Markets recover sharply on relief. Dollar strength returns as reserve currency fears prove overblown."
-  },
-  "PETRODOLLAR DEAD: SAUDIS ANNOUNCE OIL SALES IN YUAN AND GOLD": {
-    blurb: "Saudi Arabia announced it would accept yuan and gold for oil sales, ending petrodollar exclusivity.",
-    analysis: "Petrodollar system collapses after 50 years. Dollar faces structural decline. Gold surges as monetary anchor. Global financial architecture shifts permanently."
-  },
-  "FED INTERVENES: EMERGENCY RATE HIKE STABILIZES DOLLAR": {
-    blurb: "The Federal Reserve executed an emergency rate hike that stabilized the falling dollar.",
-    analysis: "Aggressive Fed action restores confidence but crushes equities. Higher rates slam growth stocks. Dollar recovers but economic damage from rate shock lingers."
-  },
+  "DOLLAR INDEX PLUNGES 5% OVERNIGHT - FOREIGN CENTRAL BANKS SELLING": { title: "Dollar loses 5% as foreign central banks sell", summary: why.goldReserve },
+  "DOLLAR CRISIS DEEPENS: RESERVE CURRENCY STATUS QUESTIONED FOR FIRST TIME": { title: "Countries question keeping their savings in dollars", summary: why.goldCurrency },
+  "TREASURY SELLOFF WAS HEDGE FUND UNWIND: FUNDAMENTALS UNCHANGED": { title: "Investment fund sold US bonds to close a large bet", summary: why.bonds },
+  "PETRODOLLAR DEAD: SAUDIS ANNOUNCE OIL SALES IN YUAN AND GOLD": { title: "Saudi Arabia agrees to accept gold and Chinese money for oil", summary: why.goldCurrency },
+  "FED INTERVENES: EMERGENCY RATE HIKE STABILIZES DOLLAR": { title: "Emergency US rate rise steadies dollar", summary: why.rateRise },
   "DOLLAR RECOVERS: G7 COORDINATES MASSIVE INTERVENTION": {
     blurb: "The G7 nations coordinated a massive currency intervention that stabilized the dollar.",
     analysis: "Coordinated global response restores confidence. Markets rally on stability. The crisis passes, but it exposed how fragile dollar dominance has become."
   },
   // --- Chain 15: econ_commercial_re ---
-  "COMMERCIAL REAL ESTATE VACANCY HITS 40%: REGIONAL BANKS FACING MASSIVE LOAN LOSSES": {
-    blurb: "Commercial real estate vacancy reached 40% as regional banks faced massive loan write-downs.",
-    analysis: "CRE crisis threatens banking system stability. Regional bank stocks crater. Contagion fears spread to broader financial sector and credit markets."
-  },
-  "REGIONAL BANK CASCADE: 3 BANKS FAIL IN ONE WEEK, FDIC OVERWHELMED": {
-    blurb: "Three regional banks failed in a single week, overwhelming FDIC resolution capacity.",
-    analysis: "Banking crisis accelerates beyond containment. Deposit flight to megabanks intensifies. Systemic risk fears trigger broad market selloff."
-  },
+  "COMMERCIAL REAL ESTATE VACANCY HITS 40%: REGIONAL BANKS FACING MASSIVE LOAN LOSSES": { title: "Four in ten business properties sit empty and banks face losses", summary: why.housing },
+  "REGIONAL BANK CASCADE: 3 BANKS FAIL IN ONE WEEK, FDIC OVERWHELMED": { title: "Three banks fail in a single week", summary: why.bankRisk },
   "OFFICE-TO-HOUSING CONVERSION BOOM: CITIES REPURPOSE EMPTY TOWERS": {
-    blurb: "Cities launched office-to-housing conversion programs to repurpose empty commercial towers.",
-    analysis: "Creative destruction offers silver lining. Construction and renovation firms benefit. Housing supply increase could ease residential affordability crisis."
+    title: "Cities convert empty offices into homes",
+    summary: "Converting offices into apartments gives landlords a new source of rent. That could help them keep paying the banks that financed the buildings."
   },
-  "FED EXTENDS BANK TERM FUNDING: CRISIS KICKED DOWN THE ROAD": {
-    blurb: "The Fed extended its bank term funding program, delaying the commercial real estate reckoning.",
-    analysis: "Temporary fix buys time but solves nothing. Zombie banks persist. Markets rally on short-term relief while structural problems compound quietly."
-  },
-  "BLACKROCK BUYS DISTRESSED PROPERTIES AT PENNIES: \"GENERATIONAL OPPORTUNITY\"": {
-    blurb: "BlackRock purchased distressed commercial properties at steep discounts, calling it a generational opportunity.",
-    analysis: "Wall Street vultures swoop in. Institutional buyers profit from crisis. Wealth concentration accelerates as distressed assets transfer to largest players."
-  },
+  "FED EXTENDS BANK TERM FUNDING: CRISIS KICKED DOWN THE ROAD": { title: "US central bank gives struggling banks longer to repay loans", summary: why.credit },
+  "BLACKROCK BUYS DISTRESSED PROPERTIES AT PENNIES: \"GENERATIONAL OPPORTUNITY\"": { title: "BlackRock buys struggling properties at huge discounts", summary: why.bargain },
 
   // --- Chain 16: ev_solid_state ---
   "SAMSUNG SDI CLAIMS SOLID-STATE BATTERY BREAKTHROUGH: 1,500 MILE RANGE, 5 MINUTE CHARGE": {
@@ -2655,8 +2365,8 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     analysis: "Complete supply loss from OPEC member spikes crude prices. Humanitarian crisis weighs on regional markets. Energy stocks surge on supply fears."
   },
   "NEW GOVERNMENT OPENS OIL FIELDS TO WESTERN COMPANIES - CRUDE FLOODS MARKET": {
-    blurb: "Venezuela's new government opened oil fields to Western companies, flooding the market with crude.",
-    analysis: "Massive new supply crushes oil prices. Energy stocks tumble on oversupply. Consumers benefit from cheaper fuel. OPEC struggles to maintain production cuts."
+    title: "New government lets Western companies pump more oil",
+    summary: "New operators can bring more oil to market. Extra supplies could lower prices for refiners and drivers."
   },
   "STALEMATE: DUAL GOVERNMENTS CLAIM POWER, OIL EXPORTS FROZEN": {
     blurb: "Two rival governments claimed power in Venezuela, freezing all oil exports indefinitely.",
@@ -2669,127 +2379,64 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
 
   // BIOTECH
   "FDA APPROVES HIGH-PROFILE CANCER DRUG": {
-    blurb: "The FDA granted full approval to a breakthrough immunotherapy drug showing 90% remission rates in advanced cancers.",
-    analysis: "FDA approval unlocks billions in revenue. Biotech rallies on the validation of the drug pipeline. NASDAQ gets a lift from the sector's momentum."
+    title: "US approves a new cancer drug",
+    summary: "The drugmaker can now start selling the treatment. Its success could draw more buyers to the biotech fund, which holds shares in drug developers."
   },
   "BIOTECH GIANT RECALLS BLOCKBUSTER DRUG": {
-    blurb: "A leading biotech firm issued a voluntary recall of its top-selling drug after reports of severe liver damage.",
-    analysis: "Drug recalls destroy revenue and invite lawsuits. Biotech plunges on lost sales and legal liability. The sector faces renewed scrutiny from regulators."
+    title: "Major drugmaker recalls a top seller",
+    summary: "The company has to pull a popular medicine from sale. Lost sales and the cost of the recall could cut its profits."
   },
-  "PHARMA MEGA-MERGER: $80B DEAL ANNOUNCED": {
-    blurb: "Two of the world's largest pharmaceutical companies announced an $80 billion merger to create a biotech behemoth.",
-    analysis: "Mega-mergers signal confidence in the sector's future. Biotech rallies on takeout premium speculation. NASDAQ benefits from the M&A activity."
-  },
-  "CLINICAL TRIAL HALTED: SEVERE SIDE EFFECTS": {
-    blurb: "A Phase 3 clinical trial was halted after patients developed serious adverse reactions to the experimental treatment.",
-    analysis: "Trial failures wipe out years of R&D investment. Biotech drops on the pipeline setback. Investors reassess the risk premium on pre-revenue drug companies."
-  },
-  "CRISPR GENE THERAPY CURES PATIENT'S BLINDNESS": {
-    blurb: "A CRISPR-based gene therapy successfully restored sight to a patient with inherited blindness in a landmark procedure.",
-    analysis: "Gene therapy cures validate the entire platform technology. Biotech rallies on the breakthrough. The addressable market for genetic diseases is enormous."
-  },
-  "WHO RAISES PANDEMIC ALERT LEVEL": {
-    blurb: "The World Health Organization raised its pandemic alert to the second-highest level over a novel respiratory pathogen.",
-    analysis: "Pandemic alerts boost biotech on vaccine and treatment demand. Gold rises on fear. Risk assets sell off as lockdown fears resurface. Emerging markets hit hardest."
-  },
-  "PSYCHEDELIC THERAPY LEGALIZED FEDERALLY — PSILOCYBIN STOCKS SURGE": {
-    blurb: "The US federal government legalized psilocybin-assisted therapy for depression and PTSD treatment.",
-    analysis: "A new drug category opens overnight. Biotech companies with psychedelic pipelines surge. It's the biggest mental health policy shift in decades. Early movers in this space win big."
-  },
-  "LIFE EXPECTANCY DROPS FOR 5TH STRAIGHT YEAR IN DEVELOPED NATIONS — EXPERTS BLAME MICROPLASTICS": {
-    blurb: "Life expectancy declined for the fifth consecutive year across developed nations, with researchers pointing to microplastic accumulation.",
-    analysis: "A slow-rolling health crisis boosts biotech research funding. Gold rises on existential fear. Tech and emerging markets dip as consumer spending projections darken."
-  },
+  "PHARMA MEGA-MERGER: $80B DEAL ANNOUNCED": { title: "Drug companies announce $80 billion merger", summary: why.drugDeal },
+  "CLINICAL TRIAL HALTED: SEVERE SIDE EFFECTS": { title: "Severe side effects halt drug trial", summary: why.drugDelay },
+  "CRISPR GENE THERAPY CURES PATIENT'S BLINDNESS": { title: "Gene therapy restores a patient’s sight", summary: why.trialHopes },
+  "WHO RAISES PANDEMIC ALERT LEVEL": { title: "World health officials raise pandemic alert", summary: why.epidemic },
+  "PSYCHEDELIC THERAPY LEGALIZED FEDERALLY — PSILOCYBIN STOCKS SURGE": { title: "New US rules allow psychedelic therapy", summary: why.drugYes },
+  "LIFE EXPECTANCY DROPS FOR 5TH STRAIGHT YEAR IN DEVELOPED NATIONS — EXPERTS BLAME MICROPLASTICS": { title: "Life expectancy falls for a fifth year", summary: why.longevity },
 
   // URANIUM (PRIMARY MOVER)
   "JAPAN RESTARTS 12 NUCLEAR REACTORS": {
-    blurb: "Japan announced plans to restart 12 nuclear reactors, reversing post-Fukushima policy in a major shift toward nuclear energy.",
-    analysis: "Reactor restarts mean massive uranium fuel demand. Uranium surges on the demand shock. Oil dips as nuclear displaces fossil fuel baseload power."
+    title: "Japan restarts 12 nuclear reactors",
+    summary: "The reactors use uranium to make electricity. Restarting them raises demand for nuclear fuel and reduces the need for other fuels."
   },
-  "URANIUM MINE COLLAPSE IN KAZAKHSTAN — GLOBAL SUPPLY CRUNCH": {
-    blurb: "A major uranium mine in Kazakhstan collapsed, taking the world's largest producer partially offline.",
-    analysis: "Kazakhstan produces 40% of global uranium. A mine collapse creates an immediate supply deficit. Uranium spikes on scarcity fears. Gold sympathetically rises."
-  },
-  "SMR STARTUP SECURES $20B IN ORDERS": {
-    blurb: "A small modular reactor startup secured $20 billion in orders from utilities across three continents.",
-    analysis: "SMR orders validate next-gen nuclear technology. Uranium rallies on long-term demand growth. Oil weakens as nuclear gains ground in the energy mix."
-  },
+  "URANIUM MINE COLLAPSE IN KAZAKHSTAN — GLOBAL SUPPLY CRUNCH": { title: "Uranium mine collapse in Kazakhstan threatens fuel supply", summary: why.uraniumLess },
+  "SMR STARTUP SECURES $20B IN ORDERS": { title: "Small nuclear reactor company wins $20 billion in orders", summary: why.uranium },
 
   // DEFENSE (PRIMARY MOVER)
-  "AI WARFARE SYSTEM DEPLOYED BY US MILITARY": {
-    blurb: "The US military deployed its first fully autonomous AI-powered battlefield system to an active theater of operations.",
-    analysis: "AI warfare is the next arms race. Defense stocks surge on the new spending category. Tech benefits from military AI contracts. Tesla rises on autonomous systems correlation."
-  },
-  "CONGRESS SLASHES DEFENSE BUDGET 20%": {
-    blurb: "Congress passed a bipartisan bill cutting the defense budget by 20%, the largest military spending reduction in decades.",
-    analysis: "Budget cuts directly hit defense contractor revenue. Defense stocks plunge. NASDAQ gets a small boost as fiscal hawks redirect spending toward domestic priorities."
-  },
+  "AI WARFARE SYSTEM DEPLOYED BY US MILITARY": { title: "US military starts using AI in combat", summary: why.defense },
+  "CONGRESS SLASHES DEFENSE BUDGET 20%": { title: "Congress cuts military budget by 20%", summary: why.defenseLess },
 
   // CRYPTO (BTC/ALTCOIN DIVERGENCE)
-  "NATION-STATE CAUGHT MINING BTC WITH STOLEN POWER": {
-    blurb: "Intelligence agencies revealed a nation-state had been secretly mining Bitcoin using power stolen from neighboring countries.",
-    analysis: "State-sponsored mining scandals tarnish Bitcoin's image. BTC drops on regulatory fears. Altcoins rally as capital rotates to 'cleaner' alternatives. A rare divergence event."
-  },
-  "BITCOIN LIGHTNING NETWORK HITS 1B TRANSACTIONS": {
-    blurb: "The Bitcoin Lightning Network processed its billionth transaction, proving the scaling solution works at scale.",
-    analysis: "Lightning Network success validates Bitcoin as a payment network, not just a store of value. BTC surges on utility. Altcoins dip as Bitcoin's competitive edge widens."
-  },
-  "ETHEREUM COMPLETES MAJOR UPGRADE, GAS FEES NEAR ZERO": {
-    blurb: "Ethereum completed a landmark protocol upgrade reducing gas fees to near zero, making DeFi accessible to everyone.",
-    analysis: "Near-zero fees make Ethereum the clear smart contract winner. Altcoins surge on renewed DeFi activity. BTC dips slightly as capital rotates into the Ethereum ecosystem."
-  },
+  "NATION-STATE CAUGHT MINING BTC WITH STOLEN POWER": { title: "Government caught using stolen electricity to earn Bitcoin", summary: why.mining },
+  "BITCOIN LIGHTNING NETWORK HITS 1B TRANSACTIONS": { title: "Bitcoin’s fast payment network handles a billion transfers", summary: why.payments },
+  "ETHEREUM COMPLETES MAJOR UPGRADE, GAS FEES NEAR ZERO": { title: "Ethereum upgrade cuts transaction fees to nearly zero", summary: why.cheaperCoin },
   "MASSIVE DEFI EXPLOIT DRAINS $2B FROM PROTOCOLS": {
-    blurb: "Hackers exploited a critical vulnerability across multiple DeFi protocols, draining over $2 billion in user funds.",
-    analysis: "DeFi exploits destroy trust in smart contract platforms. Altcoins crash on contagion fears. BTC rises as a 'safe haven' within crypto. Gold benefits from risk-off sentiment."
+    title: "Hackers steal $2 billion from crypto lending apps",
+    summary: "Customers could lose coins they deposited in the apps. Other owners may rush to sell as they question whether their funds are safe."
   },
 
   // COFFEE (CROSS-CATEGORY)
-  "SHIPPING CRISIS: COFFEE CONTAINERS STRANDED AT SEA": {
-    blurb: "Hundreds of shipping containers carrying coffee beans were stranded at sea due to a major logistics breakdown.",
-    analysis: "Supply disruptions in coffee shipping spike prices immediately. Oil rises on elevated freight demand. Emerging market exporters suffer from the logistics chaos."
-  },
+  "SHIPPING CRISIS: COFFEE CONTAINERS STRANDED AT SEA": { title: "Coffee shipments stuck at sea", summary: why.coffeeLess },
 
   // TECH (EXPANDED)
   "APPLE REPORTS WORST QUARTER IN DECADE": {
-    blurb: "Apple reported its worst quarterly results in ten years, missing revenue and earnings estimates across every product line.",
-    analysis: "Apple missing badly shakes confidence in the entire tech sector. NASDAQ drops on bellwether weakness. Emerging markets fall on reduced Apple supply chain spending."
+    title: "Apple reports its worst quarter in a decade",
+    summary: "Apple earned much less than investors hoped. Its size means a fall in Apple shares can pull down the whole NASDAQ."
   },
   "AI CHIP SHORTAGE HALTS DATA CENTER BUILDS": {
-    blurb: "A critical shortage of AI-specialized chips forced major cloud providers to pause data center construction worldwide.",
-    analysis: "No chips means no AI expansion. NASDAQ falls on growth deceleration. BTC drops as mining hardware gets diverted. Lithium rises on battery storage alternatives."
+    title: "Chip shortage stops work on AI data centers",
+    summary: "Builders can’t get the chips needed to run AI software. Delays could cost computer suppliers sales and slow demand for electricity."
   },
-  "GOOGLE UNVEILS CONSUMER AI PRODUCT, 100M USERS DAY ONE": {
-    blurb: "Google launched a consumer AI assistant that reached 100 million users within 24 hours, the fastest product adoption in history.",
-    analysis: "Fastest adoption ever proves consumer AI demand is real. NASDAQ surges on the AI revenue thesis. BTC benefits from tech enthusiasm spillover."
-  },
-  "FIRST BABY BORN IN SPACE — ORBITAL HOSPITAL OPERATIONAL": {
-    blurb: "The first human baby was born in an orbital hospital aboard a commercial space station.",
-    analysis: "A milestone for space colonization. Biotech surges on the orbital medicine frontier. NASDAQ and Tesla benefit from the space economy expanding beyond cargo to human life."
-  },
+  "GOOGLE UNVEILS CONSUMER AI PRODUCT, 100M USERS DAY ONE": { title: "Google’s new AI app draws 100 million users in one day", summary: why.chips },
+  "FIRST BABY BORN IN SPACE — ORBITAL HOSPITAL OPERATIONAL": { title: "Space hospital reports first birth in orbit", summary: why.spaceLab },
   "DEEPFAKE CEO TRICKS BANK INTO $400M WIRE TRANSFER": {
     blurb: "An AI-generated deepfake of a Fortune 500 CEO convinced a bank to wire $400 million to fraudulent accounts.",
     analysis: "AI fraud at this scale shakes trust in digital identity. Tech dips on regulatory fears. Gold and Bitcoin catch safe-haven bids. Defense rallies on cybersecurity demand."
   },
-  "3D-PRINTED HOUSE BUILT IN 24 HOURS FOR $10,000": {
-    blurb: "A construction startup 3D-printed a complete house in 24 hours for just $10,000, passing all building codes.",
-    analysis: "Construction disruption at this price point could solve the housing crisis. Tech rallies on innovation. Emerging markets benefit most — cheap housing unlocks growth."
-  },
-  "WORLD'S FIRST BRAIN-COMPUTER INTERFACE LETS PARALYZED MAN WALK": {
-    blurb: "A brain-computer interface enabled a paralyzed patient to walk unassisted for the first time in a decade.",
-    analysis: "Neurotech just proved the science fiction is real. Biotech surges on the medical breakthrough. Tech benefits from the convergence of AI and biology."
-  },
-  "AI GENERATES $2B IN FAKE INVOICES — GLOBAL ACCOUNTING FIRMS COMPROMISED": {
-    blurb: "AI-generated fake invoices totaling $2 billion were discovered across major accounting firms worldwide.",
-    analysis: "White-collar AI crime undermines financial trust. NASDAQ drops on fraud liability fears. Gold and crypto rally as trust in traditional finance erodes."
-  },
-  "STARLINK ACHIEVES 1 BILLION SUBSCRIBERS — TELECOM STOCKS CRATER": {
-    blurb: "SpaceX's Starlink reached one billion subscribers worldwide, disrupting traditional telecom companies.",
-    analysis: "Satellite internet at scale disrupts every telecom on earth. Tesla rallies on Musk exposure. NASDAQ benefits from the tech disruption. Emerging markets gain connectivity."
-  },
-  "GOOGLE ACHIEVES QUANTUM ERROR CORRECTION — 1 MILLION QUBIT MILESTONE": {
-    blurb: "Google achieved quantum error correction at one million qubits, making quantum computing practically useful.",
-    analysis: "Quantum computing threatens all current encryption — Bitcoin and altcoins drop on security fears. NASDAQ surges on compute revolution. Defense benefits from quantum military applications."
-  },
+  "3D-PRINTED HOUSE BUILT IN 24 HOURS FOR $10,000": { title: "3D printer builds a $10,000 house in a day", summary: why.robotHouse },
+  "WORLD'S FIRST BRAIN-COMPUTER INTERFACE LETS PARALYZED MAN WALK": { title: "Brain-linked device helps a man walk again", summary: why.trialHopes },
+  "AI GENERATES $2B IN FAKE INVOICES — GLOBAL ACCOUNTING FIRMS COMPROMISED": { title: "AI creates $2 billion in fake bills and fools accounting firms", summary: why.fraud },
+  "STARLINK ACHIEVES 1 BILLION SUBSCRIBERS — TELECOM STOCKS CRATER": { title: "Starlink reaches a billion customers and rival shares fall", summary: why.stockPrice },
+  "GOOGLE ACHIEVES QUANTUM ERROR CORRECTION — 1 MILLION QUBIT MILESTONE": { title: "Google reaches milestone in building more reliable quantum computers", summary: why.quantum },
 
   // LABOR & ECONOMY
   "AMAZON CAVES: $25/HR + BENEFITS — LABOR WINS HISTORIC VICTORY": {
@@ -2805,8 +2452,8 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     analysis: "Contagion across the entire tech sector. NASDAQ craters as every major company faces labor disruption simultaneously. Emerging markets benefit from capital flight. Gold surges on chaos."
   },
   "UBI PILOT IN SPAIN: GDP UP 8%, INFLATION UP 12%": {
-    blurb: "Spain's universal basic income pilot showed GDP growth of 8% alongside 12% inflation, sparking global debate.",
-    analysis: "UBI works but at a cost — growth AND inflation. Gold rallies as inflation hedge. Bitcoin benefits from the 'print money' narrative. Markets see both opportunity and risk."
+    title: "Spain tests basic income as economy grows 8% and prices rise 12%",
+    summary: "Families in the trial received regular cash payments. The economy grew, but prices rose even faster, eating into what that cash could buy."
   },
   "DOCKWORKERS STRIKE ENTERS WEEK 6 — SUPPLY CHAIN CRATERS, SHELVES EMPTY": {
     blurb: "The dockworkers strike entered its sixth week with no resolution in sight. Store shelves are bare and supply chains have collapsed nationwide.",
@@ -2820,247 +2467,244 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     blurb: "The President ordered military personnel to operate ports, bypassing the strike. Both parties condemned the move as an overreach of executive power.",
     analysis: "Ports reopen but at what cost? Gold spikes on political chaos. Defense gets a bump from military deployment. NASDAQ stays pressured — constitutional crisis isn't good for business."
   },
-  "STUDENT LOAN FORGIVENESS: $1.7 TRILLION WIPED — BANKS REEL": {
-    blurb: "The US government announced full forgiveness of $1.7 trillion in student loan debt, shocking financial markets.",
-    analysis: "Banks holding student loan assets take a direct hit — NASDAQ drops. But freed-up consumer spending flows into crypto, gold, and emerging market goods. Mixed bag."
-  },
+  "STUDENT LOAN FORGIVENESS: $1.7 TRILLION WIPED — BANKS REEL": { title: "US cancels $1.7 trillion in student debt and banks face losses", summary: why.debts },
 
   // SCHEDULED EVENTS — ANNOUNCEMENTS
   "FED CHAIR SPEECH TOMORROW — MARKETS BRACE FOR GUIDANCE": {
-    blurb: "The Federal Reserve Chair is scheduled to deliver a major policy speech tomorrow, with markets on edge for forward guidance.",
-    analysis: "Markets position defensively ahead of Fed speeches. Tech dips on rate uncertainty. Gold catches a bid as traders hedge against hawkish surprises."
+    title: "US central bank chief speaks tomorrow",
+    summary: "Traders will listen for clues about interest rates. Lower rates make borrowing cheaper, which could help tech companies pay for expansion."
   },
   "FOMC MEETING CONCLUDES TOMORROW — RATE DECISION DUE": {
-    blurb: "The FOMC meeting concludes tomorrow with a rate decision expected. Traders are pricing in multiple scenarios.",
-    analysis: "FOMC days are the most important on the calendar. Positioning is cautious — nobody wants to be wrong-footed on rates. Volatility premiums expand."
+    title: "US central bank decides interest rates tomorrow",
+    summary: "The decision affects how much it costs to borrow money. A cut could help businesses expand, while a rise could slow spending."
   },
   "NONFARM PAYROLLS DUE TOMORROW — ECONOMISTS SPLIT": {
-    blurb: "The monthly jobs report is due tomorrow with economists deeply divided on whether the labor market is cooling.",
-    analysis: "Jobs data drives Fed policy expectations. A strong number means rates stay higher. A weak number means cuts come sooner. Markets wait and hedge."
+    title: "US jobs report arrives tomorrow",
+    summary: "The report counts new jobs outside farming. More paychecks could mean more spending, while weak hiring could signal slower sales ahead."
   },
   "CPI DATA RELEASE TOMORROW — INFLATION WATCH": {
-    blurb: "Tomorrow's Consumer Price Index release will reveal whether inflation is continuing to cool or reaccelerating.",
-    analysis: "CPI is the single most important data point for rate expectations. Gold positions for inflation protection. Tech fears higher-for-longer if CPI runs hot."
+    title: "US inflation report comes out tomorrow",
+    summary: "The report tracks how quickly everyday prices are rising. Faster increases could lead the central bank to keep borrowing costs high."
   },
   "Q3 GDP REPORT DUE TOMORROW": {
-    blurb: "The Bureau of Economic Analysis will release Q3 GDP data tomorrow, a key measure of economic health.",
-    analysis: "GDP data sets the macro narrative. Strong growth supports stocks but means tighter policy. Contraction triggers recession fears and flight to safety."
+    title: "US economic growth figures arrive tomorrow",
+    summary: "The report measures the goods and services produced from July through September. Growth could point to stronger sales for businesses."
   },
   "BIG TECH EARNINGS WEEK: MEGA-CAPS REPORT TOMORROW": {
-    blurb: "The biggest week of earnings season kicks off tomorrow with mega-cap tech companies set to report results.",
-    analysis: "Mega-cap earnings drive NASDAQ direction. Strong AI revenue numbers could send tech soaring. Any weakness in guidance triggers broad risk-off moves."
+    title: "Big tech companies report profits tomorrow",
+    summary: "Traders want to know whether spending on AI is paying off. Results from these companies can move the whole NASDAQ."
   },
 
   // SCHEDULED EVENTS — OUTCOMES
   "FED CHAIR DOVISH: SIGNALS RATE CUTS ON HORIZON": {
-    blurb: "The Fed Chair signaled that rate cuts are likely in the coming months, citing cooling inflation and labor market balance.",
-    analysis: "Dovish Fed is rocket fuel for risk assets. Lower rates mean cheaper borrowing, higher valuations. Tech, crypto, and growth names surge. Gold retreats as dollar weakens."
+    title: "US central bank hints at cheaper loans",
+    summary: "The bank may lower interest rates soon. Companies that borrow to grow could spend less on interest if the cut happens."
   },
   "FED CHAIR HAWKISH: HIGHER FOR LONGER": {
-    blurb: "The Fed Chair struck a hawkish tone, warning that rates will remain elevated longer than markets expect.",
-    analysis: "Higher for longer crushes rate-sensitive assets. Tech and crypto sell off on rising discount rates. Gold rises as real yields climb. Emerging markets suffer from dollar strength."
+    title: "US central bank plans to keep rates high",
+    summary: "Loans are likely to stay expensive for longer. Companies may delay expansion and shoppers may put off big purchases like cars."
   },
   "FED CUTS RATES 50BPS — RISK ASSETS SURGE": {
-    blurb: "The Federal Reserve cut interest rates by 50 basis points in an aggressive easing move, signaling concern about economic weakness.",
-    analysis: "A 50bps cut is aggressive — the Fed sees trouble ahead but is acting decisively. Risk assets explode higher on cheap money. Altcoins lead the charge. Gold weakens on risk-on."
+    title: "US central bank cuts rates by half a point",
+    summary: "A rate of 5% would fall to 4.5% after a cut this size. Cheaper loans can leave companies with more money to grow."
   },
   "FED HOLDS RATES STEADY — NO SURPRISES": {
-    blurb: "The Federal Reserve held rates unchanged as expected, with no significant changes to forward guidance.",
-    analysis: "A hold was priced in — no surprise means no drama. Markets barely move. The real action comes from the statement and press conference nuances."
+    title: "US central bank keeps interest rates steady",
+    summary: "The cost of borrowing is staying about the same. Businesses that were hoping for cheaper loans will have to wait."
   },
   "FED SURPRISE HIKE — MARKETS REEL": {
-    blurb: "The Federal Reserve shocked markets with an unexpected rate hike, citing persistent inflationary pressures.",
-    analysis: "A surprise hike is a market earthquake. Nobody was positioned for this. Tech crashes on valuation compression. Crypto sells off hard. Gold surges on policy error fears."
+    title: "US central bank unexpectedly raises rates",
+    summary: "New loans could cost more than companies and households planned. That could slow business expansion and sales of expensive items like cars."
   },
   "JOBS REPORT BLOWOUT: 400K ADDED, WAGES UP 5%": {
-    blurb: "The economy added 400,000 jobs with wages surging 5%, far exceeding economist expectations on both measures.",
-    analysis: "Blowout jobs mean the economy is running hot. Stocks rally on consumer strength. Oil rises on demand. But hot wages mean the Fed stays hawkish — a double-edged sword."
+    title: "US adds 400,000 jobs and wages rise 5%",
+    summary: "More people are earning money and workers are getting bigger paychecks. That can mean more customers for businesses."
   },
   "JOBS REPORT INLINE — MARKETS SHRUG": {
-    blurb: "Nonfarm payrolls came in largely as expected, with no major surprises in employment or wage data.",
-    analysis: "Inline data is a non-event. Markets had already priced this in. The Goldilocks outcome — not too hot, not too cold. Carry on."
+    title: "US hiring matches expectations",
+    summary: "Companies added about as many workers as traders expected. That gives investors little reason to change their spending forecasts."
   },
   "JOBS REPORT DISASTER: 50K ADDED, UNEMPLOYMENT SPIKES": {
-    blurb: "Only 50,000 jobs were added as unemployment surged, painting a dire picture of rapid economic deterioration.",
-    analysis: "A jobs disaster signals recession. Stocks crash on earnings fears. Gold and BTC rally as safe havens. Ironically, rate cut expectations boost some risk assets later."
+    title: "US adds only 50,000 jobs as unemployment jumps",
+    summary: "Fewer people are finding work. Families worried about income may cut spending, leaving businesses with fewer sales."
   },
   "CPI COOLS TO 2.1% — SOFT LANDING NARRATIVE HOLDS": {
-    blurb: "Inflation fell to 2.1%, nearly hitting the Fed's target and reinforcing the soft landing thesis.",
-    analysis: "CPI at target is the best possible outcome. Rate cuts are coming. Tech and growth names surge on lower discount rates. Gold falls as inflation hedging unwinds."
+    title: "US inflation slows to 2.1%",
+    summary: "Everyday prices are still rising, just more slowly. That could give the central bank room to lower interest rates."
   },
   "CPI INLINE AT 3.2% — NO CHANGE IN OUTLOOK": {
-    blurb: "CPI held steady at 3.2%, matching consensus forecasts and keeping the macro outlook unchanged.",
-    analysis: "Inline CPI means no change to the rate path. Markets had already priced this in. A quiet day — the real drama is always in the surprises."
+    title: "US inflation matches forecasts at 3.2%",
+    summary: "Prices are rising about as fast as expected. Traders see little reason to change their bets on interest rates."
   },
   "CPI SURGES TO 6.8% — STAGFLATION FEARS IGNITE": {
-    blurb: "Inflation surged to 6.8%, crushing hopes of a soft landing and reviving fears of a 1970s-style stagflation spiral.",
-    analysis: "Stagflation is the worst-case macro scenario. Growth slows but prices surge. Commodities and gold explode higher. Stocks crash — earnings get squeezed from both sides."
+    title: "US inflation jumps to 6.8%",
+    summary: "Everyday costs are climbing quickly, leaving households less to spend elsewhere. The central bank may raise rates even if businesses are struggling."
   },
   "GDP SURGES 5.2% — ECONOMY BOOMING": {
-    blurb: "The economy grew at a stunning 5.2% annualized rate, the strongest quarter of GDP growth in over a decade.",
-    analysis: "Booming GDP lifts corporate earnings across the board. Stocks rally on the growth impulse. Oil rises on demand. Emerging markets benefit from global trade expansion."
+    title: "US economy grows 5.2%",
+    summary: "Businesses are producing more goods and services. Filling those orders may require more workers, equipment and fuel."
   },
   "GDP CONTRACTS -1.8% — RECESSION FEARS MOUNT": {
-    blurb: "The economy contracted at a 1.8% rate, marking the first negative GDP quarter and stoking recession panic.",
-    analysis: "Negative GDP is the R-word trigger. Stocks sell off on earnings fears. Gold and BTC rally as defensive plays. Oil drops on demand destruction. The playbook shifts to survival."
+    title: "US economy shrinks 1.8%",
+    summary: "The country produced fewer goods and services. If the slowdown continues, businesses could lose sales and cut jobs."
   },
   "EARNINGS BLOWOUT: AI REVENUE TRIPLES ACROSS BIG TECH": {
-    blurb: "Big tech companies reported earnings that tripled AI-related revenue, smashing analyst estimates across the board.",
-    analysis: "AI revenue tripling proves the hype is becoming reality. NASDAQ surges on the earnings beats. Tesla and lithium catch a bid on tech optimism spillover."
+    title: "Big tech triples sales from AI",
+    summary: "Customers are spending far more on AI products. That gives investors a reason to expect more orders for chips and computing power."
   },
   "EARNINGS MISS: BIG TECH GUIDANCE SLASHED ON AI SPENDING": {
-    blurb: "Major tech companies slashed forward guidance, warning that massive AI infrastructure spending is eating into margins.",
-    analysis: "Guidance cuts are worse than earnings misses — they're forward-looking. NASDAQ drops hard on margin fears. Gold rises as tech rotation money seeks safety."
+    title: "Big tech cuts forecasts as AI costs climb",
+    summary: "Companies are spending more on AI than they expected. If sales don’t keep up, less of each dollar will end up as profit."
   },
 
   // SCHEDULED EVENTS — ANNOUNCEMENTS (NEW)
   "CASE-SHILLER HOME PRICE INDEX DUE TOMORROW": {
-    blurb: "The S&P Case-Shiller home price index releases tomorrow, providing the most closely watched gauge of US residential real estate prices.",
-    analysis: "Housing data reveals the state of the consumer economy. Rising home prices boost wealth effects and consumer spending. Falling prices trigger recession fears and safe-haven flows."
+    title: "US home price report arrives tomorrow",
+    summary: "The report compares sale prices for the same homes over time. Rising values may make owners feel wealthier but put homes out of reach for new buyers."
   },
   "MICHIGAN CONSUMER SENTIMENT REPORT TOMORROW": {
-    blurb: "The University of Michigan consumer sentiment survey results are due tomorrow, a leading indicator of consumer spending intentions.",
-    analysis: "Consumer confidence drives 70% of GDP. High confidence means more spending on cars, homes, and discretionary goods. A collapse signals consumers are pulling back — recession watch begins."
+    title: "Survey of US shoppers comes out tomorrow",
+    summary: "The survey asks households how they feel about their finances. Worried shoppers may delay big purchases, while confident ones may spend more."
   },
   "10-YEAR TREASURY AUCTION TOMORROW — YIELD WATCH": {
-    blurb: "The US Treasury holds a critical 10-year bond auction tomorrow, with global investors watching demand levels and resulting yields.",
-    analysis: "Treasury auctions set the risk-free rate that everything else is priced off of. Strong demand means lower yields and bullish for risk assets. Weak demand spikes yields and crushes growth stocks."
+    title: "US seeks buyers for 10-year government bonds tomorrow",
+    summary: "Buying a bond means lending money to the government. If few buyers show up, the US may have to offer more interest."
   },
   "WHITE HOUSE CHIP EXPORT REVIEW RESULTS DUE TOMORROW": {
-    blurb: "The White House will announce results of its semiconductor export policy review tomorrow, with potential new restrictions on chip sales to China.",
-    analysis: "Chip export policy determines who gets access to the most critical technology on earth. Eased restrictions boost the entire tech supply chain. New bans escalate the tech cold war and crush emerging market suppliers."
+    title: "US decides chip export rules tomorrow",
+    summary: "A ban could stop chipmakers from selling to some overseas customers. Looser rules would let them compete for more orders."
   },
   "MONTHLY AUTO SALES DATA DUE TOMORROW — EV SHARE IN FOCUS": {
-    blurb: "Monthly US auto sales data releases tomorrow, with particular attention on electric vehicle market share trends.",
-    analysis: "Auto sales are a barometer of consumer health and the EV transition. Record EV share validates the electrification thesis and boosts Tesla and lithium. Weak sales signal consumers can't afford the transition."
+    title: "Car sales report due tomorrow",
+    summary: "The report will show how many buyers chose electric cars. That matters for Tesla and for the lithium used in car batteries."
   },
   "UN CLIMATE SUMMIT FINAL SESSION TOMORROW — CARBON DEAL IN PLAY": {
-    blurb: "The United Nations Climate Change Summit enters its final session tomorrow, with a binding global carbon tax agreement on the table.",
-    analysis: "Climate policy reshapes the entire energy landscape. A carbon tax crushes fossil fuels but supercharges nuclear, lithium, and EVs. Collapsed talks mean business as usual for oil and a setback for clean energy."
+    title: "Countries vote on a carbon tax tomorrow",
+    summary: "The tax would make burning fossil fuels more expensive. A deal could encourage companies to switch from oil to other energy sources."
   },
 
   // SCHEDULED EVENTS — OUTCOMES (NEW)
   "HOME PRICES SURGE 12% YOY — HOUSING BOOM ACCELERATES": {
-    blurb: "The Case-Shiller index showed home prices surging 12% year-over-year, the strongest housing appreciation in over a decade.",
-    analysis: "Surging home prices create a massive wealth effect — homeowners feel richer and spend more. NASDAQ benefits from consumer spending growth. Gold weakens as risk appetite returns."
+    title: "US homes cost 12% more than a year ago",
+    summary: "Owners have gained value on paper. Buyers now need bigger loans, which could leave them less money for other purchases."
   },
   "HOUSING DATA INLINE — PRICES STEADY AT 3% GROWTH": {
-    blurb: "Home prices grew a steady 3% year-over-year, matching economist expectations and showing a balanced housing market.",
-    analysis: "Inline housing data is a non-event. Steady growth means no panic and no euphoria. Markets barely react to data that confirms the existing narrative."
+    title: "Home prices rise 3% as expected",
+    summary: "Homes are getting more expensive at about the pace buyers expected. A steady market makes it easier for builders to plan new projects."
   },
   "HOME PRICES CRATER -8% — WORST DROP SINCE 2008": {
-    blurb: "The Case-Shiller index revealed an 8% year-over-year decline in home prices, the steepest drop since the 2008 financial crisis.",
-    analysis: "Housing crashes destroy consumer wealth and confidence. 2008 comparisons trigger panic selling in equities. Gold and BTC surge as safe havens. Emerging markets sell off on global contagion fears."
+    title: "Home prices drop 8%, the most since 2008",
+    summary: "Some owners may now owe more than their homes are worth. Banks could lose money if borrowers fall behind on payments."
   },
   "CONSUMER CONFIDENCE HITS 5-YEAR HIGH — SPENDING SURGE EXPECTED": {
-    blurb: "The Michigan consumer sentiment index surged to its highest level in five years, signaling a wave of consumer spending ahead.",
-    analysis: "Sky-high confidence means consumers will buy cars, houses, and everything in between. Tesla benefits from discretionary spending. Oil rallies on higher demand expectations. The economy looks bulletproof."
+    title: "Shoppers feel most confident in five years",
+    summary: "Families feel better about jobs and income. That could bring more customers to shops and car dealers."
   },
   "CONSUMER SENTIMENT FLAT — NO CHANGE IN OUTLOOK": {
-    blurb: "Consumer sentiment came in flat, matching prior month readings and offering no new directional signal for the economy.",
-    analysis: "Flat sentiment is a non-event — consumers aren't euphoric or panicking. Markets drift sideways as traders wait for a catalyst that actually moves the needle."
+    title: "Shoppers feel about the same as last month",
+    summary: "Households haven’t changed their outlook much. Retailers have little new evidence that spending will speed up or slow down."
   },
   "CONSUMER CONFIDENCE COLLAPSES TO RECESSION LOWS": {
-    blurb: "Consumer confidence plunged to levels not seen since the last recession, signaling a dramatic pullback in spending intentions.",
-    analysis: "Collapsing confidence is a recession alarm. When consumers stop spending, corporate earnings crater. Tesla and discretionary stocks get hit hardest. Gold rallies as the fear trade kicks in."
+    title: "Shoppers lose confidence in the economy",
+    summary: "Families are more worried about their finances. They may wait to buy cars or electronics, hurting sales."
   },
   "TREASURY AUCTION STRONG: YIELDS DROP AS DEMAND SURGES": {
-    blurb: "The 10-year Treasury auction saw overwhelming demand, pushing yields sharply lower as global investors sought US government debt.",
-    analysis: "Strong Treasury demand means global investors trust the US economy. Lower yields are rocket fuel for growth stocks — cheaper borrowing costs boost valuations across the board. Emerging markets benefit from capital flows."
+    title: "Strong demand lets the US borrow more cheaply",
+    summary: "Many buyers competed to lend money to the government. Lower government borrowing costs can help bring down interest rates on other loans too."
   },
   "TREASURY AUCTION DISASTER: YIELDS SPIKE ON WEAK DEMAND": {
-    blurb: "The 10-year Treasury auction saw anemic demand, causing yields to spike as investors demanded higher compensation for holding US debt.",
-    analysis: "A failed Treasury auction is a warning shot. Spiking yields raise borrowing costs for everyone — mortgages, corporate debt, government spending. NASDAQ drops because higher rates kill growth stock valuations. Gold rallies as fiscal credibility takes a hit."
+    title: "Weak demand drives up US borrowing costs",
+    summary: "The government had to offer more interest to attract lenders. Higher returns on bonds can make stocks less appealing."
   },
   "TREASURY AUCTION MIXED — YIELDS HOLD STEADY": {
-    blurb: "The Treasury auction saw moderate demand with yields holding near recent levels, offering no clear directional signal.",
-    analysis: "A mixed auction is a nothing-burger. Yields hold steady, and the market moves on to the next data point. No drama, no catalyst."
+    title: "US borrowing costs hold steady after bond sale",
+    summary: "Demand was strong enough to keep interest rates roughly unchanged. That gives other borrowers little reason to expect a sudden jump in loan costs."
   },
   "CHIP EXPORT RESTRICTIONS EASED — TECH SUPPLY CHAIN RELIEF": {
-    blurb: "The White House eased semiconductor export restrictions, allowing expanded chip sales to previously restricted markets.",
-    analysis: "Eased export controls unlock massive revenue for US chip companies and their supply chains. NASDAQ surges on restored sales channels. Tesla and lithium benefit from smoother EV component supply. Emerging market tech sectors breathe a sigh of relief."
+    title: "US lets chipmakers sell to more countries",
+    summary: "Fewer restrictions mean tech firms can reach more customers. Extra sales could lift profits at companies in the NASDAQ."
   },
   "NEW CHIP EXPORT BAN ON CHINA — TECH COLD WAR ESCALATES": {
-    blurb: "The White House imposed sweeping new semiconductor export restrictions on China, escalating the technology cold war.",
-    analysis: "New chip bans cut off China's access to advanced technology — and cut off US companies from their biggest customer. NASDAQ drops on lost revenue. Emerging markets tank on supply chain disruption. Gold catches a safe-haven bid."
+    title: "US bans more chip sales to China",
+    summary: "Chipmakers could lose orders from a major market. Customers in China may also struggle to get parts for new products."
   },
   "CHIP EXPORT REVIEW EXTENDS STATUS QUO — NO CHANGES": {
-    blurb: "The semiconductor export policy review concluded with no changes to existing restrictions, maintaining the current trade framework.",
-    analysis: "Status quo is mildly positive — no new restrictions means no new disruptions. Markets drift slightly higher on the relief that the tech cold war didn't escalate further."
+    title: "US keeps chip export rules unchanged",
+    summary: "Chipmakers can keep serving the same customers. Companies hoping to reach new markets will have to wait."
   },
   "EV SHARE HITS ALL-TIME RECORD — LEGACY AUTO IN FREEFALL": {
-    blurb: "Electric vehicles captured a record share of total US auto sales, as legacy automakers reported steep declines in combustion vehicle demand.",
-    analysis: "Record EV share proves the tipping point is here. Tesla surges as the market leader. Lithium demand projections spike. Oil weakens as the transportation fuel transition accelerates. The future is electric."
+    title: "Electric cars take a record share of sales",
+    summary: "More buyers are choosing electric cars over gas models. That means more battery orders and potentially more demand for lithium."
   },
   "AUTO SALES FLAT — EV GROWTH STALLS ON AFFORDABILITY": {
-    blurb: "Monthly auto sales came in flat with EV growth plateauing, as consumers cited affordability concerns slowing the electric transition.",
-    analysis: "Stalling EV growth is a mild negative for the electrification thesis but not a disaster. Tesla holds as the market prices in a slower transition timeline rather than a reversal."
+    title: "Car sales stall as electric models stay expensive",
+    summary: "High prices are putting off some buyers. Slower growth could leave Tesla and battery makers with fewer new orders than planned."
   },
   "AUTO SALES COLLAPSE — CONSUMERS STOP BUYING CARS": {
-    blurb: "Auto sales plunged across all segments as consumers pulled back on major purchases amid economic uncertainty.",
-    analysis: "Collapsing auto sales signal consumers are tapped out. Tesla and lithium crash as the EV demand thesis gets questioned. Oil catches a contrarian bid — if people aren't buying EVs, they're still burning gas."
+    title: "Car sales plunge as buyers hold back",
+    summary: "Dealers are selling far fewer vehicles. If factories cut production, they’ll also need fewer batteries and less lithium."
   },
   "BINDING GLOBAL CARBON TAX PASSED — FOSSIL FUELS CRUSHED": {
-    blurb: "The UN Climate Summit agreed on a binding global carbon tax, imposing direct costs on fossil fuel emissions worldwide.",
-    analysis: "A binding carbon tax is the clean energy moonshot. Oil gets crushed as the cost of emissions eats into margins. Nuclear, lithium, and Tesla surge as the economics permanently shift toward clean energy. This is a structural regime change."
+    title: "Countries agree to tax carbon emissions",
+    summary: "Burning fossil fuels will cost more. Businesses now have a stronger reason to use less oil and invest in cleaner energy."
   },
   "CLIMATE SUMMIT DELIVERS WATERED-DOWN PLEDGE — MARKETS SHRUG": {
-    blurb: "The climate summit concluded with a watered-down emissions pledge, falling short of the binding carbon tax agreement many expected.",
-    analysis: "Another toothless climate pledge is priced in — nobody expected real action. Oil drifts slightly higher on relief. Uranium gets a small bid from nuclear energy commitments buried in the fine print."
+    title: "Climate talks end with a weaker promise",
+    summary: "Countries stopped short of strict new rules. Companies face less immediate pressure to change how they use fuel."
   },
   "CLIMATE TALKS COLLAPSE — NO DEAL REACHED": {
-    blurb: "Climate negotiations collapsed without any agreement, as major economies refused to accept binding emissions targets.",
-    analysis: "Collapsed climate talks mean fossil fuels keep their advantage. Oil rallies on the status quo. Clean energy stocks — uranium, lithium, Tesla — sell off as the policy tailwind disappears. Gold catches a bid on geopolitical uncertainty."
+    title: "Climate talks end without a deal",
+    summary: "There’s no new agreement to limit emissions. Oil users may keep their current plans instead of switching fuels right away."
   },
 
   // SCHEDULED EVENTS — NEW DIVERSIFIED
   "SEC CRYPTO ENFORCEMENT HEARING TOMORROW — EXCHANGES ON ALERT": {
-    blurb: "The SEC announced a major crypto enforcement hearing, putting exchanges and token issuers on notice.",
-    analysis: "Regulatory hearings create uncertainty — crypto dips on the announcement as traders de-risk. The outcome will determine whether crypto gets clarity or chaos."
+    title: "US regulators hold crypto hearing tomorrow",
+    summary: "Trading sites could face tighter rules. If they have to remove coins, customers will have fewer places to buy or sell them."
   },
   "SEC DROPS ENFORCEMENT CASES — CRYPTO CLEARED FOR TAKEOFF": {
-    blurb: "The SEC dropped multiple pending enforcement actions against crypto exchanges, signaling a dramatic shift in regulatory posture.",
-    analysis: "Dropped cases are the green light crypto has been waiting for. BTC and altcoins surge as regulatory risk evaporates. NASDAQ catches a sympathy bid from fintech exposure."
+    title: "US regulators drop cases against crypto firms",
+    summary: "Trading sites face less risk of fines or shutdowns from these cases. That may give hesitant customers more confidence to trade."
   },
   "SEC ANNOUNCES NEW CRYPTO FRAMEWORK — CLARITY AT LAST": {
-    blurb: "The SEC published a comprehensive crypto regulatory framework, providing clear rules for exchanges and token classification.",
-    analysis: "Clarity is bullish even if the rules aren't perfect. Institutional money needs rules before it can deploy. BTC and altcoins rally on the certainty premium."
+    title: "US publishes new rules for crypto trading",
+    summary: "Trading sites now have clearer instructions about what they can offer. Firms that were waiting for the rules can decide whether to enter the market."
   },
   "SEC CLASSIFIES ALL ALTCOINS AS SECURITIES — MASS DELISTINGS BEGIN": {
-    blurb: "The SEC classified nearly all altcoins as unregistered securities, forcing major exchanges to begin mass delistings.",
-    analysis: "Mass delistings are an extinction event for altcoins. Only BTC (classified as commodity) survives relatively unscathed. Altcoins crater as liquidity evaporates overnight."
+    title: "Trading sites start removing smaller cryptocurrencies",
+    summary: "US regulators say coins other than Bitcoin must follow stricter investment rules. Fewer places to trade could make it harder to find buyers."
   },
   "USDA WORLD CROP PRODUCTION REPORT DUE TOMORROW": {
-    blurb: "The USDA's monthly World Agricultural Supply and Demand Estimates report is due, with traders watching for crop yield revisions.",
-    analysis: "The USDA report is the gold standard for agricultural data. Any surprise in yield estimates will move commodity prices — up on shortfalls, down on surpluses."
+    title: "World harvest estimates come out tomorrow",
+    summary: "The report estimates how much food farms will produce. A smaller harvest could make crops such as coffee harder to find."
   },
   "USDA REPORT — GLOBAL CROP SHORTFALL — FOOD PRICES TO SURGE": {
-    blurb: "The USDA slashed global crop production estimates, citing drought and pest damage across major growing regions.",
-    analysis: "Supply shortfalls mean higher food prices globally. Coffee and agricultural commodities spike. Emerging market consumers get squeezed by food inflation. Gold catches a bid on economic stress."
+    title: "Harvests fall short and food prices may rise",
+    summary: "Farms are producing less than buyers expected. Competition for the remaining crops could raise prices for coffee and other goods."
   },
   "USDA REPORT — PRODUCTION INLINE — NO SURPRISES": {
-    blurb: "The USDA report showed global crop production broadly in line with expectations, with minimal revisions to prior estimates.",
-    analysis: "Inline data is a non-event for markets. Agricultural commodities drift slightly higher as the worst-case scenario doesn't materialize."
+    title: "World harvest matches forecasts",
+    summary: "Farmers expect to produce about as much as buyers planned for. That leaves little new pressure on crop prices."
   },
   "USDA REPORT — RECORD GLOBAL YIELDS — SURPLUS OVERWHELMS MARKET": {
-    blurb: "The USDA reported record global crop yields, with massive surpluses projected to overwhelm storage and processing capacity.",
-    analysis: "Record harvests crush prices. Too much supply with nowhere to go. Coffee futures tank as exporters compete to offload inventory. Emerging market farmers benefit from volume."
+    title: "Record harvest leaves farmers with extra crops",
+    summary: "Farms have more goods to sell than buyers need. Sellers may cut prices to clear the surplus."
   },
   "CHINA MANUFACTURING PMI DATA DUE TOMORROW — GROWTH FEARS LINGER": {
-    blurb: "China's official manufacturing PMI data is due, with economists watching for signs of recovery or continued contraction.",
-    analysis: "China PMI is the pulse of the world's factory floor. Expansion above 50 means growth, contraction below means trouble. Emerging markets and lithium move in lockstep with Chinese manufacturing."
+    title: "China reports on factory activity tomorrow",
+    summary: "Factories will report whether orders and production are growing. Busy factories often need more fuel and raw materials."
   },
   "CHINA PMI SURGES TO 56 — MANUFACTURING BOOM CONFIRMED": {
-    blurb: "China's manufacturing PMI surged to 56, far exceeding expectations and signaling a powerful economic recovery.",
-    analysis: "56 is a boom reading. Chinese factories are running hot, which means surging demand for commodities. Lithium, oil, and emerging markets rally hard. Global growth fears evaporate."
+    title: "China’s factories report strong growth",
+    summary: "The factory survey scored 56, above the 50 mark that signals growth. More production can mean more orders for oil and metals."
   },
   "CHINA PMI AT 50.1 — ECONOMY FLATLINES": {
-    blurb: "China's manufacturing PMI came in at 50.1, barely above the expansion/contraction threshold, suggesting a stalled recovery.",
-    analysis: "50.1 is treading water — not collapsing but not growing either. Markets shrug as the data confirms the existing uncertainty narrative. No catalyst for a move in either direction."
+    title: "Chinese factory activity barely grows",
+    summary: "The factory survey scored 50.1, just above the line between expansion and decline. Demand for fuel and materials may change very little."
   },
   "CHINA PMI CRASHES TO 42 — HARD LANDING FEARS GRIP MARKETS": {
-    blurb: "China's manufacturing PMI plunged to 42, its lowest reading in over a decade, sparking fears of an economic hard landing.",
-    analysis: "42 is a crisis reading. Chinese factories are shutting down, which means demand for everything from lithium to oil is collapsing. Emerging markets crash on trade exposure. Global recession fears spike."
+    title: "Chinese factories report a sharp slowdown",
+    summary: "The factory survey fell to 42, well below the 50 mark that separates growth from decline. Slower factories may buy less oil and metal."
   },
 
   // EVENT CHAINS - AI UNION
@@ -3127,8 +2771,8 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
 
   // EVENT CHAINS - CBDC CRACKDOWN
   "FED ANNOUNCES MANDATORY DIGITAL DOLLAR — ALL BANK ACCOUNTS TO MIGRATE BY YEAR END": {
-    blurb: "The Federal Reserve announced plans for a mandatory digital dollar, requiring all bank accounts to migrate to the new system by year's end.",
-    analysis: "A mandatory CBDC is the biggest threat crypto has ever faced. If the government controls all money digitally, what need is there for Bitcoin? Existential risk."
+    title: "US central bank orders switch to digital dollars by year-end",
+    summary: "Bank balances will move to a digital form of money run by the central bank. Some savers may look at alternatives like gold or Bitcoin."
   },
   "DIGITAL DOLLAR LIVE: CRYPTO BANNED AS 'COMPETING CURRENCY' — EXCHANGES SHUT DOWN": {
     blurb: "The digital dollar launched with an executive order banning cryptocurrency as a competing currency and ordering all exchanges to cease operations.",
@@ -3175,8 +2819,8 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     analysis: "If most carbon credits are fake, the entire ESG investment thesis collapses. Companies that bought offsets face liability. The green premium vanishes overnight."
   },
   "CARBON MARKET COLLAPSES: $500B IN CREDITS WORTHLESS — ESG FUNDS DEVASTATED": {
-    blurb: "The global carbon credit market collapsed after verification confirmed widespread fraud, rendering $500 billion in credits worthless.",
-    analysis: "ESG funds holding fake carbon credits face massive writedowns. Oil benefits as carbon penalty costs vanish. Gold rallies on systemic trust erosion."
+    title: "Investors lose $500 billion as carbon credits become worthless",
+    summary: "A carbon credit is a permit or certificate companies use to account for emissions. Investors who paid for credits that no longer count may lose the full amount."
   },
   "SCANDAL LIMITED TO 3 BROKERS — OVERALL MARKET INTEGRITY INTACT": {
     blurb: "Investigators found the carbon credit fraud was limited to three brokerage firms, with the broader market's integrity confirmed intact.",
@@ -3193,8 +2837,8 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
 
   // EVENT CHAINS - SYNTHETIC FOOD REVOLUTION
   "STARTUP CLAIMS IT CAN GROW ANY FOOD FROM A SINGLE CELL — COFFEE, COCOA, VANILLA — AT 1% OF COST": {
-    blurb: "A biotech startup announced technology to grow any food from a single cell at 1% of traditional cost, targeting coffee, cocoa, and vanilla first.",
-    analysis: "If the claims are real, this is the biggest disruption to agriculture since the Green Revolution. Coffee and commodity farmers face extinction. Biotech soars."
+    title: "Startup says it can grow food for 1% of the usual cost",
+    summary: "The company claims it can produce coffee and cocoa without farms. If the claims hold up, growers could face much cheaper competition."
   },
   "SYNTHETIC FOOD CONFIRMED: INDISTINGUISHABLE FROM NATURAL — AGRICULTURE STOCKS COLLAPSE": {
     blurb: "Independent labs confirmed synthetic food is indistinguishable from natural counterparts, triggering a sell-off in agricultural commodity markets.",
@@ -3214,203 +2858,188 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   },
 
   // EVENT CHAINS - SOVEREIGN WEALTH FUND EXODUS
-  "NORWAY'S $1.5T SOVEREIGN WEALTH FUND REPORTEDLY DUMPING ALL US ASSETS": {
-    blurb: "Reports emerged that Norway's $1.5 trillion sovereign wealth fund has begun liquidating all US equity and bond holdings.",
-    analysis: "The world's largest sovereign fund exiting US assets signals a tectonic shift in global capital allocation. If true, selling pressure will be immense."
-  },
-  "CONFIRMED: NORWAY + 4 OTHER SOVEREIGN FUNDS EXIT US — $5T OUTFLOW": {
-    blurb: "Five sovereign wealth funds confirmed plans to exit US assets, representing approximately $5 trillion in combined outflows.",
-    analysis: "$5T in capital flight crushes US equities. Gold, Bitcoin, and emerging markets benefit as money finds new homes."
-  },
-  "REBALANCING ONLY: FUND SHIFTING FROM TECH TO COMMODITIES": {
-    blurb: "Norway's fund clarified it was rebalancing from overweight US tech positions into global commodities, not exiting entirely.",
-    analysis: "Sector rotation, not flight. Tech takes a hit but the overall US exposure stays. Commodities rally on inflows. The scare was worse than reality."
-  },
-  "FALSE REPORT — NORWAY DENIES ANY CHANGES — MARKET RECOVERS": {
-    blurb: "Norway's sovereign wealth fund issued a formal denial of any planned changes to its US asset allocation.",
-    analysis: "False alarm triggers a relief rally. Markets snap back as the threat was fabricated. Positioning unwinds. Gold gives back safe-haven gains."
-  },
-  "DOMINO EFFECT: JAPAN AND SAUDI FUNDS ALSO SIGNAL US EXIT": {
-    blurb: "Following Norway's move, Japan's Government Pension Fund and Saudi Arabia's PIF signaled plans to reduce US asset exposure.",
-    analysis: "The domino effect is the nightmare scenario. When sovereign funds flee in concert, no buyer exists for the selling wave. NASDAQ faces structural selling pressure."
-  },
+  "NORWAY'S $1.5T SOVEREIGN WEALTH FUND REPORTEDLY DUMPING ALL US ASSETS": { title: "Norway’s $1.5 trillion fund may sell all its US investments", summary: why.bigSales },
+  "CONFIRMED: NORWAY + 4 OTHER SOVEREIGN FUNDS EXIT US — $5T OUTFLOW": { title: "Five government funds pull $5 trillion out of US markets", summary: why.bigSales },
+  "REBALANCING ONLY: FUND SHIFTING FROM TECH TO COMMODITIES": { title: "Norway’s fund moves money from tech to raw materials", summary: why.switch },
+  "FALSE REPORT — NORWAY DENIES ANY CHANGES — MARKET RECOVERS": { title: "Norway denies selling and markets recover", summary: why.bargain },
+  "DOMINO EFFECT: JAPAN AND SAUDI FUNDS ALSO SIGNAL US EXIT": { title: "Japanese and Saudi funds also consider leaving US markets", summary: why.bigSales },
 
   // SCHEDULED EVENTS — EXPANSION (EARNINGS + DEFENSE + BIOTECH + DATA)
 
   // Tesla Earnings
   "TESLA EARNINGS CALL TOMORROW — DELIVERY NUMBERS IN FOCUS": {
-    blurb: "Tesla reports quarterly earnings tomorrow, with Wall Street focused on delivery numbers, margins, and robotaxi timeline updates.",
-    analysis: "Tesla earnings are the most watched report outside big tech. Delivery numbers determine revenue, margins reveal pricing power, and Elon's commentary on robotaxi or AI moves the stock double digits."
+    title: "Tesla reports profits and deliveries tomorrow",
+    summary: "Vehicle deliveries show how many cars reached customers. Investors will also check how much Tesla made on each sale."
   },
   "TESLA CRUSHES EARNINGS: RECORD MARGINS, ROBOTAXI TIMELINE MOVED UP": {
-    blurb: "Tesla reported record automotive margins and announced an accelerated robotaxi deployment timeline, sending shares surging after hours.",
-    analysis: "Record margins prove pricing power is intact. Accelerated robotaxi adds a massive new revenue stream to the bull case. Lithium rallies on implied battery demand. Oil dips as the EV thesis strengthens."
+    title: "Tesla earns more per sale and speeds up robotaxi plans",
+    summary: "Tesla is keeping a record share of its sales as profit. An earlier robotaxi launch could also bring in new business sooner."
   },
   "TESLA EARNINGS INLINE — NO SURPRISES, GUIDANCE MAINTAINED": {
-    blurb: "Tesla reported earnings roughly in line with expectations, maintaining full-year guidance with no major announcements.",
-    analysis: "Inline earnings for Tesla are almost a relief — the stock is so volatile that 'boring' is actually slightly positive. The growth narrative stays intact."
+    title: "Tesla meets profit forecasts and keeps its plans",
+    summary: "Tesla earned about what investors expected. It still expects to hit its targets, giving buyers little new reason to change their estimates."
   },
   "TESLA MISSES ON REVENUE: MARGIN COMPRESSION, ELON BLAMES MACRO": {
-    blurb: "Tesla missed revenue estimates as automotive margins compressed, with CEO Elon Musk attributing weakness to macroeconomic headwinds.",
-    analysis: "Revenue misses shatter the growth narrative. Margin compression means price cuts aren't generating enough volume. Lithium drops on weaker battery demand outlook. Oil catches a bid as the EV timeline gets pushed back."
+    title: "Tesla sales disappoint and profits shrink per dollar sold",
+    summary: "Tesla sold less than expected and kept less of each sale. A slowdown could also mean fewer battery orders for lithium suppliers."
   },
 
   // Bank Earnings
   "MAJOR BANK EARNINGS DUE TOMORROW — WALL ST BRACES FOR CREDIT DATA": {
-    blurb: "Major US banks report quarterly earnings tomorrow, with analysts focused on loan loss provisions and trading desk revenues.",
-    analysis: "Bank earnings are a barometer for the entire economy. Strong trading revenue means market activity is healthy. Loan losses reveal consumer stress. Either outcome moves the broad market."
+    title: "Major banks report profits tomorrow",
+    summary: "Banks will reveal how many borrowers are struggling to repay loans. Large losses could make banks more reluctant to lend."
   },
   "BANK EARNINGS BLOWOUT: RECORD TRADING REVENUE, LOAN GROWTH SURGES": {
-    blurb: "Major banks reported record trading revenues and surging loan growth, signaling robust economic activity across consumer and corporate sectors.",
-    analysis: "Record bank profits mean the economy is firing on all cylinders. Risk assets rally on the confirmation that credit is flowing freely. Gold dips as safe-haven demand fades."
+    title: "Banks earn record trading income and lend more",
+    summary: "Banks made more money trading investments and issued more loans. Extra credit can help businesses expand and households make big purchases."
   },
   "BANK EARNINGS MIXED — TRADING UP, CONSUMER LENDING FLAT": {
-    blurb: "Banks reported mixed results with strong trading desks offset by flat consumer lending and unchanged credit guidance.",
-    analysis: "Mixed bank earnings are a non-event. The market was braced for worse, so flat consumer lending is almost a relief. Slight upward drift on the trading beat."
+    title: "Bank trading income rises but consumer loans stall",
+    summary: "Banks earned more from trading while household borrowing barely changed. The results give a mixed picture of how much shoppers want to spend."
   },
   "BANK EARNINGS DISASTER: MASSIVE LOAN LOSSES, CREDIT CRUNCH FEARS": {
-    blurb: "Major banks reported massive loan loss provisions as consumer and commercial credit quality deteriorated sharply across portfolios.",
-    analysis: "Banks writing down loans means consumers and businesses are struggling. Credit tightening follows — less lending means slower growth. Gold and Bitcoin rally as trust in the banking system cracks."
+    title: "Banks suffer heavy losses on unpaid loans",
+    summary: "Banks are losing money on loans customers can’t repay. They may tighten lending rules, making it harder for companies and households to borrow."
   },
 
   // Oil Major Earnings
   "OIL MAJORS REPORT EARNINGS TOMORROW — CAPEX GUIDANCE IN FOCUS": {
-    blurb: "ExxonMobil and Chevron report quarterly earnings tomorrow, with analysts watching capital expenditure guidance and production forecasts.",
-    analysis: "Oil major earnings reveal supply-side intentions. High capex means more drilling and future supply. Low capex means supply discipline and higher future prices. Traders position accordingly."
+    title: "Big oil companies report profits tomorrow",
+    summary: "Investors will look for plans to build wells and expand production. More drilling could eventually put more oil on the market."
   },
   "OIL MAJORS SMASH ESTIMATES: RECORD PROFITS, MASSIVE BUYBACKS ANNOUNCED": {
-    blurb: "Oil majors reported record quarterly profits driven by strong refining margins, announcing massive share buyback programs.",
-    analysis: "Record oil profits mean energy demand is robust. Buybacks signal confidence in sustained high prices. Defense catches a bid from geopolitical energy security. Clean energy alternatives lose urgency."
+    title: "Oil companies post record profits and buy back shares",
+    summary: "The companies will use some profits to buy their own stock. That leaves fewer shares splitting the company’s future earnings."
   },
   "OIL EARNINGS DISAPPOINT: REFINING MARGINS COLLAPSE, DEMAND OUTLOOK CUT": {
-    blurb: "Oil majors missed estimates as refining margins collapsed and management cut forward demand guidance citing economic slowdown concerns.",
-    analysis: "Weak oil earnings signal demand destruction. Lower fossil fuel profits shift investment toward alternatives — Tesla, lithium, and uranium all benefit as the energy transition accelerates."
+    title: "Oil refiners earn less and expect weaker demand",
+    summary: "Refiners make money turning oil into fuels like gasoline. Smaller profits and weaker sales may lead them to buy less crude oil."
   },
 
   // Defense Budget
   "CONGRESSIONAL DEFENSE BUDGET HEARING TOMORROW — $900B ON THE TABLE": {
-    blurb: "Congress holds a pivotal defense authorization hearing tomorrow, with the proposed $900 billion budget under intense debate.",
-    analysis: "Defense budget hearings determine years of military spending. An increase means guaranteed revenue for defense contractors. A cut redirects funds to civilian sectors. Markets position for the vote."
+    title: "Congress debates $900 billion for defense tomorrow",
+    summary: "The budget sets how much the military can spend on equipment. A larger budget could bring new orders for defense companies."
   },
   "CONGRESS APPROVES 18% DEFENSE BOOST — LARGEST SINCE COLD WAR": {
-    blurb: "Congress approved an 18% increase in defense spending, the largest single-year boost since the Cold War era.",
-    analysis: "The largest defense increase since the Cold War means massive contracts for weapons, nuclear deterrence, and cybersecurity. Defense stocks surge. Uranium rallies on nuclear modernization. Tech loses as fiscal spending crowds out innovation budgets."
+    title: "Congress raises defense spending by 18%",
+    summary: "The military can spend more on equipment and supplies. Companies in the defense fund could win some of those contracts."
   },
   "DEFENSE BUDGET FLAT — STATUS QUO MAINTAINED": {
-    blurb: "Congress maintained defense spending at current levels, with no significant increases or cuts in the final authorization.",
-    analysis: "Flat defense spending is a neutral outcome. No windfall for contractors, but no pain either. Markets barely react — the status quo was already priced in."
+    title: "Defense spending stays the same",
+    summary: "The military has no extra money in this budget. Companies counting on a wave of new orders may have to wait."
   },
   "CONGRESS SLASHES DEFENSE 12% — PEACE DIVIDEND REDIRECTED TO DOMESTIC": {
-    blurb: "Congress voted to cut defense spending by 12%, redirecting funds to domestic infrastructure, healthcare, and technology programs.",
-    analysis: "Defense cuts crush military contractors. But the peace dividend flows to civilian sectors — tech and clean energy benefit from redirected government investment. Oil dips on reduced military fuel demand."
+    title: "Congress cuts defense spending by 12%",
+    summary: "Lawmakers are shifting money to projects at home. Defense companies may have to compete for fewer military contracts."
   },
 
   // NATO Summit
   "NATO DEFENSE MINISTERS SUMMIT TOMORROW — ALLIANCE STRATEGY REVIEW": {
-    blurb: "NATO defense ministers convene tomorrow for a strategic review of alliance defense spending commitments and force posture.",
-    analysis: "NATO summits set the tone for Western defense spending. A strong rearmament pledge means defense orders for years. A fractured alliance means uncertainty for global security — and markets hate uncertainty."
+    title: "NATO members discuss military budgets tomorrow",
+    summary: "Allies will decide how much more to spend on their armed forces. New commitments could mean years of orders for defense companies."
   },
   "NATO PLEDGES $2T REARMAMENT PACKAGE — ALL MEMBERS HIT 3% GDP TARGET": {
-    blurb: "NATO announced a $2 trillion collective rearmament package with all member nations committing to spend at least 3% of GDP on defense.",
-    analysis: "A $2T rearmament wave is transformative for defense stocks. Oil rallies on military fuel demand. Uranium rises on nuclear deterrence programs. Emerging markets dip as Western focus shifts to security over development."
+    title: "NATO members pledge $2 trillion for military equipment",
+    summary: "Allies plan to expand their armed forces. Suppliers could get large orders for vehicles, weapons and electronics."
   },
   "NATO SUMMIT ROUTINE — STANDARD COMMUNIQUE, NO NEW COMMITMENTS": {
-    blurb: "The NATO summit concluded with a standard communique reaffirming existing commitments but no new spending pledges.",
-    analysis: "Business as usual at NATO — no fireworks, no market moves. Defense drifts slightly higher on reaffirmed commitments, but the rally everyone was hoping for doesn't materialize."
+    title: "NATO meeting ends without new spending plans",
+    summary: "Allies made no extra financial commitments. Defense suppliers are left with the orders they already expected."
   },
   "NATO IN CRISIS: MAJOR MEMBERS REFUSE SPENDING TARGETS — ALLIANCE FRACTURES": {
-    blurb: "Major NATO members refused to meet spending targets, with public disagreements exposing deep fractures in the Western alliance.",
-    analysis: "A fractured NATO signals geopolitical instability. Defense stocks drop on reduced collective spending. Gold rallies as investors hedge against a less secure world order. Emerging markets benefit from a weaker Western bloc."
+    title: "NATO members split over spending targets",
+    summary: "Several allies refuse to commit more money. That casts doubt on future military orders and how closely the countries will work together."
   },
 
   // Novo Nordisk Earnings
   "NOVO NORDISK EARNINGS CALL TOMORROW — GLP-1 DEMAND IN FOCUS": {
-    blurb: "Novo Nordisk reports quarterly earnings tomorrow, with Wall Street laser-focused on Wegovy and Ozempic prescription trends.",
-    analysis: "Novo is the bellwether for the entire GLP-1 obesity drug revolution. Strong demand validates the biggest pharma market expansion in decades. A supply miss means billions in lost revenue and competitor openings."
+    title: "Novo Nordisk reports weight-loss drug sales tomorrow",
+    summary: "Investors want to know whether the drugmaker can keep up with orders. Shortages could limit sales even if demand is high."
   },
   "NOVO CRUSHES EARNINGS: WEGOVY DEMAND EXPLODES, RAISES FULL-YEAR GUIDANCE": {
-    blurb: "Novo Nordisk reported record Wegovy sales with demand far exceeding supply, prompting a major upward revision in full-year revenue guidance.",
-    analysis: "Wegovy demand explosion confirms obesity drugs are the biggest pharma story since statins. Biotech rallies across the board — if Novo can print money, the entire sector's pipeline looks more valuable. Emerging markets benefit from Danish investment outflows."
+    title: "Strong Wegovy sales lift Novo’s forecast",
+    summary: "Novo Nordisk expects to sell more weight-loss medicine this year. Its results could attract buyers to other biotech companies developing similar drugs."
   },
   "NOVO EARNINGS INLINE — GLP-1 GROWTH STEADY, NO SURPRISES": {
-    blurb: "Novo Nordisk reported earnings in line with expectations, with steady GLP-1 prescription growth and unchanged guidance.",
-    analysis: "Steady GLP-1 growth is boring but reassuring. The obesity drug thesis is intact but the stock won't move on 'as expected.' Markets shrug and wait for next quarter's data."
+    title: "Novo’s weight-loss drug sales grow as expected",
+    summary: "Sales are rising about as fast as investors predicted. The report gives them little reason to change their estimates for the year."
   },
   "NOVO MISSES ON SUPPLY: WEGOVY SHORTAGES HAMMER REVENUE, STOCK CRATERS": {
-    blurb: "Novo Nordisk missed revenue estimates as persistent Wegovy manufacturing shortages limited sales despite overwhelming patient demand.",
-    analysis: "Supply constraints turning demand into lost revenue is the worst narrative for Novo. Biotech sells off on fears that manufacturing can't keep up with the obesity drug revolution. Competitors like Eli Lilly smell blood."
+    title: "Wegovy shortages hurt Novo’s sales",
+    summary: "Novo Nordisk can’t supply enough medicine to fill orders. Each missed sale costs the company income even when demand is strong."
   },
 
   // Pfizer Earnings
   "PFIZER EARNINGS CALL TOMORROW — POST-COVID PIPELINE IN SPOTLIGHT": {
-    blurb: "Pfizer reports quarterly earnings tomorrow, with investors focused on whether the post-COVID pipeline can offset the vaccine revenue cliff.",
-    analysis: "Pfizer's existential question: can oncology, gene therapy, and new vaccines replace the $37B COVID windfall? This earnings call determines whether Pfizer is a growth story or a value trap."
+    title: "Pfizer reports on new medicines tomorrow",
+    summary: "Sales of COVID products are slowing. Investors want to know whether new medicines can make up the difference."
   },
   "PFIZER BEATS: ONCOLOGY PIPELINE BREAKTHROUGH, REVENUE CLIFF AVOIDED": {
-    blurb: "Pfizer beat estimates as breakthrough oncology drug sales exceeded expectations, demonstrating the post-COVID pipeline is delivering real revenue.",
-    analysis: "The revenue cliff everyone feared didn't materialize. Pfizer's oncology pipeline is producing real drugs with real revenue. Biotech rallies on the proof that Big Pharma R&D spending pays off."
+    title: "Pfizer’s cancer drug progress lifts profit hopes",
+    summary: "Investors see a new source of future sales as COVID product sales fade. Promising results can also draw interest to other biotech companies."
   },
   "PFIZER EARNINGS FLAT — COVID DECLINE OFFSET BY NEW DRUGS": {
-    blurb: "Pfizer reported flat earnings as declining COVID product revenue was roughly offset by growing sales from newly launched drugs.",
-    analysis: "Flat is neither exciting nor alarming. The transition from COVID cash cow to diversified pharma is happening, just slowly. Biotech holds steady — no catalyst for a move."
+    title: "New medicines offset Pfizer’s falling COVID sales",
+    summary: "Growth in other medicines has filled the gap left by COVID products. Overall earnings have barely changed."
   },
   "PFIZER MISSES BIG: COVID REVENUE COLLAPSE, PIPELINE DELAYS COMPOUND PAIN": {
-    blurb: "Pfizer missed badly as COVID revenue collapsed faster than expected while key pipeline drugs faced clinical trial delays and regulatory setbacks.",
-    analysis: "The worst-case scenario for Pfizer: COVID money is gone and the replacement drugs aren't ready. Biotech sells hard on the signal that post-pandemic pharma is a tougher business than anyone thought. Gold catches a bid on risk-off."
+    title: "Pfizer sales fall as new drugs face delays",
+    summary: "Income from COVID products is shrinking faster than new medicines can replace it. Investors may have to wait longer for profits to recover."
   },
 
   // EIA Oil Inventory
   "EIA CRUDE OIL INVENTORY REPORT DUE TOMORROW — STOCKPILE WATCH": {
-    blurb: "The EIA's weekly petroleum status report is due tomorrow, with traders watching crude stockpile levels for demand signals.",
-    analysis: "The EIA inventory report is the most important weekly data point for oil markets. Draws signal strong demand; builds signal weakening consumption. Oil traders position ahead of the number."
+    title: "US reports how much oil it has in storage tomorrow",
+    summary: "Stored oil gives buyers a backup when deliveries slow. A surprise drop could push prices up, while extra barrels could bring them down."
   },
   "EIA REPORT — MASSIVE INVENTORY DRAW — CRUDE STOCKS AT 5-YEAR LOW": {
-    blurb: "The EIA reported a massive crude inventory draw, pushing stockpiles to their lowest level in five years.",
-    analysis: "Five-year low in crude stocks means demand is outpacing supply. Oil surges on scarcity premium. Gold catches a bid on energy-driven inflation fears. Uranium benefits as energy alternatives gain appeal."
+    title: "US oil supplies in storage hit a five-year low",
+    summary: "More oil left storage than traders expected. With less fuel in reserve, buyers may pay more to secure deliveries."
   },
   "EIA REPORT — INVENTORIES INLINE — NO CHANGE IN SUPPLY OUTLOOK": {
-    blurb: "The EIA reported crude inventories broadly in line with expectations, with no significant changes to the supply-demand balance.",
-    analysis: "Inline inventories are a non-event. Oil drifts slightly higher as the worst case doesn't materialize. No catalyst for a big move in either direction."
+    title: "US oil supplies match expectations",
+    summary: "Storage sites have about as much oil as buyers expected. The report gives little reason to worry about a new shortage."
   },
   "EIA REPORT — SURPRISE CRUDE BUILD — DEMAND DESTRUCTION FEARS SURFACE": {
-    blurb: "The EIA reported a surprise build in crude inventories, raising fears of demand destruction as economic activity slows.",
-    analysis: "Surprise builds mean the economy is consuming less energy. Oil drops on weakening demand signals. Clean energy alternatives benefit — if oil demand is structurally declining, the transition accelerates."
+    title: "US has more oil in storage than expected",
+    summary: "Extra barrels are piling up instead of going to buyers. Traders worry that fuel demand is slowing and sellers may cut prices."
   },
 
   // Retail Sales
   "US RETAIL SALES DATA DUE TOMORROW — CONSUMER SPENDING IN FOCUS": {
-    blurb: "The Census Bureau releases monthly retail sales data tomorrow, a key indicator of consumer spending and economic health.",
-    analysis: "Retail sales are the most direct measure of consumer spending, which drives 70% of GDP. Strong sales mean a healthy economy; weak sales signal consumer pullback and potential recession."
+    title: "US stores report sales tomorrow",
+    summary: "The figures show how much shoppers spent. Strong sales could boost company profits, while a slowdown could lead to smaller orders from suppliers."
   },
   "RETAIL SALES SURGE 2.4% — CONSUMERS SPENDING LIKE THERE IS NO TOMORROW": {
-    blurb: "Retail sales surged 2.4% month-over-month, far exceeding expectations and showing consumers remain confident and spending freely.",
-    analysis: "Consumers are spending with abandon. Strong retail means healthy corporate earnings ahead. Tesla benefits from discretionary spending. Oil rises on economic activity. Gold dips as recession fears fade."
+    title: "US shoppers spend 2.4% more",
+    summary: "Stores took in more money than before. Restocking their shelves could also bring more business to manufacturers and delivery companies."
   },
   "RETAIL SALES FLAT — CONSUMERS CAUTIOUS BUT NOT RETREATING": {
-    blurb: "Retail sales came in flat month-over-month, suggesting consumers are being cautious but haven't pulled back spending entirely.",
-    analysis: "Flat sales are the 'meh' outcome. Not strong enough to excite, not weak enough to scare. Markets drift sideways on the data."
+    title: "US store sales hold steady",
+    summary: "Shoppers spent about as much as before. Stores have little reason to change their orders sharply."
   },
   "RETAIL SALES PLUNGE -1.8% — WORST DROP IN 3 YEARS, RECESSION SIGNAL": {
-    blurb: "Retail sales plunged 1.8% month-over-month, the worst decline in three years, sending recession warning signals across markets.",
-    analysis: "A 1.8% plunge means consumers are slamming their wallets shut. This is a classic recession signal. Risk assets sell off. Gold and Bitcoin rally as investors flee to safe havens."
+    title: "US store sales fall 1.8%, the biggest drop in three years",
+    summary: "Shoppers are cutting back. If stores order fewer goods, the slowdown could spread to manufacturers and transport companies."
   },
 
   // IAEA Nuclear Review
   "IAEA GLOBAL NUCLEAR ENERGY REVIEW RESULTS DUE TOMORROW": {
-    blurb: "The IAEA releases its comprehensive Global Nuclear Energy Review tomorrow, expected to set the direction for nuclear policy worldwide.",
-    analysis: "The IAEA review determines whether nuclear power expands or contracts globally. An expansion endorsement means uranium demand surge. Safety concerns mean shutdowns and alternative energy investment."
+    title: "Global nuclear safety report arrives tomorrow",
+    summary: "Reviewers could recommend more reactors or ask operators to close unsafe plants. Each operating reactor needs uranium for fuel."
   },
   "IAEA ENDORSES MASSIVE NUCLEAR EXPANSION — 100 NEW REACTORS RECOMMENDED": {
-    blurb: "The IAEA recommended construction of 100 new nuclear reactors worldwide, endorsing nuclear as essential for climate goals and energy security.",
-    analysis: "100 new reactors means decades of uranium demand. Defense benefits from nuclear security contracts. Oil loses share in the energy mix. A transformative moment for nuclear energy."
+    title: "Nuclear agency recommends 100 new reactors",
+    summary: "Countries still have to decide whether to build them. If they do, the plants could need decades of uranium supplies."
   },
   "IAEA REVIEW: NUCLEAR ON TRACK — NO POLICY CHANGES RECOMMENDED": {
-    blurb: "The IAEA's review concluded that nuclear energy development is progressing satisfactorily, with no significant policy changes recommended.",
-    analysis: "Status quo for nuclear — steady growth continues but no acceleration. Uranium drifts slightly higher on confirmed support. Not the expansion boom investors hoped for, but not a setback either."
+    title: "Nuclear review recommends no changes",
+    summary: "The agency sees no need to change existing plans. Power companies can keep ordering fuel for their current reactors."
   },
   "IAEA FLAGS CRITICAL SAFETY DEFICIENCIES — CALLS FOR REACTOR SHUTDOWNS": {
-    blurb: "The IAEA identified critical safety deficiencies at multiple reactor sites worldwide, recommending immediate shutdowns pending remediation.",
-    analysis: "Reactor shutdown calls devastate uranium demand. Oil surges as fossil fuels fill the baseload gap. Lithium and Tesla benefit from battery storage replacing nuclear baseload. Gold rallies on energy instability."
+    title: "Safety inspectors urge nuclear plants to shut down",
+    summary: "Closing reactors would reduce demand for uranium. Power companies might need to buy other fuels to keep the lights on."
   },
 
   // EVENT CHAIN DEVELOPING HEADLINES
@@ -3528,16 +3157,13 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     blurb: "The EU finalized a $50 billion agreement with Turkey to manage refugee flows, including resettlement quotas and border processing centers.",
     analysis: "The Turkey deal is a pressure valve for European markets. Emerging markets rebound as stability returns. Gold and defense retreat as crisis fears ease."
   },
-  "REFUGEES FILL LABOR SHORTAGE — EUROZONE GDP SURGES 2.4%": {
-    blurb: "Economic data showed refugee integration filling critical labor gaps across Germany, France, and the Netherlands, boosting Eurozone GDP to 2.4%.",
-    analysis: "The surprise economic upside flips the narrative. NASDAQ and emerging markets rally on growth optimism. Gold sells off as risk appetite returns."
-  },
+  "REFUGEES FILL LABOR SHORTAGE — EUROZONE GDP SURGES 2.4%": { title: "New workers fill vacancies and Europe’s economy grows 2.4%", summary: why.softGrowth },
 
   // GEOPOLITICAL EVENT CHAINS — Chile Lithium Discovery
 
   "CHILE ANNOUNCES DISCOVERY OF WORLD'S LARGEST LITHIUM DEPOSIT — 10X CURRENT KNOWN RESERVES": {
-    blurb: "Chilean geologists confirmed a lithium deposit in the Atacama region estimated at 10 times current global known reserves, reshaping the EV supply chain overnight.",
-    analysis: "This discovery could crash lithium prices long-term or create a new OPEC-style cartel. Tesla's supply chain exposure makes it volatile either way. Watch for nationalization moves."
+    title: "Chile reports world’s biggest lithium discovery",
+    summary: "Electric car batteries rely on lithium. A huge new supply could bring down costs for Tesla even before the mine starts operating."
   },
   "CHILEAN CONGRESS DEBATES NATIONALIZATION — MINING STOCKS IN FREEFALL": {
     blurb: "Chilean lawmakers introduced a bill to nationalize all lithium deposits, sending mining stocks into freefall and sparking capital flight from Latin America.",
@@ -3547,10 +3173,7 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     blurb: "Chile's president signed a decree nationalizing all lithium operations and expelling foreign mining companies from the Atacama region.",
     analysis: "Full nationalization creates a lithium supply squeeze. Prices surge as the market loses access to the world's largest deposit. Tesla suffers from supply chain disruption. Emerging markets tank on expropriation fears."
   },
-  "CHILE OPENS BIDDING — LITHIUM GLUT FEARS CRASH PRICES": {
-    blurb: "Chile announced open international bidding for lithium extraction rights, with production expected to flood global markets within 18 months.",
-    analysis: "Open bidding signals massive supply incoming. Lithium prices crash on glut fears. Tesla rallies on cheaper battery costs. Emerging markets benefit from investment inflows."
-  },
+  "CHILE OPENS BIDDING — LITHIUM GLUT FEARS CRASH PRICES": { title: "More Chilean mining rights raise fears of too much lithium", summary: why.lithiumCheap },
   "CHINA WINS EXCLUSIVE MINING RIGHTS — WEST LOCKED OUT OF LITHIUM": {
     blurb: "A Chinese state-backed consortium won exclusive 30-year mining rights to Chile's mega lithium deposit, locking Western companies out of the supply chain.",
     analysis: "Chinese control of lithium supply is a strategic nightmare for Western EV makers. Tesla drops on supply dependence fears. Defense rises on resource competition. Emerging markets fall on US-China tensions."
@@ -3608,26 +3231,14 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
 
   // GEOPOLITICAL EVENT CHAINS — BRICS Currency
 
-  "BRICS SUMMIT BOMBSHELL: GOLD-BACKED RESERVE CURRENCY ANNOUNCED — 'THE NEW UNIT'": {
-    blurb: "At an emergency BRICS summit, leaders unveiled 'The New Unit,' a gold-backed digital reserve currency designed to replace the US dollar in international trade settlement.",
-    analysis: "A credible challenge to dollar hegemony would reshape the entire global financial system. Gold surges on backing demand. Bitcoin rallies as an alternative. NASDAQ drops as dollar weakens."
-  },
+  "BRICS SUMMIT BOMBSHELL: GOLD-BACKED RESERVE CURRENCY ANNOUNCED — 'THE NEW UNIT'": { title: "BRICS countries announce new currency backed by gold", summary: why.goldCurrency },
   "40 NATIONS SIGNAL INTEREST IN BRICS CURRENCY — DOLLAR INDEX PLUMMETS": {
     blurb: "Over 40 nations including Saudi Arabia, Indonesia, and Mexico signaled interest in adopting the BRICS currency for trade settlement, sending the Dollar Index to multi-decade lows.",
     analysis: "Mass adoption signals are devastating for dollar-denominated assets. Gold and emerging markets surge. NASDAQ falls as the dollar's purchasing power erodes. Oil rises on repricing in new currency."
   },
-  "40+ NATIONS ADOPT BRICS CURRENCY — DOLLAR LOSES RESERVE STATUS": {
-    blurb: "The BRICS currency system went live with 40+ nations conducting trade settlement, effectively ending 80 years of dollar reserve currency dominance.",
-    analysis: "Dollar dethroning is the most significant monetary event since Bretton Woods. Gold explodes higher. Bitcoin and emerging markets surge. NASDAQ crashes as US economic privilege evaporates. Oil reprices globally."
-  },
-  "BRICS CURRENCY USED FOR OIL SETTLEMENT ONLY — COEXISTS WITH DOLLAR": {
-    blurb: "BRICS nations agreed to use the new currency exclusively for energy trade settlement while maintaining dollar use for other transactions.",
-    analysis: "Limited adoption is manageable but still shifts power. Gold and emerging markets benefit from the multipolar monetary system. NASDAQ takes a moderate hit. Oil sees mild repricing."
-  },
-  "BRICS CURRENCY SYSTEM COLLAPSES IN WEEKS — TECHNICAL FAILURES, MEMBERS DEFECT": {
-    blurb: "The BRICS currency settlement system suffered critical technical failures and multiple member nations defected back to dollar settlement within weeks.",
-    analysis: "The dollar survives. NASDAQ rallies on dollar strength. Gold drops as the alternative fails. Emerging markets sell off as the BRICS project embarrasses participants."
-  },
+  "40+ NATIONS ADOPT BRICS CURRENCY — DOLLAR LOSES RESERVE STATUS": { title: "Over 40 countries switch from dollars to new BRICS currency", summary: why.goldCurrency },
+  "BRICS CURRENCY USED FOR OIL SETTLEMENT ONLY — COEXISTS WITH DOLLAR": { title: "Countries limit use of new currency to oil payments", summary: why.goldCurrency },
+  "BRICS CURRENCY SYSTEM COLLAPSES IN WEEKS — TECHNICAL FAILURES, MEMBERS DEFECT": { title: "Countries abandon new BRICS currency after technical failures", summary: why.goldCurrency },
   "US RETALIATES — SWIFT CUTOFF FOR ALL BRICS CURRENCY PARTICIPANTS": {
     blurb: "The US Treasury announced immediate SWIFT disconnection for any financial institution processing BRICS currency transactions.",
     analysis: "Financial warfare escalation. Gold surges as the global monetary system fractures. Defense rises on geopolitical conflict. Emerging markets crash on sanctions. Oil spikes on trade disruption. NASDAQ falls on global instability."
@@ -3636,8 +3247,8 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   // GEOPOLITICAL EVENT CHAINS — North Korea Nuclear Test
 
   "BREAKING: NORTH KOREA DETONATES NUCLEAR DEVICE OVER PACIFIC OCEAN — FIRST ATMOSPHERIC TEST IN 40 YEARS": {
-    blurb: "North Korea conducted an atmospheric nuclear test over the Pacific Ocean, the first such detonation since 1980, triggering radiation alerts across the region.",
-    analysis: "Atmospheric nuclear testing crosses a red line. Defense and gold surge on war fears. Uranium spikes on nuclear proliferation fears. NASDAQ and emerging markets sell off sharply."
+    title: "North Korea tests nuclear weapon over Pacific",
+    summary: "The test raises fears of conflict in the region. Investors may look to gold for safety and expect higher military spending."
   },
   "US LAUNCHES STRIKES ON NORTH KOREAN LAUNCH SITES — REGIONAL WAR FEARS": {
     blurb: "The US launched precision strikes on North Korean missile launch facilities, destroying three known nuclear-capable launch sites along the coast.",
@@ -3759,8 +3370,8 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   // GEOPOLITICAL EVENT CHAINS — Japan Remilitarization
 
   "JAPAN ABOLISHES ARTICLE 9 — ANNOUNCES $200B DEFENSE BUDGET AND OFFENSIVE MILITARY CAPABILITY": {
-    blurb: "Japan's Diet voted to abolish the pacifist Article 9 of its constitution, announcing a $200 billion defense budget and development of offensive military capabilities.",
-    analysis: "Japanese remilitarization ends 80 years of pacifism. Defense and uranium surge on Asian arms race fears. Emerging markets dip on regional instability. Watch for China's response."
+    title: "Japan plans $200 billion military budget",
+    summary: "A change to Japan’s rules lets it expand its military. Defense suppliers could win contracts for new equipment."
   },
   "ASIAN ARMS RACE BEGINS — KOREA, AUSTRALIA, TAIWAN ALL INCREASE DEFENSE SPENDING": {
     blurb: "South Korea, Australia, and Taiwan all announced massive defense spending increases in response to Japan's remilitarization, triggering a regional arms race.",
@@ -3797,8 +3408,8 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   // GEOPOLITICAL EVENT CHAINS — Cartel Border War
 
   "CARTEL ASSASSINATES 4 DEA AGENTS IN TEXAS — PRESIDENT CONSIDERS MILITARY DEPLOYMENT TO BORDER": {
-    blurb: "Four DEA agents were killed in a coordinated cartel attack in El Paso, Texas, prompting the President to consider deploying active-duty military to the border.",
-    analysis: "Cartel violence on US soil is unprecedented. Defense surges on military deployment. Gold rises on domestic instability. NASDAQ and emerging markets drop on US-Mexico trade fears."
+    title: "US considers sending troops to border after attack in Texas",
+    summary: "Four federal agents were killed. A military response could disrupt trade across the border and raise demand for defense equipment."
   },
   "US DEPLOYS 50,000 TROOPS TO MEXICAN BORDER — MEXICO WARNS OF 'SOVEREIGNTY VIOLATION'": {
     blurb: "The US deployed 50,000 active-duty troops to the Mexican border as Mexico's president condemned the move as a violation of sovereignty.",
@@ -4074,8 +3685,8 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     analysis: "A massive bot surge signals either a coordinated cyberattack or rogue AI. NASDAQ and tech stocks dip on infrastructure fears. Gold and bitcoin rise as trust in digital systems wavers."
   },
   "BOTS OVERWHELM TELECOM: MILLIONS RECEIVE 1,000+ CALLS AND EMAILS PER HOUR — NETWORKS COLLAPSING": {
-    blurb: "Telecom networks worldwide began collapsing as millions of people received over 1,000 automated calls and emails per hour from the bot swarm.",
-    analysis: "Total telecom collapse is an infrastructure crisis. NASDAQ crashes as digital commerce halts. Gold and bitcoin surge as safe havens. Every sector dependent on communication networks suffers."
+    title: "Bots flood phone networks with fake calls and messages",
+    summary: "People can’t use overloaded networks to conduct business. Companies may have to pay for extra protection or lose sales while services are down."
   },
   "BOTNET TRACED TO ROGUE AI TRAINING RUN — OPENAI ENGINEER ARRESTED, NETWORKS RECOVERING": {
     blurb: "Investigators traced the global bot swarm to a rogue AI training run by an OpenAI engineer who was arrested as networks began recovering.",
@@ -4085,10 +3696,7 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
     blurb: "Governments worldwide mandated 'proof of humanity' verification for all internet activity, fundamentally restructuring digital identity and online commerce.",
     analysis: "Mandatory identity verification kills crypto anonymity and slows digital commerce. Altcoins crash on KYC requirements. NASDAQ dips on compliance costs. Gold and bitcoin paradoxically benefit from distrust in institutions."
   },
-  "BOTS PLACING FAKE TRADES AND FAKE NEWS — SEC HALTS ALL ELECTRONIC TRADING": {
-    blurb: "The SEC halted all electronic trading after bots flooded markets with fake orders and news agencies with fabricated stories, creating total information chaos.",
-    analysis: "Trading halt is unprecedented. When markets reopen, expect massive volatility. NASDAQ crashes on market integrity fears. Gold and bitcoin surge as trust in traditional markets evaporates."
-  },
+  "BOTS PLACING FAKE TRADES AND FAKE NEWS — SEC HALTS ALL ELECTRONIC TRADING": { title: "US stops online trading after bots place fake orders", summary: why.fraud },
 
   // FLAVOR EVENTS — Missing entries
 
@@ -4108,521 +3716,521 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   // SCRIPTED GAME 1 — Yellowstone
 
   "TECH EARNINGS BEAT EXPECTATIONS ACROSS THE BOARD": {
-    blurb: "Every major tech company reported earnings above analyst expectations, with AI-related revenue driving the strongest quarter in years.",
-    analysis: "Broad tech earnings beats fuel NASDAQ momentum. AI spending is real and accelerating. Risk appetite increases across all sectors as the tech engine keeps roaring."
+    title: "Tech companies earn more than expected",
+    summary: "Strong AI sales helped tech companies make bigger profits. The NASDAQ tracks many of these stocks, so it can rise when they do."
   },
   "WALL STREET BONUSES HIT RECORD HIGH — BULL MARKET VIBES": {
-    blurb: "Wall Street firms announced record-breaking bonus pools as dealmaking, IPO, and trading revenues surged in the bull market.",
-    analysis: "Record bonuses signal peak confidence on Wall Street. This capital recycles into markets, pushing assets higher. But peak optimism is often a contrarian signal."
+    title: "Wall Street pays record bonuses",
+    summary: "Banks made more money from deals and trading, so staff are getting bigger bonuses. That tells us business has been good, but says little about next quarter."
   },
   "CONSUMER CONFIDENCE HITS 10-YEAR HIGH": {
-    blurb: "The Consumer Confidence Index reached its highest level in a decade as strong employment and rising wages boosted household optimism.",
-    analysis: "High consumer confidence supports spending and corporate revenues. Broad market tailwind across NASDAQ, emerging markets, and crypto. Gold weakens as fear subsides."
+    title: "Shoppers feel most confident in 10 years",
+    summary: "More people feel secure about their jobs and pay. If they spend more, companies could sell more products and earn bigger profits."
   },
   "SOURCES SAY SEC CLOSE TO APPROVING SPOT BITCOIN ETF": {
-    blurb: "Sources close to the SEC indicated the agency was nearing approval of the first US spot Bitcoin ETF, ending years of regulatory uncertainty.",
-    analysis: "Spot ETF approval would open the floodgates for institutional Bitcoin investment. BTC and altcoins surge on anticipation. This is the most bullish regulatory catalyst in crypto history."
+    title: "US may approve Bitcoin fund soon",
+    summary: "Reports suggest the fund is close to approval. Some traders are buying Bitcoin early and could sell again if regulators say no."
   },
   "SEC APPROVES SPOT BITCOIN ETF — INSTITUTIONAL FLOODGATES OPEN": {
-    blurb: "The SEC officially approved the first US spot Bitcoin ETF, enabling institutional investors to gain direct BTC exposure through regulated vehicles.",
-    analysis: "Spot ETF approval is a watershed moment for crypto. Billions in institutional capital flows into Bitcoin. Altcoins ride the rising tide. The crypto asset class gains mainstream legitimacy."
+    title: "US approves a new Bitcoin fund",
+    summary: "Investors can now buy shares in a fund that holds Bitcoin. The fund buys coins for its customers, adding to demand for Bitcoin (BTC)."
   },
   "CRYPTO FOMO HITS MAINSTREAM — RETAIL VOLUMES EXPLODE": {
-    blurb: "Retail trading volumes on crypto exchanges exploded as mainstream FOMO drove record new account openings at Coinbase and other platforms.",
-    analysis: "Retail FOMO is the late-stage bull signal. Volumes surge as newcomers pile in. BTC and altcoins benefit in the short term, but retail euphoria often marks cycle tops."
+    title: "New buyers rush into crypto",
+    summary: "People see Bitcoin climbing and worry they’ll miss out. Their buying can lift other coins too, but the rush can fade quickly."
   },
   "TESLA REPORTS RECORD DELIVERIES — STOCK SURGES": {
-    blurb: "Tesla reported record quarterly vehicle deliveries, beating analyst estimates by 15% and sending shares surging in after-hours trading.",
-    analysis: "Record Tesla deliveries prove EV demand is accelerating. Tesla stock surges. Lithium benefits from sustained battery demand. The EV transition is on track."
+    title: "Tesla delivers a record number of cars",
+    summary: "Tesla got more cars to customers than expected. More electric cars also mean more batteries, which use lithium."
   },
   "LITHIUM MINERS STRUGGLE TO KEEP UP WITH EV DEMAND": {
-    blurb: "Major lithium mining companies reported production shortfalls as EV battery demand outpaced extraction capacity at mines worldwide.",
-    analysis: "Lithium supply bottleneck means higher prices ahead. Miners benefit from pricing power. Tesla faces cost pressure from scarce battery materials."
+    title: "Battery makers need more lithium than mines can supply",
+    summary: "Electric car makers are ordering batteries faster than miners can supply the metal. Buyers may pay more to secure what they need."
   },
   "NUCLEAR RENAISSANCE: 50 NEW PLANTS APPROVED GLOBALLY": {
-    blurb: "Governments worldwide approved 50 new nuclear power plants in a coordinated push to meet AI-driven electricity demand and climate goals.",
-    analysis: "50 new reactors is a massive uranium demand shock. Uranium prices surge on decades of guaranteed fuel demand. Nuclear energy becomes a cornerstone of the AI infrastructure buildout."
+    title: "Governments approve 50 new nuclear plants",
+    summary: "The plants will need uranium to generate electricity. Power companies may start lining up fuel supplies well before the plants open."
   },
   "NVIDIA EARNINGS OBLITERATE EXPECTATIONS — AI BOOM ACCELERATES": {
-    blurb: "NVIDIA reported earnings that obliterated expectations, with data center revenue tripling year-over-year on insatiable AI chip demand.",
-    analysis: "NVIDIA's blowout confirms the AI spending boom is real and accelerating. NASDAQ surges on the halo effect. Every company dependent on AI infrastructure benefits."
+    title: "Nvidia’s AI chip sales beat forecasts",
+    summary: "Companies are buying more chips to run AI software. Nvidia is a big part of the NASDAQ, so a rise in its shares can lift the index."
   },
   "NASDAQ HITS ALL-TIME HIGH — BULL MARKET CONFIRMED": {
-    blurb: "The NASDAQ Composite hit an all-time high, officially confirming the bull market as tech and AI stocks led the charge.",
-    analysis: "All-time highs attract momentum buyers and force short sellers to cover. Broad market confidence increases. But historically, euphoria at highs often precedes volatility."
+    title: "Tech shares push the NASDAQ to a record",
+    summary: "The NASDAQ tracks a group of stocks that includes many large tech companies. Their gains have pushed the group above its previous high."
   },
   "BTC BREAKS $60K — ANALYSTS SAY $100K BY YEAR END": {
     blurb: "Bitcoin broke through $60,000 as analysts raised year-end targets to $100,000, citing ETF inflows and halving-cycle dynamics.",
     analysis: "Bitcoin at $60K with $100K targets fuels maximum FOMO. Altcoins rally in sympathy. Institutional adoption narrative strengthens. The crypto bull cycle is in full swing."
   },
   "CRYPTO WHALES ACCUMULATING — ON-CHAIN DATA SHOWS RECORD HOLDINGS": {
-    blurb: "On-chain analytics showed crypto whale wallets accumulating at record rates, with large holders adding billions in BTC and ETH positions.",
-    analysis: "Whale accumulation is a bullish signal — smart money is positioning for higher prices. When whales buy, retail follows. Both BTC and altcoins benefit from conviction buying."
+    title: "Big crypto investors hold more coins than ever",
+    summary: "Public records show the largest accounts have been buying. That can leave fewer coins for sale and push prices up."
   },
   "BROAD MARKET RALLY — EVERY SECTOR GREEN": {
-    blurb: "Markets staged a broad rally with every sector closing in the green, driven by strong economic data and favorable monetary policy signals.",
-    analysis: "An everything rally signals peak risk appetite. All assets benefit when fear is absent. Enjoy it while it lasts — broad rallies often precede sector rotation."
+    title: "Stocks rise across every industry",
+    summary: "Buyers are picking up shares in many different businesses. That suggests confidence is spreading beyond the companies that rose first."
   },
   "EMERGING MARKETS JOIN THE PARTY — RECORD INFLOWS": {
-    blurb: "Emerging market funds saw record capital inflows as investors sought higher returns in developing economies during the global bull market.",
-    analysis: "EM inflows signal the bull market broadening beyond US tech. Higher growth economies attract capital when risk appetite is high. A rising tide lifts all boats."
+    title: "Investors put record sums into developing economies",
+    summary: "Funds are buying shares in countries where businesses are growing quickly. That demand can lift the game’s Emerging Mkt fund."
   },
   "LITHIUM DEMAND SURGES — EV TRANSITION UNSTOPPABLE": {
-    blurb: "Global lithium demand surged 40% year-over-year as the EV transition accelerated beyond analyst projections across every major market.",
-    analysis: "Surging lithium demand confirms the EV transition is irreversible. Lithium miners benefit from tight supply. Tesla benefits from market leadership. Oil faces long-term demand destruction."
+    title: "Electric car sales drive up demand for lithium",
+    summary: "Most electric car batteries need lithium. If battery orders grow faster than mines can expand, manufacturers may have to pay more."
   },
   "MARKETS PAUSE — LIGHT VOLUME SESSION": {
-    blurb: "Markets traded in a narrow range on unusually light volume as traders awaited upcoming economic data and geopolitical developments.",
-    analysis: "Light volume sessions often precede big moves. The market is coiling for something. No strong directional signal — stay alert for catalysts."
+    title: "Prices barely move as trading slows",
+    summary: "Fewer people are buying and selling today. With fewer orders waiting, even one large trade could move the price."
   },
   "UNUSUAL SEISMIC ACTIVITY DETECTED NEAR YELLOWSTONE — USGS MONITORING": {
-    blurb: "The USGS reported unusual seismic activity near the Yellowstone caldera, dispatching additional monitoring equipment to the region.",
-    analysis: "Yellowstone seismic alerts trigger mild concern. Markets barely react to monitoring announcements, but a supervolcano eruption would be the ultimate black swan. Gold edges up on tail risk."
+    title: "Scientists spot unusual tremors near Yellowstone",
+    summary: "Scientists are checking for signs of an eruption. If roads or airports close, companies could struggle to deliver goods."
   },
   "FED SIGNALS CONTINUED PATIENCE — GOLDILOCKS ECONOMY": {
-    blurb: "Federal Reserve officials signaled continued patience on interest rates, citing a 'Goldilocks' economy that was neither too hot nor too cold.",
-    analysis: "A patient Fed is the best backdrop for risk assets. NASDAQ benefits from low rates. Gold weakens as rate cut hopes fade. The 'Goldilocks' narrative supports continued bull momentum."
+    title: "US central bank sees no rush to change rates",
+    summary: "The economy is growing without a big jump in prices. Steady borrowing costs make it easier for businesses to plan new spending."
   },
   "YELLOWSTONE RECORDS 500 EARTHQUAKES IN 24 HOURS — ALERT LEVEL RAISED": {
-    blurb: "Yellowstone's seismic monitoring network recorded 500 earthquakes in 24 hours, prompting the USGS to raise the volcanic alert level to 'Watch.'",
-    analysis: "500 earthquakes in a day is alarming. Markets start pricing in tail risk. Gold and defense begin moving as the supervolcano scenario enters trader consciousness. NASDAQ dips on uncertainty."
+    title: "Yellowstone raises alert after 500 quakes in a day",
+    summary: "The surge in earthquakes has put scientists on alert. An eruption could disrupt travel and trade, but the quakes alone don’t prove one is coming."
   },
   "YELLOWSTONE SUPERVOLCANO ERUPTS — MASSIVE ERUPTION DETECTED": {
-    blurb: "The Yellowstone supervolcano erupted in a massive VEI-8 event, the largest volcanic eruption in 640,000 years, with an ash plume reaching the stratosphere.",
-    analysis: "Supervolcano eruption is the ultimate black swan. Total market panic. NASDAQ crashes. Gold and defense surge. Oil spikes on supply disruption. This changes everything for years."
+    title: "Yellowstone volcano erupts",
+    summary: "Ash threatens roads, factories and farms across the region. Investors worried about business losses may move money from stocks into gold."
   },
   "ASH CLOUD COVERS WESTERN US — AIRPORTS SHUT DOWN NATIONWIDE": {
-    blurb: "A volcanic ash cloud from Yellowstone blanketed the western United States, forcing nationwide airport closures and grounding all commercial aviation.",
-    analysis: "Aviation shutdown cascades through the economy. Supply chains break. NASDAQ continues falling. Gold surges as the safe haven. Oil spikes on transport disruption."
+    title: "Volcanic ash shuts airports across the US",
+    summary: "Planes can’t safely fly through the ash. Delayed deliveries mean lost sales for companies that rely on air freight."
   },
   "FEMA DECLARES NATIONAL EMERGENCY — SUPPLY CHAINS PARALYZED": {
-    blurb: "FEMA declared a national emergency as volcanic ash paralyzed transportation networks, leaving major cities without essential supply deliveries.",
-    analysis: "National emergency means government spending increases massively. Defense contractors mobilize. Gold surges on crisis. NASDAQ crashes as corporate America can't function."
+    title: "US declares emergency as deliveries grind to a halt",
+    summary: "Supplies are piling up far from the businesses that need them. Factories may have to stop work and shops could run short of goods."
   },
   "CROP FAILURES IMMINENT — FOOD PRICES SURGE": {
-    blurb: "Agricultural experts warned of imminent crop failures across the Great Plains as volcanic ash blocked sunlight and contaminated soil.",
-    analysis: "Crop failure drives food prices through the roof. Coffee and agricultural commodities surge. Gold benefits from inflation fears. Emerging markets suffer from food insecurity."
+    title: "Food prices jump as crops face ruin",
+    summary: "Ash threatens the next harvest. Buyers who fear shortages are willing to pay more now for crops such as coffee."
   },
   "INSURANCE INDUSTRY COLLAPSE — CLAIMS EXCEED RESERVES": {
-    blurb: "Multiple major insurance companies reported claims from the Yellowstone eruption exceeding total reserves, triggering a cascading industry crisis.",
-    analysis: "Insurance collapse means businesses can't recover. NASDAQ falls on systemic financial risk. Gold surges as the financial system cracks. Government bailouts become inevitable."
+    title: "Insurers face more claims than they can pay",
+    summary: "Disaster claims now exceed the money insurers set aside. Without payouts, families and businesses may struggle to rebuild."
   },
   "CONGRESS PASSES $5 TRILLION EMERGENCY RELIEF BILL": {
-    blurb: "Congress passed a bipartisan $5 trillion emergency relief bill for Yellowstone disaster recovery, the largest spending package in US history.",
-    analysis: "Massive fiscal spending supports reconstruction but balloons the deficit. Defense and infrastructure stocks benefit. Gold surges on inflation from money printing. Dollar weakens."
+    title: "Congress approves $5 trillion in disaster aid",
+    summary: "Emergency money can help families pay bills and businesses reopen. That gives shops and suppliers a chance to start making sales again."
   },
   "GOLD RESERVES RUNNING LOW AT MAJOR MINTS": {
-    blurb: "The US Mint and Royal Mint reported running low on gold reserves as unprecedented demand for physical gold overwhelmed production capacity.",
-    analysis: "Physical gold shortage signals extreme fear. When mints can't keep up, gold prices have room to run. This is peak safe-haven demand driven by existential crisis."
+    title: "Major mints run low on gold",
+    summary: "Mints need gold to make bars and coins. If buyers keep placing orders while supplies run low, they may have to pay more."
   },
   "RECONSTRUCTION EFFORTS BEGIN — DEFENSE CONTRACTORS MOBILIZE": {
-    blurb: "Major defense and infrastructure contractors began mobilizing resources for Yellowstone reconstruction, with contracts worth hundreds of billions.",
-    analysis: "Reconstruction spending is a multi-year tailwind for defense and infrastructure. Massive government contracts flow to builders. This creates a new economic engine from the devastation."
+    title: "Defense companies join the rebuilding effort",
+    summary: "The government needs equipment and crews to restore damaged areas. Companies that win those contracts could earn more for years."
   },
   "SECOND ERUPTION REPORTED — GEOLOGISTS WARN OF WORSE TO COME": {
-    blurb: "A second major eruption at Yellowstone sent markets into renewed panic as geologists warned the volcanic system could produce even larger events.",
-    analysis: "A second eruption kills any recovery hopes. Markets plunge again. Gold and defense surge. The economic damage doubles. Recovery timeline extends by years."
+    title: "Reports point to a second eruption",
+    summary: "Fresh ash could delay repairs and keep roads closed longer. More shortages would put pressure on food and fuel prices."
   },
   "GLOBAL FOOD CRISIS — UN CALLS EMERGENCY SESSION": {
-    blurb: "The United Nations called an emergency session as the Yellowstone ash cloud triggered a global food crisis with crop failures across multiple continents.",
-    analysis: "Global food crisis is a humanitarian and economic catastrophe. Coffee and agricultural commodities surge. Gold rises on chaos. Emerging markets devastated by food insecurity."
+    title: "UN calls urgent talks on food shortages",
+    summary: "Failed harvests are leaving countries short of food. Buyers competing for a smaller supply can push crop prices higher."
   },
   "ASH CLOUD REACHES EUROPE — GLOBAL TRADE AT STANDSTILL": {
-    blurb: "Yellowstone's ash cloud crossed the Atlantic, reaching Europe and bringing global trade to a standstill as ports and airports closed worldwide.",
-    analysis: "Global trade shutdown is the worst economic outcome. Every risk asset suffers. Gold is the only reliable safe haven. Oil spikes on complete supply chain breakdown."
+    title: "Ash reaches Europe and stalls world trade",
+    summary: "More flights are grounded as the ash spreads. Exporters may miss sales while buyers pay more for goods already nearby."
   },
   "BITCOIN SURGES AS DOLLAR CONFIDENCE CRUMBLES": {
-    blurb: "Bitcoin surged as confidence in the US dollar crumbled amid unprecedented government spending and Federal Reserve emergency measures.",
-    analysis: "Dollar debasement through crisis spending drives alternative asset demand. Bitcoin and gold both benefit as stores of value. The monetary system faces a crisis of confidence."
+    title: "Bitcoin jumps as trust in the dollar falls",
+    summary: "Some investors are moving savings out of dollars and into Bitcoin. The extra buying can lift its price even when stocks are struggling."
   },
   "TRUST IN US DOLLAR CRUMBLING — INVESTORS FLEE TO HARD ASSETS": {
-    blurb: "Investor trust in the US dollar deteriorated as multitrillion-dollar spending packages and Fed emergency measures raised hyperinflation fears.",
-    analysis: "Dollar flight into hard assets is the endgame of unlimited spending. Gold, bitcoin, and commodities all benefit. NASDAQ suffers from currency instability. Emerging markets face dollar-denominated debt crises."
+    title: "Investors trade dollars for gold and other goods",
+    summary: "People fear their cash will buy less in the future. Demand for gold can rise as savers look for something that might hold its value."
   },
   "VOLCANIC ACTIVITY SUBSIDING — SCIENTISTS CAUTIOUSLY OPTIMISTIC": {
-    blurb: "Seismologists reported declining volcanic activity at Yellowstone, with scientists expressing cautious optimism that the worst eruptions may be over.",
-    analysis: "The first positive signal since the eruption. Markets attempt a relief rally. NASDAQ and risk assets bounce tentatively. Gold holds gains but stops surging. Recovery narrative begins."
+    title: "Yellowstone starts to quiet down",
+    summary: "Scientists are seeing fewer signs of another eruption. A longer calm spell could let businesses reopen and deliveries resume."
   },
   "MARKETS ATTEMPT RECOVERY — DEAD CAT BOUNCE OR REAL BOTTOM?": {
-    blurb: "Markets staged a sharp recovery attempt as bargain hunters stepped in, though analysts debated whether it was a genuine bottom or dead cat bounce.",
-    analysis: "Recovery attempts after catastrophic events are always contested. Some sectors may have found genuine bottoms while others face more downside. Selective buying with caution."
+    title: "Stocks start to recover after the crash",
+    summary: "Some traders are buying shares at much lower prices. A single day of gains doesn’t tell us whether the recovery will last."
   },
   "RECONSTRUCTION MEGA-SPENDING BILL — $10 TRILLION INFRASTRUCTURE": {
-    blurb: "Congress passed a $10 trillion infrastructure reconstruction bill, the largest spending program in human history, to rebuild the devastated western US.",
-    analysis: "$10 trillion in spending is an economic transformation. Defense and infrastructure companies become the new market leaders. Gold surges on inflation expectations. Dollar faces structural decline."
+    title: "Congress backs $10 trillion for rebuilding",
+    summary: "Repairing roads, buildings and power lines will take years. Contractors and suppliers now have a better chance of winning large orders."
   },
   "LITHIUM DEMAND SURGES FOR EMERGENCY INFRASTRUCTURE": {
-    blurb: "Lithium demand spiked as emergency infrastructure rebuilding required massive battery storage systems for power grid reconstruction.",
-    analysis: "Reconstruction creates unexpected lithium demand for grid-scale battery storage. Lithium miners benefit from the infrastructure pivot. Tesla gains on battery technology contracts."
+    title: "Rebuilding crews need more lithium",
+    summary: "Emergency power systems use large batteries to store electricity. The rush to build them is increasing demand for lithium."
   },
   "NEW NORMAL — MARKETS STABILIZE AT MUCH LOWER LEVELS": {
-    blurb: "Markets stabilized at significantly lower levels as investors accepted a new economic reality shaped by the Yellowstone disaster and its aftermath.",
-    analysis: "Stabilization at lower levels means the market has found a floor. The economy is permanently altered but functioning. Reconstruction spending provides a multi-year tailwind."
+    title: "Prices settle well below their old highs",
+    summary: "The big daily swings are slowing down. Investors who bought before the eruption may still be facing losses."
   },
   "MARKETS CLOSE — ASH SETTLES, REBUILDING BEGINS": {
-    blurb: "Markets closed the final session of a historic period as volcanic ash literally and figuratively settled, with the nation's focus turning fully to rebuilding.",
-    analysis: "The end of the acute crisis phase. Markets have priced in the damage. From here, it's about who profits from the reconstruction. Defense and infrastructure lead the new economy."
+    title: "Markets close as rebuilding begins",
+    summary: "Businesses are starting to reopen as the ash clears. A return to work could help sales recover, even though much of the damage remains."
   },
 
   // SCRIPTED GAME 2 — World War III
 
   "MARKETS OPEN — LIGHT VOLUME, TRADERS OPTIMISTIC": {
-    blurb: "Markets opened to light trading volume with an optimistic tone as traders positioned for a quiet session ahead of economic data releases.",
-    analysis: "Light volume optimism is the calm before the storm. Markets are complacent. No strong signals — a typical low-volatility session where positioning matters more than news."
+    title: "Traders start cautiously but expect gains",
+    summary: "Few people have placed orders so far. Traders may be waiting for stronger evidence before committing more money."
   },
   "CORPORATE EARNINGS SEASON KICKS OFF — ANALYSTS OPTIMISTIC": {
-    blurb: "Corporate earnings season kicked off with analysts broadly optimistic about revenue growth across major sectors, particularly tech and healthcare.",
-    analysis: "Optimistic earnings previews support risk appetite. NASDAQ benefits from tech expectations. Broad market sentiment stays positive as long as companies deliver on forecasts."
+    title: "Companies start reporting profits this week",
+    summary: "Investors expect a good quarter. Even a profitable business can see its shares fall if it earns less than buyers expected."
   },
   "TRADE TALKS BETWEEN US AND EU MAKING PROGRESS": {
-    blurb: "US and EU trade negotiators reported significant progress on tariff reductions and regulatory alignment in ongoing bilateral discussions.",
-    analysis: "Trade progress is modestly bullish for global markets. Reduced tariffs benefit exporters and emerging markets. NASDAQ gains from clearer transatlantic business conditions."
+    title: "US and Europe make progress on trade talks",
+    summary: "A deal could make it cheaper to sell goods across the Atlantic. Exporters may benefit if negotiators settle the remaining issues."
   },
   "TECH EARNINGS SEASON BEGINS — MIXED RESULTS": {
-    blurb: "Tech earnings season began with mixed results as some companies beat expectations while others cited macroeconomic headwinds and slower growth.",
-    analysis: "Mixed tech earnings create sector rotation. Winners pull away while laggards sell off. NASDAQ is volatile as investors discriminate between companies. Stock-picker's market."
+    title: "Tech companies report mixed profits",
+    summary: "Some companies earned more than expected and others fell short. Their shares can move in opposite directions and leave the NASDAQ little changed."
   },
   "SATELLITE IMAGERY SHOWS UNUSUAL RUSSIAN MILITARY BUILDUP NEAR BALTICS": {
-    blurb: "Commercial satellite imagery revealed an unusual concentration of Russian military equipment and personnel near the Baltic states, alarming NATO analysts.",
-    analysis: "Russian military buildup near NATO borders triggers immediate defense sector interest. Gold edges up on geopolitical risk. Markets are cautious but not panicked — this has happened before."
+    title: "Satellites spot Russian troops near the Baltic states",
+    summary: "A military buildup could threaten local ports and trade routes. Governments may order more equipment if tensions grow."
   },
   "OIL INVENTORIES LOWER THAN EXPECTED": {
-    blurb: "Weekly petroleum inventory data showed crude oil stockpiles falling more than expected, indicating stronger demand or constrained supply.",
-    analysis: "Lower inventories mean tighter oil supply. Prices edge higher on demand signals. Energy stocks benefit. Modest negative for consumers and transport costs."
+    title: "Oil supplies in storage fall short of forecasts",
+    summary: "There’s less oil in reserve than traders expected. Buyers may pay more for the barrels still available."
   },
   "RUSSIA MOBILIZES 200,000 TROOPS NEAR BALTIC STATES": {
-    blurb: "Russia mobilized 200,000 troops to positions near Latvia, Lithuania, and Estonia in the largest military buildup since the Cold War.",
-    analysis: "200,000 troops is not a drill — this is invasion-scale mobilization. Defense stocks surge. Gold rallies on war fears. NASDAQ begins selling off on geopolitical risk premium."
+    title: "Russia sends 200,000 troops toward the Baltic states",
+    summary: "Nearby countries may need more military supplies. Traders also fear fighting could delay fuel shipments through the region."
   },
   "NATO CALLS EMERGENCY SUMMIT — ARTICLE 5 DISCUSSIONS": {
-    blurb: "NATO called an emergency summit to discuss the invocation of Article 5 mutual defense provisions in response to Russian military mobilization.",
-    analysis: "Article 5 discussion means NATO is preparing for war. Defense stocks explode higher. Gold surges. Oil spikes on supply disruption fears. NASDAQ drops on global conflict risk."
+    title: "NATO meets to discuss defending its members",
+    summary: "Members are discussing whether an attack on one country would require help from the others. A wider conflict could mean more military orders."
   },
   "DEFENSE CONTRACTOR SHARES HIT ALL-TIME HIGHS ACROSS THE BOARD": {
-    blurb: "Defense contractor shares hit all-time highs across the sector as governments worldwide accelerated arms procurement amid rising tensions.",
-    analysis: "Peak defense buying signal. When every contractor hits all-time highs, the market is pricing in a major conflict. This spending cycle has years of runway."
+    title: "Defense stocks hit record highs",
+    summary: "Investors expect governments to order more weapons and equipment. Those hopes are lifting shares before the contracts arrive."
   },
   "DIPLOMATIC TALKS FAIL — RUSSIA ISSUES ULTIMATUM TO LATVIA": {
-    blurb: "Diplomatic negotiations collapsed as Russia issued a 48-hour ultimatum to Latvia demanding the removal of NATO forces from its territory.",
-    analysis: "A military ultimatum is the final step before invasion. Markets panic. Gold and defense surge to new highs. NASDAQ and emerging markets crash. Oil spikes on war premium."
+    title: "Russia issues demands to Latvia after talks fail",
+    summary: "The two sides couldn’t reach a deal. A greater chance of fighting could push up the cost of shipping fuel through the region."
   },
   "TURKEY CLOSES BOSPHORUS STRAIT": {
-    blurb: "Turkey closed the Bosphorus Strait to all military and commercial vessel traffic, citing national security concerns amid the escalating NATO-Russia crisis.",
-    analysis: "Closing the Bosphorus cuts off Black Sea naval access and disrupts grain and oil shipping. Gold and oil surge. Emerging markets plummet on trade disruption. NATO's southern flank is compromised."
+    title: "Turkey closes a key shipping route",
+    summary: "The Bosphorus connects the Black Sea to other shipping lanes. Tankers caught behind the closure can’t deliver their oil on time."
   },
   "RUSSIAN FORCES CROSS LATVIAN BORDER — WAR IN EUROPE": {
-    blurb: "Russian military forces crossed the Latvian border in a full-scale invasion, triggering the first major land war in Europe since World War II.",
-    analysis: "War in Europe is the ultimate risk-off event. Everything crashes except defense, gold, and oil. NASDAQ enters bear market territory. Emerging markets face capital flight. Nuclear fears emerge."
+    title: "Russian forces enter Latvia",
+    summary: "Fighting in Europe puts trade routes at risk. Governments may need more weapons while investors seek shelter in gold."
   },
   "NATO ACTIVATES ARTICLE 5 — ALL MEMBER STATES AT WAR WITH RUSSIA": {
-    blurb: "NATO formally activated Article 5 for the first time in a conventional war, declaring all 31 member states in a state of collective defense against Russia.",
-    analysis: "Article 5 activation means global war. Defense spending goes unlimited. Gold hits records. Oil surges on Russian supply cutoff. NASDAQ crashes as economic activity subordinates to war effort."
+    title: "NATO members join the war against Russia",
+    summary: "NATO members have agreed to defend Latvia together. More countries fighting means more military orders and a greater threat to trade."
   },
   "EUROPEAN MARKETS HALTED — CIRCUIT BREAKERS TRIGGERED": {
-    blurb: "European stock exchanges triggered circuit breakers and halted trading as markets plunged over 15% at the open on war escalation fears.",
-    analysis: "Circuit breakers signal extreme panic. When markets reopen, expect further selling. The European economy is in crisis mode. Capital flees to US treasuries, gold, and cash."
+    title: "Europe pauses trading after sharp price falls",
+    summary: "Exchanges automatically paused trading because prices fell too quickly. Orders can build up during the pause, so prices may jump when trading restarts."
   },
   "DOCKWORKERS STRIKE SHUTS DOWN 30 PORTS": {
-    blurb: "Dockworkers at 30 major ports launched a coordinated strike over wartime working conditions, paralyzing global shipping at the worst possible moment.",
-    analysis: "Port strikes during a war compound supply chain devastation. Everything gets more expensive and harder to find. Oil and gold surge. NASDAQ drops on further economic paralysis."
+    title: "Dockworkers shut down 30 ports",
+    summary: "Ships can’t unload while workers are on strike. Coffee and other imports may be harder to find until the ports reopen."
   },
   "ENERGY CRISIS — OIL SURGES AS RUSSIAN SUPPLY CUT OFF": {
-    blurb: "A full energy crisis gripped global markets as the complete cutoff of Russian oil and gas supply sent prices surging to record levels.",
-    analysis: "Russian supply cutoff removes millions of barrels per day. Oil prices hit unprecedented levels. Every economy suffers from energy costs. Gold benefits from crisis. NASDAQ crashes."
+    title: "Oil jumps as Russian deliveries stop",
+    summary: "Buyers have to replace the missing Russian oil. Competition for supplies from other countries can drive prices higher."
   },
   "UNCONFIRMED: CHINESE NAVAL FORCES MASSING IN SOUTH CHINA SEA": {
-    blurb: "Unconfirmed reports indicated Chinese naval forces were massing in the South China Sea, raising fears of a second front in the global conflict.",
-    analysis: "A Chinese second front would make this a true world war. Markets that haven't already crashed would plunge. Defense is the only sector that benefits from global escalation."
+    title: "Reports suggest China is moving warships into position",
+    summary: "The reports are still unconfirmed. Fighting in the South China Sea could delay shipments of chips and fuel."
   },
   "SANCTIONS DEVASTATE GLOBAL SUPPLY CHAINS — RECESSION WARNINGS": {
-    blurb: "Comprehensive sanctions against Russia devastated global supply chains as economists issued widespread recession warnings across all major economies.",
-    analysis: "Sanctions-driven recession is now the base case. NASDAQ and emerging markets in freefall. Gold and oil diverge — gold up on fear, oil volatile on demand destruction vs supply cuts."
+    title: "Trade restrictions raise fears of a recession",
+    summary: "New restrictions make it harder for factories to get parts. If enough businesses cut production and jobs, the whole economy could shrink."
   },
   "SHIPPING CRISIS: COFFEE CONTAINERS STRANDED": {
-    blurb: "Millions of shipping containers, including major coffee shipments, remained stranded at ports worldwide as the global logistics network collapsed.",
-    analysis: "Stranded coffee containers mean supply shortages and price spikes. Coffee surges. The broader shipping crisis affects every traded commodity. Emerging markets suffer from export paralysis."
+    title: "Coffee shipments get stuck at sea",
+    summary: "Containers full of coffee can’t reach their destinations. Roasters may pay more for beans they can get right away."
   },
   "CHINA LAUNCHES INVASION OF TAIWAN — TWO-FRONT WORLD WAR": {
-    blurb: "China launched a full-scale amphibious invasion of Taiwan, opening a devastating second front in what became the first true world war since 1945.",
-    analysis: "Taiwan invasion is catastrophic for global markets. Semiconductor supply destroyed. NASDAQ in freefall on chip shortage. Lithium and emerging markets collapse. Defense, gold, and oil surge to extremes."
+    title: "China invades Taiwan as war spreads",
+    summary: "Taiwan supplies chips used in phones, cars and computers. Fighting can cut off those supplies and raise demand for military equipment."
   },
   "SEMICONDUCTOR SUPPLY DESTROYED — CHIP SHORTAGE CATASTROPHIC": {
-    blurb: "The invasion of Taiwan destroyed or disrupted TSMC's advanced chip foundries, eliminating 90% of the world's cutting-edge semiconductor supply.",
-    analysis: "Loss of TSMC is the biggest supply shock in tech history. Every device, car, and AI system depends on these chips. NASDAQ crashes. The tech economy faces years of rebuilding."
+    title: "War cuts off vital computer chip supplies",
+    summary: "Without chips, companies can’t finish cars, computers or servers. Fewer products to sell could mean lower profits for tech companies."
   },
   "GOLD HITS ALL-TIME HIGH — SAFE HAVEN DEMAND UNPRECEDENTED": {
-    blurb: "Gold hit all-time highs as unprecedented safe haven demand drove central banks and investors to accumulate physical gold at any price.",
-    analysis: "Gold at record highs during a world war is expected behavior. Central banks buying signals complete loss of faith in paper assets. Gold has more room to run as the war continues."
+    title: "Gold hits a record as investors seek safety",
+    summary: "Wartime losses have pushed buyers to look beyond stocks. More of them are choosing gold because they hope it will hold its value."
   },
   "CENTRAL BANKS BUYING RECORD GOLD — DE-DOLLARIZATION ACCELERATES": {
-    blurb: "Central banks worldwide purchased record amounts of gold as de-dollarization accelerated amid the geopolitical realignment caused by the war.",
-    analysis: "Central bank gold buying during war accelerates de-dollarization. The post-war monetary order will feature more gold and less dollar. Gold's structural rally has years to run."
+    title: "Central banks buy record amounts of gold",
+    summary: "Banks are keeping less of their savings in US dollars. Shifting even a small share of those reserves into gold can create huge orders."
   },
   "UN EMERGENCY SESSION — CEASEFIRE RESOLUTION VETOED BY RUSSIA AND CHINA": {
-    blurb: "A UN Security Council ceasefire resolution was vetoed by Russia and China, dashing hopes for a diplomatic end to the conflict.",
-    analysis: "Vetoed ceasefire means the war continues with no diplomatic off-ramp. Markets sell off on prolonged conflict expectations. Gold and defense benefit from extended crisis."
+    title: "Russia and China block a UN ceasefire proposal",
+    summary: "The vote failed to secure a pause in fighting. Oil deliveries and chip shipments could face delays for longer."
   },
   "CYBER MERCENARY GROUP HACKS 40 CENTRAL BANKS": {
-    blurb: "A cyber mercenary group exploited wartime chaos to hack 40 central banks simultaneously, disrupting monetary systems and payment networks worldwide.",
-    analysis: "Central bank hacks add financial system collapse to war destruction. Bitcoin surges as a decentralized alternative. Gold benefits from distrust. Traditional markets face systemic risk."
+    title: "Hackers break into 40 central banks",
+    summary: "People worry that payments and bank transfers could be disrupted. Some are turning to gold or Bitcoin to keep money outside the banking system."
   },
   "NUCLEAR THREAT LEVEL RAISED — DEFCON 2": {
-    blurb: "The US raised its defense readiness to DEFCON 2 — one step below imminent nuclear war — as intelligence detected Russian nuclear force movements.",
-    analysis: "DEFCON 2 is as close to nuclear war as markets can price. Everything crashes except gold and bitcoin. Defense stocks are complicated — they benefit from spending but not nuclear apocalypse."
+    title: "US raises military alert over nuclear threat",
+    summary: "The military is preparing for a possible escalation. Investors worried about a wider war may sell shares and move into gold."
   },
   "SOURCES: MICROSTRATEGY FACING MARGIN CALL ON MASSIVE BTC POSITION": {
-    blurb: "Sources reported MicroStrategy was facing a massive margin call on its leveraged Bitcoin position as BTC prices entered volatile wartime trading.",
-    analysis: "MicroStrategy margin call fears create forced selling pressure on Bitcoin. If they liquidate, BTC could cascade lower. But this also represents a potential buying opportunity."
+    title: "MicroStrategy may have to sell Bitcoin",
+    summary: "The company may need more cash to cover money it borrowed. Selling a large amount of Bitcoin at once could push the price down."
   },
   "BITCOIN SURGES AS ALTERNATIVE SAFE HAVEN — \"DIGITAL GOLD\"": {
-    blurb: "Bitcoin surged to new heights as investors embraced the 'digital gold' narrative, seeking decentralized safe haven assets during global conflict.",
-    analysis: "Bitcoin proving its safe haven thesis during a world war validates the entire asset class. If BTC holds during nuclear fears, the 'digital gold' narrative becomes permanent."
+    title: "Buyers turn to Bitcoin as war fears grow",
+    summary: "Some savers want assets they can move without a bank. That demand can raise Bitcoin’s price even though it can still swing sharply."
   },
   "MICROSTRATEGY AVOIDS MARGIN CALL — SECURES EMERGENCY FUNDING": {
-    blurb: "MicroStrategy avoided a margin call by securing emergency funding, maintaining its massive Bitcoin position and relieving forced-selling fears.",
-    analysis: "MicroStrategy surviving the margin call removes a major overhang from Bitcoin. BTC rallies on relief. The leveraged Bitcoin thesis lives to fight another day."
+    title: "Emergency loan helps MicroStrategy keep its Bitcoin",
+    summary: "The company found cash to meet its lenders’ demands. Traders now have less reason to worry about a huge Bitcoin sale."
   },
   "BACKCHANNEL TALKS — US AND CHINA AGREE TO SECRET NEGOTIATIONS": {
-    blurb: "Sources revealed the US and China agreed to secret backchannel negotiations aimed at de-escalating the two-front global conflict.",
-    analysis: "Backchannel talks are the first peace signal. Markets stage a tentative relief rally. NASDAQ bounces on ceasefire hopes. Gold holds gains but stops surging. Risk appetite returns cautiously."
+    title: "US and China agree to private peace talks",
+    summary: "Negotiators have opened a way to discuss ending the fighting. A deal could help chip shipments resume, but talks may still fail."
   },
   "CEASEFIRE IN BALTICS — RUSSIA AGREES TO WITHDRAW FROM LATVIA": {
-    blurb: "Russia agreed to a ceasefire and phased withdrawal from Latvia, ending the European front of the war in a landmark diplomatic breakthrough.",
-    analysis: "Baltic ceasefire is the turning point. NASDAQ and emerging markets rally sharply. Oil drops on peace dividend. Gold gives back some gains. Defense holds on reconstruction spending."
+    title: "Russia agrees to leave Latvia as fighting pauses",
+    summary: "A ceasefire could make Baltic ports safer for ships. If fuel deliveries restart, buyers may no longer need to pay extra for scarce oil."
   },
   "TRADERS RUSHING BACK INTO TECH — \"THE WAR IS OVER\" NARRATIVE": {
-    blurb: "Traders rushed back into tech stocks as the 'war is over' narrative gained traction, with NASDAQ futures surging on peace expectations.",
-    analysis: "The 'war is over' trade is the biggest rally catalyst. NASDAQ surges on pent-up demand. Tech valuations snap back toward pre-war levels. The recovery trade is on."
+    title: "Traders buy tech stocks on hopes of peace",
+    summary: "Buyers expect factories to get the chips they need again. Those gains could fade if talks break down or deliveries stay slow."
   },
   "TAIWAN STRAIT CEASEFIRE — CHINA PULLS BACK NAVAL FORCES": {
-    blurb: "China agreed to a ceasefire and pulled back naval forces from the Taiwan Strait, ending the immediate threat of military action against Taiwan.",
-    analysis: "Taiwan ceasefire saves the semiconductor supply chain. NASDAQ surges on chip recovery hopes. Emerging markets and lithium rally. Gold and defense retreat on peace."
+    title: "China pulls back warships under Taiwan ceasefire",
+    summary: "Ships could soon carry computer chips through the strait again. Reliable supplies would help tech companies fill orders."
   },
   "RECONSTRUCTION BEGINS — MASSIVE DEFENSE SPENDING CONTINUES": {
-    blurb: "Post-war reconstruction began across Europe and the Pacific as nations committed to massive sustained defense spending increases.",
-    analysis: "Reconstruction spending creates a multi-year tailwind for defense and infrastructure. NASDAQ recovers as supply chains rebuild. The post-war economy runs on government contracts."
+    title: "Governments keep spending on defense as rebuilding starts",
+    summary: "Restocking equipment and repairing damage both cost money. Defense contractors could keep getting orders even after fighting slows."
   },
   "CENTRAL BANKS ANNOUNCE COORDINATED RATE CUTS": {
-    blurb: "Central banks worldwide announced coordinated rate cuts to stimulate post-war economic recovery, the largest monetary easing since the pandemic.",
-    analysis: "Coordinated rate cuts are rocket fuel for recovery. NASDAQ and risk assets surge on cheap money. Gold initially dips on reduced fear but benefits long-term from loose monetary policy."
+    title: "Central banks cut interest rates together",
+    summary: "Cheaper loans can help companies rebuild and expand. Investors may buy stocks if they expect that spending to lift profits."
   },
   "SEMICONDUCTOR REBUILDING — TSMC ANNOUNCES NEW FABS IN US AND JAPAN": {
-    blurb: "TSMC announced construction of new advanced chip fabrication plants in the US and Japan to rebuild semiconductor supply destroyed during the war.",
-    analysis: "TSMC rebuilding in the US and Japan reshores chip supply. NASDAQ rallies on supply chain recovery. The semiconductor rebuild is a multi-year investment cycle benefiting the entire tech sector."
+    title: "TSMC plans chip factories in the US and Japan",
+    summary: "The chipmaker wants to produce more chips outside Taiwan. That could make future disruptions less damaging for tech companies."
   },
   "POST-WAR COMMODITY UNWIND — OIL CRASHES BACK": {
-    blurb: "Oil prices crashed as the post-war commodity unwind accelerated, with Russian oil returning to global markets and demand fears replacing supply fears.",
-    analysis: "Oil crashing back is the peace dividend. War premium evaporates. Energy stocks give back gains. Consumers benefit from lower fuel costs. NASDAQ rallies on margin improvement."
+    title: "Oil falls as wartime shipping delays ease",
+    summary: "More barrels are getting to buyers on time. Buyers no longer need to pay as much extra to secure a delivery."
   },
   "MASSIVE SHORT SQUEEZE — BEARS TRAPPED IN RECOVERY RALLY": {
-    blurb: "A massive short squeeze trapped bearish traders as the recovery rally accelerated, forcing billions in short covering across all sectors.",
-    analysis: "Short squeeze accelerates the recovery. Bears who profited from the war crash are now forced buyers. NASDAQ surges. The violence of the squeeze creates its own momentum."
+    title: "Traders betting on a fall rush to buy stocks",
+    summary: "Traders who sold borrowed shares must buy them back. When prices rise, many buy at once to limit losses, pushing prices even higher."
   },
   "GLOBAL MARKETS RECOVERING — BEST WEEK IN HISTORY": {
-    blurb: "Global markets staged the best weekly recovery in history as peace, rate cuts, and reconstruction spending created a perfect storm of bullish catalysts.",
-    analysis: "Historic recovery week signals the bottom is in. Every asset class rallies except war-premium beneficiaries like gold and defense. The recovery trade has room to run."
+    title: "World markets record their best week ever",
+    summary: "Investors are buying again as the conflict eases. A large percentage gain after a crash can still leave prices below where they started."
   },
   "NEW WORLD ORDER — NATO EXPANDS, DEFENSE BUDGETS TRIPLE": {
-    blurb: "NATO expanded its membership and all allies committed to tripling defense budgets permanently, reshaping the global security architecture.",
-    analysis: "Tripled defense budgets create a permanent new normal for military spending. Defense stocks have a structural multi-decade tailwind. The post-war order is more militarized."
+    title: "NATO grows as defense budgets triple",
+    summary: "More members are committing money to military equipment. That could bring a wave of orders to defense companies."
   },
   "PEACE TREATY SIGNED — FORMAL END TO HOSTILITIES": {
-    blurb: "A formal peace treaty was signed by all belligerents, officially ending the first world war of the 21st century and establishing new borders and trade agreements.",
-    analysis: "The peace treaty provides legal certainty for recovery. Markets fully price in the end of conflict. Reconstruction accelerates. A new economic era begins built on the ruins of the old."
+    title: "Countries sign treaty to end the war",
+    summary: "Companies can start planning around safer trade routes. Investors may return to stocks they sold when war broke out."
   },
   "MARKETS STABILIZE — NEW NORMAL TAKES SHAPE": {
-    blurb: "Markets stabilized at new levels as the post-war 'new normal' took shape, with permanently higher defense spending and restructured global supply chains.",
-    analysis: "Stabilization means the market has found equilibrium. Defense and infrastructure lead. Tech rebuilds. The economy works, just differently than before. Long-term investors can position with confidence."
+    title: "Markets settle as trade resumes",
+    summary: "Prices are moving less sharply as supplies become more predictable. Businesses can plan new orders with less fear of sudden shortages."
   },
   "RECONSTRUCTION BOOM — INFRASTRUCTURE SPENDING AT RECORD": {
-    blurb: "A reconstruction boom drove infrastructure spending to record levels worldwide as nations rebuilt devastated regions and modernized supply chains.",
-    analysis: "Record infrastructure spending is the ultimate Keynesian stimulus. Jobs, growth, and corporate profits all benefit. NASDAQ recovers on tech infrastructure demand. Gold moderates."
+    title: "Rebuilding drives record construction spending",
+    summary: "Governments are paying to restore transport and power networks. Construction companies and material suppliers stand to win new contracts."
   },
   "INSTITUTIONAL BUYERS FLOOD MARKET": {
-    blurb: "Institutional investors flooded back into equity markets with record allocations, signaling that the 'smart money' believed the worst was over.",
-    analysis: "Institutional buying is the ultimate validation of recovery. When pension funds and endowments buy, it provides a floor under prices. All assets benefit from institutional conviction."
+    title: "Large investment funds return to stocks",
+    summary: "Banks and pension funds are buying shares again. Their orders are large enough to lift prices across several markets at once."
   },
   "MARKETS CLOSE — SCARS REMAIN BUT HOPE RETURNS": {
-    blurb: "Markets closed the final session of the wartime period with cautious optimism, bearing scars from the conflict but renewed hope for the future.",
-    analysis: "The closing bell on the war era. Portfolios are battered but rebuilding. The lessons of wartime investing: defense and gold protect, diversification matters, and markets eventually recover."
+    title: "Markets close on hopes of a lasting peace",
+    summary: "Trade is recovering and companies are rebuilding. Some businesses still face years of repairs before sales can return to normal."
   },
 
   // SCRIPTED GAME 3 — The Rollercoaster
 
   "FDA FAST-TRACKS REVOLUTIONARY CANCER TREATMENT": {
-    blurb: "The FDA granted breakthrough therapy designation and fast-track review to a revolutionary immunotherapy cancer treatment showing 90% remission rates.",
-    analysis: "Fast-tracked cancer treatment validates the biotech pipeline. The sector rallies on blockbuster potential. M&A speculation increases as big pharma circles the innovators."
+    title: "US speeds up review of a new cancer treatment",
+    summary: "The drug could reach patients sooner if the review goes well. Investors may buy biotech shares before the final decision."
   },
   "PHARMA MEGA-MERGER — LARGEST DEAL IN HISTORY ANNOUNCED": {
-    blurb: "Two pharmaceutical giants announced the largest merger in corporate history, creating a $500 billion combined entity dominating oncology and rare diseases.",
-    analysis: "Mega-mergers signal peak confidence in pharma. Biotech rallies on M&A premium. Smaller companies become acquisition targets. The sector consolidation trend accelerates."
+    title: "Two drugmakers plan the industry’s biggest merger",
+    summary: "The companies want to combine their research and sales teams. The deal could make other biotech firms more attractive to buyers."
   },
   "BIOTECH ETF GOES PARABOLIC — 3RD STRAIGHT DAY OF GAINS": {
-    blurb: "The leading biotech ETF surged for a third consecutive day, going parabolic as momentum traders piled into the healthcare rally.",
-    analysis: "Parabolic moves attract momentum but also mark dangerous territory. Biotech is running hot. Latecomers face risk if the music stops. Enjoy the ride but size positions carefully."
+    title: "Biotech stocks jump for a third day",
+    summary: "The Biotech ETF is a fund that owns shares in many drug developers. Buying shares across the industry can lift the whole fund."
   },
   "BIOTECH HEDGE FUNDS REPORT BEST QUARTER IN DECADE": {
-    blurb: "Biotech-focused hedge funds reported their best quarterly returns in a decade, with several flagship funds posting 40%+ gains.",
-    analysis: "Hedge fund outperformance in biotech attracts more capital to the sector. The virtuous cycle continues as returns attract inflows which drive more returns. Until it doesn't."
+    title: "Biotech funds have their best quarter in a decade",
+    summary: "Funds that invested in drug developers made unusually large gains. Their results may attract new buyers to the same companies."
   },
   "CLINICAL TRIAL HALTED — SEVERE SIDE EFFECTS REPORTED": {
-    blurb: "A high-profile clinical trial was halted after severe side effects were reported in multiple patients, raising safety concerns about the entire drug class.",
-    analysis: "Trial halt is a cold shower for biotech euphoria. The sector sells off on safety concerns. Drug class fears spread beyond the single compound. Reality check after parabolic gains."
+    title: "Severe side effects halt drug trial",
+    summary: "The company must address safety concerns before testing can resume. A delay puts future sales at risk and can hurt biotech shares."
   },
   "FDA LAUNCHES INVESTIGATION INTO PHARMA FRAUD": {
-    blurb: "The FDA launched a formal investigation into potential fraud in clinical trial data submitted by several pharmaceutical companies.",
-    analysis: "FDA fraud investigation is worst case for biotech. If trial data is fraudulent, drug approvals get reversed. The entire pipeline of pending approvals faces heightened scrutiny."
+    title: "US investigates drug companies for fraud",
+    summary: "Regulators are checking whether companies misled the public. Fines or delays in drug approvals could hurt the biotech industry."
   },
   "MARKETS STABILIZE — ROTATION INTO ENERGY": {
-    blurb: "Markets stabilized as capital rotated out of beaten-down biotech into energy stocks, seeking value in the commodity sector.",
-    analysis: "Sector rotation from biotech to energy is classic risk reallocation. Oil and energy benefit from inflows. Biotech bleeds as momentum reverses. The market finds new leadership."
+    title: "Investors move money into energy as markets settle",
+    summary: "Traders are selling some investments to buy energy instead. That can lift energy prices even when the wider market barely moves."
   },
   "REPORTS OF EXPLOSION NEAR EUROPEAN GAS PIPELINE — UNVERIFIED": {
-    blurb: "Unverified reports emerged of an explosion near a major European gas pipeline, triggering an immediate spike in natural gas futures.",
-    analysis: "Pipeline explosion reports, even unverified, spike energy prices instantly. Oil and gas surge on supply fears. If confirmed, European energy prices could double. Markets are hair-trigger on energy."
+    title: "Unconfirmed blast near European gas pipeline",
+    summary: "Inspectors still need to check the pipeline. If gas supplies stop, buyers could pay more for alternative fuels such as oil."
   },
   "NORD STREAM 3 SABOTAGED — EUROPEAN ENERGY CRISIS": {
-    blurb: "Underwater explosions destroyed the newly completed Nord Stream 3 pipeline, triggering an immediate European energy crisis.",
-    analysis: "Another Nord Stream sabotage eliminates European gas supply. Oil and energy surge. European markets crash on recession fears. Gold benefits from geopolitical instability."
+    title: "Sabotage cuts off gas supplies to Europe",
+    summary: "Damage to the Nord Stream 3 pipeline leaves buyers looking for other energy sources. Extra demand could raise oil prices."
   },
   "OIL SURGES — OPEC REFUSES TO INCREASE PRODUCTION": {
-    blurb: "Oil prices surged after OPEC refused to increase production quotas despite soaring prices, citing the need to maintain market 'stability.'",
-    analysis: "OPEC defending high prices means sustained energy inflation. Oil benefits directly. Consumers and businesses suffer from higher costs. Gold rises on inflation fears."
+    title: "Oil rises as producers refuse to pump more",
+    summary: "Major oil producers have decided to keep output unchanged. Buyers looking for extra fuel must compete for the same supply."
   },
   "OIL TANKER EXPLODES IN STRAIT OF HORMUZ": {
-    blurb: "A loaded oil tanker exploded in the Strait of Hormuz, temporarily disrupting traffic through the waterway that handles 20% of global oil transit.",
-    analysis: "Hormuz disruption is the ultimate oil supply shock. Oil surges on fears of extended closure. Gold rises on geopolitical risk. NASDAQ drops on energy cost inflation."
+    title: "Tanker explodes on a key oil route",
+    summary: "The Strait of Hormuz carries oil to buyers around the world. Delays there could leave fewer barrels available elsewhere."
   },
   "WORST DROUGHT IN 500 YEARS — CROP FAILURES WORLDWIDE": {
-    blurb: "A record-breaking drought described as the worst in 500 years devastated agricultural regions worldwide, causing widespread crop failures.",
-    analysis: "Once-in-500-years drought destroys food supply. Agricultural commodity prices surge. Coffee and grain prices spike. Gold rises on inflation. Emerging markets suffer from food insecurity."
+    title: "Worst drought in 500 years ruins crops worldwide",
+    summary: "Farms are producing less as water runs short. Coffee buyers may have to outbid one another to secure enough beans."
   },
   "ENERGY PRICES STABILIZE — STRATEGIC RESERVES RELEASED": {
-    blurb: "Energy prices stabilized after multiple nations coordinated strategic petroleum reserve releases totaling 200 million barrels.",
-    analysis: "Strategic reserve releases provide temporary relief but deplete emergency stocks. Oil prices stabilize short-term but the underlying supply problem remains. A brief reprieve."
+    title: "Governments release stored fuel to steady prices",
+    summary: "Extra fuel is reaching the market from emergency supplies. That gives buyers another source of oil while normal deliveries recover."
   },
   "TESLA PREPARING MASSIVE CYBERTRUCK RECALL OVER BATTERY DEFECT": {
-    blurb: "Reports emerged that Tesla was preparing a massive Cybertruck recall due to a battery defect that could cause thermal runaway in certain conditions.",
-    analysis: "Recall rumors hit Tesla's newest product line. Stock dips on warranty costs and brand damage. Lithium faces sympathy selling. Competitors like BYD gain on Tesla's stumble."
+    title: "Tesla may recall Cybertrucks over faulty batteries",
+    summary: "Tesla could have to pay for repairs if the defect is confirmed. The cost and possible delays could hurt profits."
   },
   "TESLA CYBERTRUCK MASSIVE RECALL — BATTERY FIRES REPORTED": {
-    blurb: "Tesla issued a massive Cybertruck recall after multiple battery fires were reported, the largest safety action in the company's history.",
-    analysis: "Confirmed battery fires are a nightmare for Tesla. Stock crashes on safety concerns and recall costs. Lithium sells off on EV demand fears. BYD and competitors gain share."
+    title: "Tesla recalls Cybertrucks after battery fires",
+    summary: "Tesla must fix trucks it already sold. Repairs cost money and safety worries could put off new buyers."
   },
   "BYD OVERTAKES TESLA IN GLOBAL EV SALES": {
-    blurb: "BYD officially overtook Tesla as the world's largest EV manufacturer by quarterly sales volume, a historic shift in the automotive industry.",
-    analysis: "BYD passing Tesla is a psychological blow. Tesla stock faces multiple compression on lost market leadership. Lithium benefits as overall EV demand remains strong regardless of who leads."
+    title: "BYD sells more electric cars than Tesla worldwide",
+    summary: "A rival is winning more customers in the electric car market. Tesla may need to lower its prices to compete."
   },
   "TESLA HITS 52-WEEK LOW — IS THIS THE END?": {
-    blurb: "Tesla stock hit a 52-week low as a convergence of recalls, market share losses, and analyst downgrades raised existential questions about the company.",
-    analysis: "Tesla at 52-week lows is either a buying opportunity or the beginning of the end. The fundamentals are deteriorating but the brand still has power. Maximum uncertainty means maximum volatility."
+    title: "Tesla shares hit their lowest price in a year",
+    summary: "Investors worry about recalls and stronger competition. A cheaper share price alone doesn’t mean the business has recovered."
   },
   "TESLA UNVEILS $25K MODEL — ORDERS CRASH SERVERS": {
-    blurb: "Tesla unveiled its long-awaited $25,000 compact EV and order servers immediately crashed as millions attempted to place reservations simultaneously.",
-    analysis: "The $25K Tesla is a game changer. Server-crashing demand proves mass market EV appetite. Tesla stock surges on volume growth potential. Lithium benefits from demand validation."
+    title: "Orders for Tesla’s $25,000 car crash its website",
+    summary: "The cheaper model is attracting more buyers than the website can handle. Filling those orders would also require more lithium for batteries."
   },
   "EV SALES SURPASS GAS VEHICLES FOR FIRST TIME": {
-    blurb: "Electric vehicle sales surpassed gasoline vehicle sales globally for the first time in history, marking an irreversible tipping point for the auto industry.",
-    analysis: "The EV tipping point is here. Tesla and lithium benefit from the secular shift. Oil faces permanent demand destruction. This is the most significant auto industry moment since the Model T."
+    title: "Electric cars outsell gas cars for the first time",
+    summary: "More electric cars on the road mean more batteries to build. That helps explain why lithium and oil prices can move in opposite directions."
   },
   "TESLA RALLY CONTINUES — ANALYSTS UPGRADE TO STRONG BUY": {
-    blurb: "Tesla's rally extended as major Wall Street analysts upgraded the stock to Strong Buy, citing the $25K model demand and EV market leadership.",
-    analysis: "Analyst upgrades fuel the Tesla momentum. Institutional buyers follow upgrades. Lithium benefits from Tesla's success. The EV bull case is back with force."
+    title: "Analysts expect Tesla’s gains to continue",
+    summary: "More analysts think Tesla will sell enough cars to justify a higher share price. Buyers may act on that forecast before sales figures come in."
   },
   "GME MEME MANIA RETURNS — ROARING KITTY POSTS AGAIN": {
-    blurb: "GameStop mania returned as the legendary 'Roaring Kitty' posted on social media for the first time in years, igniting retail trading frenzy.",
-    analysis: "Meme stock revival is pure sentiment-driven chaos. GME and crypto benefit from retail enthusiasm. NASDAQ is volatile as meme mania distorts normal market signals."
+    title: "Roaring Kitty’s return revives interest in GameStop",
+    summary: "An online trader known for backing GameStop has posted again. Excited fans may also buy popular crypto tokens just for the buzz."
   },
   "CRYPTO TWITTER ERUPTS — 'SHORT SQUEEZE INCOMING' TRENDING": {
-    blurb: "Crypto Twitter erupted with short squeeze speculation as 'SHORT SQUEEZE INCOMING' trended worldwide, driving massive retail inflows into crypto exchanges.",
-    analysis: "Social media-driven squeeze narrative drives crypto volumes. BTC and altcoins benefit from retail FOMO. The squeeze thesis may or may not play out, but the volatility is guaranteed."
+    title: "Crypto traders expect a rush of forced buying",
+    summary: "People betting on falling prices may have to buy coins back if prices rise. That extra buying could push prices up even faster."
   },
   "MEME STOCKS SURGE — SHORT SELLERS PANIC": {
-    blurb: "Meme stocks and crypto surged in a coordinated retail rally as short sellers scrambled to cover positions across multiple assets.",
-    analysis: "Short seller panic creates violent upward moves. Momentum feeds on itself as covering forces more buying. Crypto and meme stocks benefit. But meme rallies always end eventually."
+    title: "Popular stocks jump as traders abandon bets against them",
+    summary: "People who sold borrowed shares are buying them back to limit losses. Their orders add to the buying that started the rise."
   },
   "MEME BUBBLE POPS — RETAIL TRADERS LEFT HOLDING BAGS": {
-    blurb: "The meme stock and crypto bubble burst as prices collapsed, leaving millions of retail traders holding massive losses.",
-    analysis: "Meme bubble pop is the inevitable conclusion. Retail traders suffer the most. Crypto and NASDAQ sell off on risk aversion. Gold benefits as burned investors seek safety."
+    title: "Late buyers take losses as meme prices crash",
+    summary: "Early buyers have started selling and new buyers aren’t keeping up. People who joined near the peak now hold coins worth much less."
   },
   "MASSIVE DEFI EXPLOIT DRAINS $2B": {
-    blurb: "A sophisticated DeFi exploit drained $2 billion from multiple decentralized finance protocols in the largest crypto hack in history.",
-    analysis: "$2B DeFi hack destroys trust in decentralized finance. Altcoins crash on security fears. BTC holds better as the 'safer' crypto. The incident strengthens the case for crypto regulation."
+    title: "Hackers steal $2 billion from crypto apps",
+    summary: "Customers may lose coins they deposited with these apps. Other users may rush to withdraw or sell their coins too."
   },
   "GOLD RUSH — CENTRAL BANKS BUYING RECORD AMOUNTS": {
-    blurb: "Central banks worldwide purchased record amounts of gold, driven by de-dollarization trends and the desire for tangible reserve assets.",
-    analysis: "Record central bank gold buying is the strongest fundamental signal for gold. When nations choose gold over dollars, the structural bull case is confirmed. Gold's rally has institutional backing."
+    title: "Central banks buy more gold than ever",
+    summary: "Central banks keep gold alongside their foreign currencies. Large purchases can leave less gold for other buyers and push prices up."
   },
   "GOLD ETFS SEE RECORD INFLOWS — BILLIONS POUR IN OVERNIGHT": {
-    blurb: "Gold ETFs received record inflows as billions poured in overnight from institutional investors seeking safe haven exposure.",
-    analysis: "Record ETF inflows mean institutional conviction in gold. When pension funds and endowments buy gold, it provides sustained price support. The gold bull market is broadening."
+    title: "Investors pour record sums into gold funds",
+    summary: "People can buy shares in gold funds instead of storing bars at home. When demand grows, the funds may have to buy more gold."
   },
   "GOLD HITS ALL-TIME HIGH — SAFE HAVEN DEMAND SURGES": {
-    blurb: "Gold hit a new all-time high as safe haven demand surged amid global economic uncertainty and geopolitical tensions.",
-    analysis: "All-time high gold signals peak uncertainty. Momentum attracts more buyers. Central banks and institutions are accumulating. The gold supercycle thesis is playing out in real time."
+    title: "Gold reaches a record as buyers look for safety",
+    summary: "Investors worried about losses elsewhere are buying gold. The rush can push prices higher even when mines produce the same amount."
   },
   "STUDY: LOOKING AT GOLD REDUCES ANXIETY": {
-    blurb: "A peer-reviewed neuroscience study found that visual exposure to gold objects reduced cortisol levels and anxiety markers in 85% of participants.",
-    analysis: "A quirky study that goes viral. Novelty factor drives brief gold interest from retail buyers. A harmless, meme-worthy headline with a tiny positive nudge for gold sentiment."
+    title: "Study links looking at gold to lower anxiety",
+    summary: "The story is getting people talking about gold. A catchy claim can attract attention without changing how much gold is available."
   },
   "ASTRONOMERS DETECT HIGH-METALLIC NEAR-EARTH ASTEROID — COULD CONTAIN GOLD": {
-    blurb: "Astronomers detected a near-Earth asteroid with unusually high metallic content, with spectral analysis suggesting significant gold and platinum deposits.",
-    analysis: "Space gold sounds exciting but extraction is decades away. Short-term gold bears use it to argue future supply. In reality, the technology gap means zero near-term impact on prices."
+    title: "Scientists spot an asteroid that may contain gold",
+    summary: "There’s no proof yet that anyone can bring the metal home. Even the possibility of a huge new supply could make buyers hesitate."
   },
   "NASA: GOLD-RICH ASTEROID APPROACHING — MINING MISSION PLANNED": {
-    blurb: "NASA announced plans for a mining mission to the gold-rich asteroid, projecting the rock could contain more gold than all Earth's mined reserves.",
-    analysis: "Asteroid mining plans introduce long-term supply fear into gold markets. If space gold becomes real, Earth gold loses scarcity value. But this is decades out — current impact is psychological only."
+    title: "NASA plans to mine a gold-rich asteroid",
+    summary: "Traders are imagining a future with much more gold for sale. Prices can fall on that expectation years before any metal arrives."
   },
   "DEEP SEA MINING BEGINS — ALTERNATIVE MINERALS FLOODING MARKET": {
-    blurb: "Deep sea mining operations commenced in the Pacific, with initial hauls flooding markets with rare minerals at prices well below terrestrial mining costs.",
-    analysis: "Alternative mineral supply from deep sea mining undermines scarcity pricing for mined assets. Gold faces competitive pressure from new supply sources. The mining cost floor drops."
+    title: "Deep-sea mining puts more metals on the market",
+    summary: "New sources give buyers more choices. Existing mines may have to lower prices to compete."
   },
   "GOLD CRASHES 2ND DAY — PANIC SELLING": {
-    blurb: "Gold crashed for a second consecutive day as panic selling accelerated, with leveraged gold ETFs liquidating positions in a cascading selloff.",
-    analysis: "Two-day gold crash signals a sentiment reversal. Leveraged liquidation creates forced selling that overshoots fundamentals. This could be a buying opportunity or the start of a bear market."
+    title: "Gold falls for a second day as selling spreads",
+    summary: "Falling prices are scaring more owners into selling. When sellers outnumber willing buyers, they may have to accept lower offers."
   },
   "MAJOR NATION ADOPTS BITCOIN AS LEGAL TENDER": {
-    blurb: "A major economy adopted Bitcoin as legal tender alongside its national currency, the most significant national crypto adoption in history.",
-    analysis: "A major nation going Bitcoin legal tender is the ultimate adoption catalyst. BTC surges on legitimacy. Altcoins follow. The crypto as currency narrative gains its strongest proof point yet."
+    title: "A major country makes Bitcoin official money",
+    summary: "People can now use Bitcoin to settle debts in that country. More shops and customers may start keeping coins for payments."
   },
   "VISA AND MASTERCARD PROCESS BITCOIN NATIVELY": {
-    blurb: "Visa and Mastercard announced native Bitcoin processing on their payment networks, enabling direct BTC transactions at millions of merchants worldwide.",
-    analysis: "Payment network integration makes Bitcoin spendable everywhere. Adoption accelerates as friction disappears. BTC and the broader crypto ecosystem benefit from mainstream infrastructure support."
+    title: "Visa and Mastercard add direct Bitcoin payments",
+    summary: "Card networks can now handle Bitcoin payments themselves. That makes it easier for shops to accept Bitcoin and gives customers more ways to spend it."
   },
   "CRYPTO RALLY ACCELERATES — MAINSTREAM ADOPTION SURGING": {
-    blurb: "The crypto rally accelerated as mainstream adoption metrics — wallet downloads, merchant acceptance, and institutional holdings — all hit record levels.",
-    analysis: "Accelerating adoption validates the bull thesis. When metrics across all categories improve simultaneously, the rally has fundamental support. BTC and altcoins benefit from rising tide."
+    title: "Crypto climbs as more people use it to pay",
+    summary: "More businesses and customers are starting to use digital coins. New users can add to demand for Bitcoin and other cryptocurrencies."
   },
   "ETHEREUM COMPLETES MAJOR UPGRADE": {
-    blurb: "Ethereum successfully completed a major network upgrade, dramatically reducing gas fees and increasing transaction throughput.",
-    analysis: "Successful Ethereum upgrades boost the entire DeFi ecosystem. Lower fees attract more users and capital. Altcoins benefit as the leading smart contract platform gets better."
+    title: "Ethereum completes a major upgrade",
+    summary: "Many crypto apps run on Ethereum. A smoother network could attract more users and increase demand for the coins those apps use."
   },
   "ALTCOINS EXPLODE — 'ALT SEASON' DECLARED": {
-    blurb: "Altcoins exploded in a broad rally as crypto analysts declared the start of 'alt season,' with smaller tokens dramatically outperforming Bitcoin.",
-    analysis: "Alt season means risk appetite is at maximum. Smaller tokens surge as capital rotates from BTC into higher-beta bets. Maximum reward potential but also maximum crash risk."
+    title: "Smaller cryptocurrencies jump in price",
+    summary: "Altcoins are cryptocurrencies other than Bitcoin. A rush of buyers can move their prices sharply because fewer people trade them."
   },
   "DEFI PROTOCOLS HIT ALL-TIME HIGH TOTAL VALUE LOCKED": {
-    blurb: "Decentralized finance protocols hit all-time high total value locked (TVL) as billions flooded into yield farming and liquidity pools.",
-    analysis: "Record DeFi TVL shows capital commitment to decentralized finance. Altcoins and ETH benefit from growing ecosystem value. But high TVL also attracts more hacks and exploits."
+    title: "Crypto apps hold record deposits",
+    summary: "Users have put more money than ever into apps that let them lend or trade coins. That can increase demand for the tokens used in those apps."
   },
   "COORDINATED GLOBAL RATE CUTS — MARKETS EUPHORIC": {
-    blurb: "Central banks worldwide announced coordinated interest rate cuts, triggering market euphoria and the strongest single-day rally in years.",
-    analysis: "Coordinated rate cuts are the ultimate bullish catalyst. Every risk asset surges on cheap money. NASDAQ leads. Crypto rallies. Gold benefits long-term from loose policy. Euphoria is everywhere."
+    title: "Central banks worldwide cut borrowing costs",
+    summary: "Lower interest rates make loans cheaper and savings less rewarding. Some investors may move money into stocks or crypto."
   },
   "MASSIVE SHORT SQUEEZE": {
-    blurb: "A massive short squeeze erupted across multiple asset classes as bearish traders were forced to cover positions in the face of relentless buying pressure.",
-    analysis: "Cross-asset short squeeze creates explosive upward moves. Forced covering accelerates gains across NASDAQ, crypto, and commodities. The pain trade is up."
+    title: "Rising prices force more traders to buy",
+    summary: "Traders who bet on a fall need to buy back what they borrowed. Their rush to limit losses can push prices up even faster."
   },
   "EVERYTHING RALLY — BEST DAY IN MARKET HISTORY": {
-    blurb: "Markets staged the best single-day rally in history with every asset class, sector, and geography closing sharply higher in a historic 'everything rally.'",
-    analysis: "Everything rally is peak euphoria. When literally everything goes up together, it feels amazing but signals maximum complacency. Enjoy the gains but the next correction will be sharp."
+    title: "Markets have their best day ever",
+    summary: "Buyers are returning to many different investments at once. A big gain today can still leave some prices below their earlier highs."
   },
   "SLIGHT PULLBACK — PROFIT TAKING AFTER HISTORIC RUN": {
-    blurb: "Markets experienced a slight pullback as traders took profits after the historic rally, with volumes light and sentiment remaining broadly positive.",
-    analysis: "Healthy profit-taking after a historic run. No panic — just position trimming. The trend remains bullish. Dips get bought. This is normal market breathing after explosive moves."
+    title: "Prices dip as investors cash in their gains",
+    summary: "Some investors are selling after the record rise to keep their profits. Those sales can pull prices down even without bad news."
   },
   "MARKETS CLOSE ON A HIGH — WHAT A RIDE": {
-    blurb: "Markets closed on a high note to end one of the most volatile and exciting trading periods in history, with traders reflecting on the wild ride.",
-    analysis: "The final bell on a rollercoaster period. Portfolios that survived the whipsaws are stronger for it. The market rewarded patience, diversification, and the courage to buy fear."
+    title: "Markets finish the month on a high",
+    summary: "Buyers have returned after several sharp falls. What matters for your final score is how much your own investments are worth after debt."
   },
 }

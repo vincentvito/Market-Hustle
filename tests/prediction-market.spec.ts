@@ -164,7 +164,7 @@ test.describe('mobile news', () => {
     const feed = panel.locator('.news-feed')
     const stories = feed.locator('.news-preview')
     const reader = page.getByRole('dialog', { name: 'News · Day 1' })
-    await expect(stories).toHaveText([/TECH EARNINGS/, /ETF BACK/, /WALL STREET BONUSES/, /ROGAN/])
+    await expect(stories).toHaveText([/Tech companies earn more/, /US regulators reconsider/, /Wall Street pays record bonuses/, /Rogan/])
     const sizes = await panel.locator('span').evaluateAll(rows => rows.map(row => getComputedStyle(row).fontSize))
     expect(new Set(sizes).size).toBe(1)
     await expect(stories.last()).not.toBeInViewport()
@@ -193,14 +193,14 @@ test.describe('mobile news', () => {
     await reader.getByRole('button', { name: /back to market/i }).tap()
     await expect(stories.last()).toBeInViewport()
     await page.locator('#tutorial-next-day').tap()
-    await expect(feed).toContainText('SEC CLOSE')
+    await expect(feed).toContainText('US may approve')
     await expect(feed).toHaveJSProperty('scrollTop', 0)
   })
 
   test('odds stay inside details and repeat only for a surprise', async ({ page }) => {
     const panel = page.locator('#tutorial-news')
     const dialog = page.locator('dialog[open]').filter({ has: page.locator('.play-headline') })
-    const headlines = ['ETF BACK', 'SEC CLOSE', 'SEC APPROVES', 'TESLA DELIVERY', 'TESLA REPORTS']
+    const headlines = ['US regulators reconsider', 'US may approve', 'US approves', 'Tesla’s delivery lots', 'Tesla delivers a record']
     for (const [index, headline] of headlines.entries()) {
       await expect(panel).toContainText(headline)
       await expect(panel).not.toContainText(/Prediction market|Market surprise|Crowd odds|\d+%/i)
@@ -210,15 +210,18 @@ test.describe('mobile news', () => {
       await expect(reader).not.toContainText(/Prediction market|Market surprise|Crowd odds/i)
       if (index === 0) {
         await expect(reader.getByRole('listitem')).toHaveCount(4)
-        await expect(reader.getByRole('listitem')).toContainText(['TECH EARNINGS', 'ETF BACK', 'WALL STREET BONUSES', 'ROGAN'])
+        await expect(reader.getByRole('listitem')).toContainText(['Tech companies earn more', 'US regulators reconsider', 'Wall Street pays record bonuses', 'Rogan'])
       }
       const article = reader.getByRole('button', { name: new RegExp(headline) })
+      const summary = await article.locator('.play-news-summary').innerText()
+      if (index === 0) expect(summary).toContain('regular stock account')
       await article.click()
+      await expect(dialog.getByText(summary, { exact: true })).toBeVisible()
       await expect(dialog.locator('.play-headline')).toContainText(headline)
-      if (index < 2) await expect(dialog.locator('.play-forecast li')).toHaveText(['ETF approved62%', 'ETF rejected38%'])
+      if (index < 2) await expect(dialog.locator('.play-forecast li')).toHaveText(['Fund approved62%', 'Fund rejected38%'])
       if (index === 2) await expect(dialog.locator('.play-forecast, .play-surprise')).toHaveCount(0)
-      if (index === 3) await expect(dialog.locator('.play-forecast li')).toHaveText(['Delivery miss61%', 'Record deliveries39%'])
-      if (index === 4) await expect(dialog.locator('.play-surprise dd')).toHaveText(['Delivery miss61%', 'Record deliveries39%'])
+      if (index === 3) await expect(dialog.locator('.play-forecast li')).toHaveText(['Fewer cars than expected61%', 'Record deliveries39%'])
+      if (index === 4) await expect(dialog.locator('.play-surprise dd')).toHaveText(['Fewer cars than expected61%', 'Record deliveries39%'])
       await dialog.getByRole('button', { name: /back to news/i }).click()
       await expect(article).toBeFocused()
       await reader.getByRole('button', { name: /back to market/i }).click()

@@ -103,7 +103,7 @@ for (const signedIn of [false, true]) {
     await expect(btc.locator('.arcade-position')).toBeVisible()
     expect(await board.allTextContents()).toEqual(before)
     await page.locator('#tutorial-next-day').click()
-    await expect(page.locator('#tutorial-news')).toContainText('SEC APPROVES')
+    await expect(page.locator('#tutorial-news')).toContainText('US approves a new Bitcoin fund')
     expect(calls.starts).toBe(1)
     expect(calls.plays).toBe(signedIn ? 1 : 0)
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mh_play_log')!).length)).toBe(1)

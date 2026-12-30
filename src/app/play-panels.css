@@ -185,6 +185,14 @@
   .play-news-list button:hover { background: #093347; }
 }
 .play-news-list .menu-label { color: var(--mh-news); margin-bottom: 5px; font-size: 20px; }
+.play-news-summary {
+  display: block;
+  margin-top: 6px;
+  color: #c1d6ed;
+  font: 400 15px/1.42 var(--font-inter), sans-serif;
+  text-wrap: pretty;
+}
+.play-news-list button, .play-headline { overflow-wrap: anywhere; }
 .play-news-list svg { width: 12px; flex: none; color: var(--mint); }
 
 .play-forecast, .play-surprise {
