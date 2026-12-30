@@ -22,12 +22,10 @@ function RouletteSpinner({
   betAmount,
   selectedColor,
   onSpinComplete,
-  isRetro2,
 }: {
   betAmount: number
   selectedColor: RouletteColor
   onSpinComplete: (result: EncounterResult) => void
-  isRetro2: boolean
 }) {
   const [displayNumber, setDisplayNumber] = useState(0)
   const [phase, setPhase] = useState<'fast' | 'slowing' | 'done'>('fast')
@@ -113,7 +111,7 @@ function RouletteSpinner({
         <div
           className={`
             w-32 h-32 rounded-full flex items-center justify-center
-            border-4 ${isRetro2 ? 'border-mh-accent-blue shadow-lg shadow-green-500/30' : 'border-yellow-500 shadow-lg shadow-yellow-500/30'}
+            border-4 border-yellow-500 shadow-lg shadow-yellow-500/30
             ${bgColorClass}
             transition-colors duration-75
           `}
@@ -122,7 +120,7 @@ function RouletteSpinner({
             {displayNumber}
           </span>
         </div>
-        <div className={`mt-6 ${isRetro2 ? 'text-mh-accent-blue' : 'text-yellow-500'} text-lg font-bold`}>
+        <div className="mt-6 text-mh-news text-lg font-bold">
           {phase === 'done' ? 'LANDED!' : 'SPINNING...'}
         </div>
       </div>
@@ -135,9 +133,8 @@ interface CasinoRouletteProps {
 }
 
 export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
-  const { cash, shortPositions, applyCasinoResult, selectedTheme } = useGame()
+  const { cash, shortPositions, applyCasinoResult } = useGame()
   const availableCash = getAvailableCash({ cash, shortPositions })
-  const isRetro2 = selectedTheme === 'retro2'
 
   const [step, setStep] = useState<'bet' | 'color' | 'spinning' | 'result'>('bet')
   const [bet, setBet] = useState(0)
@@ -202,7 +199,6 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
         betAmount={bet}
         selectedColor={color}
         onSpinComplete={handleSpinComplete}
-        isRetro2={isRetro2}
       />
     )
   }
@@ -214,9 +210,7 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
         <div className="w-full max-w-[340px] text-center">
           {result.spinResult !== undefined && (
             <div
-              className={`w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4 border-4 ${
-                isRetro2 ? 'border-mh-accent-blue' : 'border-yellow-500'
-              } ${
+              className={`w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-yellow-500 ${
                 getNumberColor(result.spinResult) === 'red' ? 'bg-red-600' :
                 getNumberColor(result.spinResult) === 'green' ? 'bg-green-600' :
                 'bg-gray-800'
@@ -235,20 +229,11 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
             <button
               onClick={handlePlayAgain}
               disabled={cash < 10000}
-              className={`w-full py-3 rounded font-bold text-base transition-all ${
-                cash >= 10000
-                  ? isRetro2
-                    ? 'bg-mh-accent-blue/20 border border-mh-accent-blue text-mh-accent-blue hover:bg-mh-accent-blue/30 cursor-pointer'
-                    : 'bg-yellow-500/20 border border-yellow-500 text-yellow-500 hover:bg-yellow-500/30 cursor-pointer'
-                  : 'bg-mh-border/50 border border-mh-border text-mh-text-dim cursor-not-allowed opacity-50'
-              }`}
+              className="arcade-key"
             >
               SPIN AGAIN
             </button>
-            <button
-              onClick={onBack}
-              className="w-full py-3 border border-mh-border bg-transparent text-mh-text-dim font-bold cursor-pointer hover:bg-mh-border/20 transition-all rounded"
-            >
+            <button onClick={onBack} className="menu-link">
               BACK TO LOBBY
             </button>
           </div>
@@ -265,7 +250,7 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
             <div className="flex items-center gap-3">
               <AssetSprite id="pe_vegas_casino" />
               <div>
-                <div className={`${isRetro2 ? 'text-mh-accent-blue' : 'text-yellow-500'} text-lg font-bold`}>PICK YOUR COLOR</div>
+                <div className="text-mh-news text-lg font-bold">PICK YOUR COLOR</div>
                 <div className="text-mh-text-dim text-xs">Betting ${bet.toLocaleString('en-US')}</div>
               </div>
             </div>
@@ -274,32 +259,32 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
           <div className="space-y-3">
             <button
               onClick={() => handleColor('red')}
-              className="w-full py-4 rounded-lg font-bold text-lg bg-red-600 hover:bg-red-500 text-white cursor-pointer transition-all border-2 border-red-400"
+              className="arcade-frame play-choice"
+              data-bet="red"
             >
-              🔴 RED
-              <div className="text-xs font-normal opacity-80">48.6% — 2x payout</div>
+              <strong>RED</strong>
+              48.6% · 2× payout
             </button>
             <button
               onClick={() => handleColor('black')}
-              className="w-full py-4 rounded-lg font-bold text-lg bg-gray-800 hover:bg-gray-700 text-white cursor-pointer transition-all border-2 border-gray-600"
+              className="arcade-frame play-choice"
+              data-bet="black"
             >
-              ⚫ BLACK
-              <div className="text-xs font-normal opacity-80">48.6% — 2x payout</div>
+              <strong>BLACK</strong>
+              48.6% · 2× payout
             </button>
             <button
               onClick={() => handleColor('zero')}
-              className="w-full py-4 rounded-lg font-bold text-lg bg-green-700 hover:bg-green-600 text-white cursor-pointer transition-all border-2 border-green-500"
+              className="arcade-frame play-choice"
+              data-bet="zero"
             >
-              🟢 ZERO
-              <div className="text-xs font-normal opacity-80">2.7% — 35:1 payout</div>
+              <strong>ZERO</strong>
+              2.7% · 35:1 payout
             </button>
           </div>
 
-          <div className="mt-4">
-            <button
-              onClick={() => setStep('bet')}
-              className="w-full py-3 border border-mh-border bg-transparent text-mh-text-dim font-bold cursor-pointer hover:bg-mh-border/20 transition-all rounded"
-            >
+          <div className="mt-4 text-center">
+            <button onClick={() => setStep('bet')} className="menu-link">
               CHANGE BET
             </button>
           </div>
@@ -315,7 +300,7 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
           <div className="flex items-center gap-3">
             <AssetSprite id="pe_vegas_casino" />
             <div>
-              <div className={`${isRetro2 ? 'text-mh-accent-blue' : 'text-yellow-500'} text-lg font-bold`}>PLACE YOUR BET</div>
+              <div className="text-mh-news text-lg font-bold">PLACE YOUR BET</div>
               <div className="text-mh-text-dim text-xs">How much are you risking?</div>
             </div>
           </div>
@@ -332,15 +317,7 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
                 key={option.label}
                 onClick={() => canAfford && handleBet(option.value)}
                 disabled={!canAfford}
-                className={`
-                  w-full py-3 rounded font-bold text-base transition-all
-                  ${canAfford
-                    ? isRetro2
-                      ? 'bg-mh-accent-blue/20 border border-mh-accent-blue text-mh-accent-blue hover:bg-mh-accent-blue/30 cursor-pointer'
-                      : 'bg-yellow-500/20 border border-yellow-500 text-yellow-500 hover:bg-yellow-500/30 cursor-pointer'
-                    : 'bg-mh-border/50 border border-mh-border text-mh-text-dim cursor-not-allowed opacity-50'
-                  }
-                `}
+                className="arcade-frame menu-secondary"
               >
                 {displayValue}
               </button>
@@ -352,11 +329,8 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
           <div className="text-mh-text-dim text-xs">Available: ${Math.floor(cash).toLocaleString('en-US')}</div>
         </div>
 
-        <div className="mt-4">
-          <button
-            onClick={onBack}
-            className="w-full py-3 border border-mh-border bg-transparent text-mh-text-dim font-bold cursor-pointer hover:bg-mh-border/20 transition-all rounded"
-          >
+        <div className="mt-4 text-center">
+          <button onClick={onBack} className="menu-link">
             BACK TO LOBBY
           </button>
         </div>

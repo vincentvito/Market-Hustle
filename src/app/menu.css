@@ -293,7 +293,6 @@
   @keyframes scene-in { from { opacity: .25; } }
 }
 
-.menu-themes { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); }
 .menu-recap {
   display: flex;
   justify-content: space-between;

@@ -31,8 +31,6 @@ const jersey10 = localFont({
   variable: '--font-jersey-10',
 })
 
-const THEME_INIT_SCRIPT = `(function(){try{var raw=localStorage.getItem('market-hustle-user');if(!raw)return;var s=JSON.parse(raw);if(s&&s.layoutVersion!==undefined){var t=s.selectedTheme;if(t==='modern3'||t==='modern3list'||t==='bloomberg'){document.documentElement.dataset.theme=t==='modern3list'?'modern3':t;}}}catch(e){}})();`
-
 export const metadata: Metadata = {
   title: 'Market Hustle',
   description: 'Buy low. Sell high. Don\'t go broke.',
@@ -65,13 +63,12 @@ export default function RootLayout({
     >
       <head>
         <link rel="preload" as="image" href="/arcade/garage.webp" type="image/webp" />
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body style={{
         margin: 0,
         padding: 0,
-        backgroundColor: '#0d1117',
-        color: '#a0b3c6',
+        backgroundColor: '#030d21',
+        color: '#d3e2f6',
         minHeight: '100dvh',
       }}>
         <Providers>

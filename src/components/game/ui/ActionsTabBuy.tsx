@@ -21,8 +21,7 @@ function formatPrice(value: number): string {
 }
 
 export function ActionsTabBuy() {
-  const { cash, ownedLuxury, buyLuxuryAsset, sellLuxuryAsset, selectedTheme, setShowGiftsModal, wifeSuspicion, pendingLuxuryAssetId, setPendingLuxuryAsset } = useGame()
-  const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
+  const { cash, ownedLuxury, buyLuxuryAsset, sellLuxuryAsset, setShowGiftsModal, wifeSuspicion, pendingLuxuryAssetId, setPendingLuxuryAsset } = useGame()
   const [sellConfirmAsset, setSellConfirmAsset] = useState<LuxuryAsset | null>(() => {
     if (pendingLuxuryAssetId && ownedLuxury.includes(pendingLuxuryAssetId)) {
       return LUXURY_ASSETS.find(a => a.id === pendingLuxuryAssetId) ?? null
@@ -51,7 +50,7 @@ export function ActionsTabBuy() {
   }
 
   return (
-    <div className={`flex-1 overflow-auto ${isModern3 ? 'p-2 space-y-2' : ''}`}>
+    <div className="flex-1 overflow-auto">
       <button
         type="button"
         aria-haspopup="dialog"
@@ -73,20 +72,11 @@ export function ActionsTabBuy() {
             key={asset.id}
             onClick={() => handleClick(asset)}
             disabled={!isOwned && !canAfford}
-            className={`w-full p-3 text-left transition-colors ${
-              isModern3
-                ? `rounded-lg bg-[#0f1419] ${isOwned ? 'border border-[#ffd700]/30' : ''}`
-                : `border-b border-mh-border ${
-                    isOwned
-                      ? 'bg-[#1a1500] hover:bg-[#221c00]'
-                      : 'bg-mh-bg hover:bg-[#111920]'
-                  }`
+            className={`w-full p-3 text-left transition-colors border-b border-mh-border ${
+              isOwned
+                ? 'bg-[#1a1500] hover:bg-[#221c00]'
+                : 'bg-mh-bg hover:bg-[#111920]'
             } ${!canAfford && !isOwned ? 'opacity-75 cursor-not-allowed border border-mh-loss-red/20' : ''}`}
-            style={isModern3 ? {
-              boxShadow: isOwned
-                ? '0 2px 8px rgba(255, 215, 0, 0.15)'
-                : '0 2px 6px rgba(0, 0, 0, 0.2)'
-            } : undefined}
           >
             <div className="flex items-start gap-3">
               <AssetSprite id={asset.id} />

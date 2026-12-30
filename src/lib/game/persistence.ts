@@ -24,16 +24,11 @@ export function loadUserState(): UserState {
 
     const parsed = JSON.parse(stored) as Partial<UserState>
 
-    // Older saves included the old default even when the player never chose a layout.
-    // Update only the layout. Future preferences are saved with the current version.
-    if (parsed.layoutVersion === undefined) {
-      parsed.selectedTheme = DEFAULT_USER_STATE.selectedTheme
-    }
-
-    // Merge with defaults to handle missing fields from older versions
+    // Merge with defaults to handle missing fields from older versions and always enforce Pixel Arcade
     return {
       ...DEFAULT_USER_STATE,
       ...parsed,
+      selectedTheme: 'arcade',
       // Ensure gameHistory is always an array
       gameHistory: Array.isArray(parsed.gameHistory) ? parsed.gameHistory : [],
     }
@@ -51,6 +46,7 @@ export function saveUserState(state: UserState): void {
     // Trim game history if too long
     const trimmedState = {
       ...state,
+      selectedTheme: 'arcade' as const,
       gameHistory: state.gameHistory.slice(-MAX_GAME_HISTORY),
     }
 

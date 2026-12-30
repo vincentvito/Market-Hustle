@@ -90,28 +90,13 @@ export function NewsPanel() {
     rumors,
     activeMilestone,
     milestonePhase,
-    selectedTheme,
   } = useGame(useShallow(state => ({
     day: state.day,
     todayNews: state.todayNews,
     rumors: state.rumors,
     activeMilestone: state.activeMilestone,
     milestonePhase: state.milestonePhase,
-    selectedTheme: state.selectedTheme,
   })))
-  const isArcade = selectedTheme === 'arcade'
-  const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
-  const isRetro2 = selectedTheme === 'retro2'
-  const isBloomberg = selectedTheme === 'bloomberg'
-
-  const newsGlowStyle: React.CSSProperties = isModern3
-    ? { textShadow: '0 0 8px rgba(0,212,170,0.4)' }    // #00d4aa
-    : isRetro2
-      ? { textShadow: '0 0 8px rgba(0,255,136,0.4)' }   // #00ff88
-      : isBloomberg
-        ? { textShadow: '0 0 8px rgba(255,204,0,0.4)' }  // #ffcc00
-        : { textShadow: '0 0 8px rgba(255,170,0,0.4)' }  // #ffaa00
-  const scheduledGlowStyle: React.CSSProperties = { textShadow: '0 0 8px rgba(100,180,255,0.4)' }
 
   const chainRumors: NewsItem[] = rumors.map(r => ({
     headline: r.rumor,
@@ -135,7 +120,6 @@ export function NewsPanel() {
       <span
         key={idx}
         className="news-preview block text-mh-news font-bold"
-        style={isArcade ? undefined : news.labelType === 'scheduled' ? scheduledGlowStyle : newsGlowStyle}
       >
         {label && <span>{label}: </span>}
         {newsCopy(news).title}
@@ -144,14 +128,6 @@ export function NewsPanel() {
   }
 
   const milestone = activeMilestone && MILESTONES.find(m => m.id === activeMilestone.id)
-
-  const panelTheme = isArcade ? 'arcade-news arcade-frame' : `text-[13px] md:text-[15px] leading-snug px-3 py-2 md:px-4 relative h-[clamp(137px,17dvh,158px)] ${
-    isBloomberg
-      ? 'bg-black border-b border-[#333333] border-l-[3px] border-l-[#ff8c00]'
-      : isModern3
-        ? 'border-l-[3px] border-l-[#00d4aa] bg-gradient-to-r from-[rgba(0,212,170,0.08)] to-[#0a0d10] rounded-r mx-2'
-        : 'border-b border-mh-border border-l-[3px] border-l-mh-accent-blue bg-[#0a0d10]'
-  }`
 
   return (
     <>
@@ -166,9 +142,8 @@ export function NewsPanel() {
         aria-haspopup="dialog"
         disabled={!ordered.length}
         onClick={() => setReading(true)}
-        data-scene={isArcade ? newsScene(ordered[0]?.headline) : undefined}
-        className={`flex flex-col justify-center gap-1 shrink-0 text-left ${panelTheme}`}
-        style={isModern3 ? { boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)' } : undefined}
+        data-scene={newsScene(ordered[0]?.headline)}
+        className="flex flex-col justify-center gap-1 shrink-0 text-left arcade-news arcade-frame"
       >
         <span
           key={day}
@@ -191,7 +166,7 @@ export function NewsPanel() {
           </span>
         )}
         {milestone && milestonePhase === 'takeover' && (
-          <MilestoneBanner key={milestone.id} milestone={milestone} isArcade={isArcade} />
+          <MilestoneBanner key={milestone.id} milestone={milestone} />
         )}
       </button>
       {reading && <NewsReader day={day} items={ordered} onClose={() => setReading(false)} />}

@@ -164,7 +164,6 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
   const [waitingForTradeClose, setWaitingForTradeClose] = useState(false)
 
   // Get game state to detect when user makes a trade
-  const arcade = useGame(state => state.selectedTheme === 'arcade')
   const selectedAsset = useGame(state => state.selectedAsset)
   const holdings = useGame(state => state.holdings)
   const initialHoldingsRef = useRef<Record<string, number>>({})
@@ -316,17 +315,7 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
   }
 
   const getPointer = () => {
-    if (arcade) return { top: '▼', bottom: '▲', left: '▶', right: '◀' }[step.position]
-    if (isInteractiveStep) {
-      return '👆'
-    }
-    switch (step.position) {
-      case 'bottom': return '👆'
-      case 'top': return '👇'
-      case 'right': return '👈'
-      case 'left': return '👉'
-      default: return '👆'
-    }
+    return { top: '▼', bottom: '▲', left: '▶', right: '◀' }[step.position]
   }
 
   const pointer = getPointer()

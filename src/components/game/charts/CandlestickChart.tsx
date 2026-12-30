@@ -6,11 +6,10 @@ interface CandlestickChartProps {
   candles: DayCandle[]
   width?: number
   height?: number
-  isBloomberg?: boolean
   maxDays?: number
 }
 
-export function CandlestickChart({ candles, width = 320, height = 100, isBloomberg = false, maxDays = 30 }: CandlestickChartProps) {
+export function CandlestickChart({ candles, width = 320, height = 100, maxDays = 30 }: CandlestickChartProps) {
   if (candles.length === 0) {
     return (
       <div
@@ -32,10 +31,9 @@ export function CandlestickChart({ candles, width = 320, height = 100, isBloombe
   const scaledMax = maxPrice + padding
   const scaledRange = scaledMax - scaledMin
 
-  // Bloomberg terminal colors vs default (dark navy for authentic look)
-  const bgColor = isBloomberg ? '#0a1628' : '#0a0d10'
-  const gridColor = isBloomberg ? '#1a2a40' : '#1a2030'
-  const labelColor = isBloomberg ? '#ffffff' : '#6b7280'
+  const bgColor = '#020c1f'
+  const gridColor = '#18324a'
+  const labelColor = '#92a9c5'
 
   // Chart dimensions
   const chartPadding = { top: 8, right: 8, bottom: 20, left: 40 }
@@ -95,19 +93,6 @@ export function CandlestickChart({ candles, width = 320, height = 100, isBloombe
         rx={2}
       />
 
-      {/* Y-axis line (Bloomberg only) */}
-      {isBloomberg && (
-        <line
-          x1={chartPadding.left}
-          y1={chartPadding.top}
-          x2={chartPadding.left}
-          y2={chartPadding.top + chartHeight}
-          stroke="#ffffff"
-          strokeWidth={1}
-          opacity={0.5}
-        />
-      )}
-
       {/* Grid lines */}
       {yLabels.map((label, i) => (
         <line
@@ -138,69 +123,43 @@ export function CandlestickChart({ candles, width = 320, height = 100, isBloombe
         </text>
       ))}
 
-      {/* Chart data - Line chart for Bloomberg, Candlesticks for others */}
-      {isBloomberg ? (
-        // BLOOMBERG: White line with blue gradient fill below
-        <>
-          {/* Gradient definition */}
-          <defs>
-            <linearGradient id="bloombergFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1e90ff" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="#1e90ff" stopOpacity="0.05" />
-            </linearGradient>
-          </defs>
-          {/* Area fill below line */}
-          <polygon
-            fill="url(#bloombergFill)"
-            points={`${scaleX(candles[0].day, 0)},${chartPadding.top + chartHeight} ${candles.map((c, i) => `${scaleX(c.day, i)},${scaleY(c.close)}`).join(' ')} ${scaleX(candles[candles.length - 1].day, candles.length - 1)},${chartPadding.top + chartHeight}`}
-          />
-          {/* White line on top */}
-          <polyline
-            fill="none"
-            stroke="#ffffff"
-            strokeWidth={1.5}
-            points={candles.map((c, i) => `${scaleX(c.day, i)},${scaleY(c.close)}`).join(' ')}
-          />
-        </>
-      ) : (
-        // CANDLESTICKS
-        candles.map((candle, index) => {
-          const x = scaleX(candle.day, index)
-          const isUp = candle.close >= candle.open
-          const color = isUp ? '#22c55e' : '#ef4444' // green for up, red for down
+      {/* Candlesticks */}
+      {candles.map((candle, index) => {
+        const x = scaleX(candle.day, index)
+        const isUp = candle.close >= candle.open
+        const color = isUp ? '#22c55e' : '#ef4444' // green for up, red for down
 
-          const bodyTop = scaleY(Math.max(candle.open, candle.close))
-          const bodyBottom = scaleY(Math.min(candle.open, candle.close))
-          const bodyHeight = Math.max(1, bodyBottom - bodyTop)
+        const bodyTop = scaleY(Math.max(candle.open, candle.close))
+        const bodyBottom = scaleY(Math.min(candle.open, candle.close))
+        const bodyHeight = Math.max(1, bodyBottom - bodyTop)
 
-          const wickTop = scaleY(candle.high)
-          const wickBottom = scaleY(candle.low)
+        const wickTop = scaleY(candle.high)
+        const wickBottom = scaleY(candle.low)
 
-          return (
-            <g key={candle.day}>
-              {/* Wick (high-low line) */}
-              <line
-                x1={x}
-                y1={wickTop}
-                x2={x}
-                y2={wickBottom}
-                stroke={color}
-                strokeWidth={1}
-              />
-              {/* Body (open-close rectangle) */}
-              <rect
-                x={x - candleWidth / 2}
-                y={bodyTop}
-                width={candleWidth}
-                height={bodyHeight}
-                fill={color}
-                stroke={color}
-                strokeWidth={1}
-              />
-            </g>
-          )
-        })
-      )}
+        return (
+          <g key={candle.day}>
+            {/* Wick (high-low line) */}
+            <line
+              x1={x}
+              y1={wickTop}
+              x2={x}
+              y2={wickBottom}
+              stroke={color}
+              strokeWidth={1}
+            />
+            {/* Body (open-close rectangle) */}
+            <rect
+              x={x - candleWidth / 2}
+              y={bodyTop}
+              width={candleWidth}
+              height={bodyHeight}
+              fill={color}
+              stroke={color}
+              strokeWidth={1}
+            />
+          </g>
+        )
+      })}
 
       {/* X-axis labels (show every 5 days) */}
       {candles
@@ -227,8 +186,8 @@ export function CandlestickChart({ candles, width = 320, height = 100, isBloombe
           )
         })}
 
-      {/* Trend indicator line (first close to last close) - hide for Bloomberg since line chart already shows this */}
-      {!isBloomberg && candles.length >= 2 && (
+      {/* Trend indicator line (first close to last close) */}
+      {candles.length >= 2 && (
         <line
           x1={scaleX(candles[0].day, 0)}
           y1={scaleY(candles[0].close)}

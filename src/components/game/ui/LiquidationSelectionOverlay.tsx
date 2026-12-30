@@ -53,13 +53,11 @@ export function LiquidationSelectionOverlay() {
     ownedLuxury,
     leveragedPositions,
     shortPositions,
-    selectedTheme,
     confirmLiquidationSelection,
     cancelStartupLiquidation,
   } = useGame()
 
   const [selectedEntries, setSelectedEntries] = useState<SelectedEntry[]>([])
-  const isRetro2 = selectedTheme === 'retro2'
 
   if (!pendingLiquidation) return null
 
@@ -217,7 +215,7 @@ export function LiquidationSelectionOverlay() {
 
   const isVoluntary = reason === 'startup_investment'
   const reasonText = reason === 'sec' ? 'SEC FINE' : reason === 'divorce' ? 'DIVORCE SETTLEMENT' : reason === 'startup_investment' ? 'STARTUP INVESTMENT' : 'PENALTY'
-  const accentForced = isRetro2 || isVoluntary
+  const accentForced = isVoluntary
 
   return (
     <GameDialog

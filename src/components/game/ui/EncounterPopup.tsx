@@ -54,12 +54,10 @@ function RouletteSpinner({
   betAmount,
   selectedColor,
   onSpinComplete,
-  isRetro2,
 }: {
   betAmount: number
   selectedColor: RouletteColor
   onSpinComplete: (result: EncounterResult) => void
-  isRetro2: boolean
 }) {
   const [displayNumber, setDisplayNumber] = useState(0)
   const [phase, setPhase] = useState<'fast' | 'slowing' | 'done'>('fast')
@@ -151,7 +149,7 @@ function RouletteSpinner({
         <div
           className={`
             w-32 h-32 rounded-full flex items-center justify-center
-            border-4 ${isRetro2 ? 'border-mh-accent-blue shadow-lg shadow-green-500/30' : 'border-yellow-500 shadow-lg shadow-yellow-500/30'}
+            border-4 border-yellow-500 shadow-lg shadow-yellow-500/30
             ${bgColorClass}
             transition-colors duration-75
           `}
@@ -167,7 +165,7 @@ function RouletteSpinner({
           </span>
         </div>
 
-        <div className={`mt-6 ${isRetro2 ? 'text-mh-accent-blue' : 'text-yellow-500'} text-lg font-bold`}>
+        <div className="mt-6 text-yellow-500 text-lg font-bold">
           {phase === 'done' ? 'LANDED!' : 'SPINNING...'}
         </div>
       </div>
@@ -176,8 +174,7 @@ function RouletteSpinner({
 }
 
 export function EncounterPopup() {
-  const { pendingEncounter, cash, encounterState, confirmEncounterResult, getNetWorth, selectedTheme, trustFundBalance } = useGame()
-  const isRetro2 = selectedTheme === 'retro2'
+  const { pendingEncounter, cash, encounterState, confirmEncounterResult, getNetWorth, trustFundBalance } = useGame()
   const [rouletteStep, setRouletteStep] = useState<'choose' | 'bet' | 'color' | 'spinning'>('choose')
   const [rouletteBet, setRouletteBet] = useState<number>(0)
   const [rouletteColor, setRouletteColor] = useState<RouletteColor | null>(null)
@@ -311,7 +308,6 @@ export function EncounterPopup() {
         betAmount={rouletteBet}
         selectedColor={rouletteColor}
         onSpinComplete={handleSpinComplete}
-        isRetro2={isRetro2}
       />
     )
   }

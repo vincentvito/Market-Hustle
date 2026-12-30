@@ -33,7 +33,7 @@ const particles = Array.from({ length: 20 }, (_, i) => ({
   '--lift': `${10 + (i * 13) % 31}cqh`,
 } as CSSProperties))
 
-export function MilestoneBanner({ milestone, isArcade = true }: { milestone: MilestoneDefinition; isArcade?: boolean }) {
+export function MilestoneBanner({ milestone }: { milestone: MilestoneDefinition }) {
   const { id, title, tier, threshold, scarcityMessage } = milestone
   const blocked = useGame(state => !!(
     state.activeCelebration ||
@@ -75,7 +75,7 @@ export function MilestoneBanner({ milestone, isArcade = true }: { milestone: Mil
 
   return (
     <span
-      className={isArcade ? 'milestone arcade-frame' : 'milestone'}
+      className="milestone arcade-frame"
       data-tier={tier}
       data-prize={id}
       style={{

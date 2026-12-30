@@ -71,32 +71,23 @@ export const createAuthTierSlice: AuthTierSliceCreator = (set, get) => ({
     set({ selectedDuration: validDuration })
   },
 
-  setSelectedTheme: (theme) => {
+  setSelectedTheme: (_theme) => {
     const userState = loadUserState()
-    saveUserState({ ...userState, selectedTheme: theme })
+    saveUserState({ ...userState, selectedTheme: 'arcade' })
 
     if (typeof document !== 'undefined') {
-      if (theme === 'retro') {
-        document.documentElement.removeAttribute('data-theme')
-      } else if (theme === 'modern3list') {
-        document.documentElement.setAttribute('data-theme', 'modern3')
-      } else {
-        document.documentElement.setAttribute('data-theme', theme)
-      }
+      document.documentElement.setAttribute('data-theme', 'arcade')
     }
 
-    set({ selectedTheme: theme })
+    set({ selectedTheme: 'arcade' })
   },
 
   initializeFromStorage: () => {
     const userState = loadUserState()
     const { isLoggedIn } = get()
 
-    const theme = userState.selectedTheme
-    const validTheme = theme === 'modern3' || theme === 'modern3list' || theme === 'bloomberg'
-      ? theme : 'arcade'
     if (typeof document !== 'undefined') {
-      document.documentElement.dataset.theme = validTheme === 'modern3list' ? 'modern3' : validTheme
+      document.documentElement.dataset.theme = 'arcade'
     }
 
     // At init time, isLoggedIn may not be set yet (TierSync will update it)
@@ -112,7 +103,7 @@ export const createAuthTierSlice: AuthTierSliceCreator = (set, get) => ({
       ...(isLoggedIn ? {} : { userTier: 'free' as const }),
       username: savedUsername,
       selectedDuration: userState.selectedDuration ?? 30,
-      selectedTheme: validTheme,
+      selectedTheme: 'arcade',
       gamesRemaining: remaining,
       limitType,
     })

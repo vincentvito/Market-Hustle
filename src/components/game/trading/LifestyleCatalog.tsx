@@ -48,7 +48,6 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
     sellLifestyle,
     buyLuxuryAsset,
     sellLuxuryAsset,
-    selectedTheme,
     executePEAbility,
     canExecutePEAbility,
     getPEAbilityStatus,
@@ -57,9 +56,6 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
     setPendingLifestyleAsset,
     setPendingLuxuryAsset,
   } = useGame()
-  const isArcade = selectedTheme === 'arcade'
-  const isRetro2 = selectedTheme === 'retro2'
-  const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
 
   const [activeCategory, setActiveCategory] = useState<CategoryId>(filterCategory || 'property')
   const [selectedAsset, setSelectedAsset] = useState<LifestyleAsset | null>(null)
@@ -145,24 +141,13 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
   return (
     <div className="flex flex-col flex-1 min-h-0">
       {!filterCategory && (
-        <div className={`flex ${
-          isModern3
-            ? 'gap-1 p-1 bg-[#0f1419] rounded'
-            : 'border-b border-mh-border bg-[#0a1218]'
-        }`}>
+        <div className="arcade-tabs">
           {CATEGORIES.map(cat => (
             <button
               key={cat.id}
               onClick={() => setActiveCategory(cat.id)}
-              className={`flex-1 py-2 text-xs font-bold transition-colors ${
-                isModern3
-                  ? `rounded ${activeCategory === cat.id
-                      ? 'text-[#0a0e14] bg-[#00d4aa]'
-                      : 'text-mh-text-dim hover:text-mh-text-bright'}`
-                  : `font-mono ${activeCategory === cat.id
-                      ? 'text-mh-text-bright bg-[#111920] border-b border-mh-accent-blue'
-                      : 'text-mh-text-dim hover:text-mh-text-main'}`
-              }`}
+              aria-pressed={activeCategory === cat.id}
+              className={activeCategory === cat.id ? 'is-active' : ''}
             >
               {cat.label}
             </button>
@@ -171,35 +156,21 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
       )}
 
       {activeCategory === 'luxury' && (
-        <div className={`flex-1 overflow-auto ${isModern3 ? 'p-2 space-y-2' : ''}`}>
+        <div className="arcade-catalog">
           {LUXURY_ASSETS.map(asset => {
             const isOwned = ownedLuxury.includes(asset.id)
-            const sellPrice = Math.floor(asset.basePrice * 0.80)
 
             return (
               <button
                 key={asset.id}
                 onClick={() => isOwned ? setSellConfirmLuxury(asset) : setSelectedLuxuryAsset(asset)}
-                className={`w-full p-3 text-left transition-colors ${
-                  isModern3
-                    ? `rounded-lg bg-[#0f1419] ${isOwned ? 'border border-[#ffd700]/30' : ''}`
-                    : `border-b border-mh-border ${
-                        isOwned
-                          ? 'bg-[#1a1500] hover:bg-[#221c00]'
-                          : 'bg-mh-bg hover:bg-[#111920]'
-                      }`
-                }`}
-                style={isModern3 ? {
-                  boxShadow: isOwned
-                    ? '0 2px 8px rgba(255, 215, 0, 0.15)'
-                    : '0 2px 6px rgba(0, 0, 0, 0.2)'
-                } : undefined}
+                className="arcade-frame p-3 text-left"
               >
                 <div className="flex items-start gap-3">
-                  <div className="text-2xl">{asset.emoji}</div>
+                  <AssetSprite id={asset.id} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-bold text-mh-text-bright truncate">
+                      <span className="arcade-sheet-name">
                         {asset.name}
                       </span>
                       {isOwned && (
@@ -236,7 +207,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
       )}
 
       {activeCategory !== 'luxury' && (
-      <div className={isArcade ? 'arcade-catalog' : `flex-1 overflow-auto ${isModern3 ? 'p-2 space-y-2' : ''}`}>
+      <div className="arcade-catalog">
         {assets.map(asset => {
           const price = lifestylePrices[asset.id] || asset.basePrice
           const isOwned = ownedIds.has(asset.id)
@@ -255,26 +226,13 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
                   isOwned ? setSellConfirmAsset(asset) : setSelectedAsset(asset)
                 }
               }}
-              className={isArcade ? 'arcade-frame p-3 text-left' : `w-full p-3 text-left transition-colors ${
-                isModern3
-                  ? `rounded-lg bg-[#0f1419] ${isOwned ? 'border border-[#00d4aa]/30' : ''}`
-                  : `border-b border-mh-border ${
-                      isOwned
-                        ? isRetro2 ? 'bg-[#0d1a10] hover:bg-[#111a14]' : 'bg-[#0d1a24] hover:bg-[#111920]'
-                        : 'bg-mh-bg hover:bg-[#111920]'
-                    }`
-              }`}
-              style={isModern3 ? {
-                boxShadow: isOwned
-                  ? '0 2px 8px rgba(0, 0, 0, 0.3)'
-                  : '0 2px 6px rgba(0, 0, 0, 0.2)'
-              } : undefined}
+              className="arcade-frame p-3 text-left"
             >
               <div className="flex items-start gap-3">
-                {isArcade ? <AssetSprite id={asset.id} /> : <div className="text-2xl">{asset.emoji}</div>}
+                <AssetSprite id={asset.id} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className={isArcade ? 'arcade-sheet-name' : 'text-sm font-bold text-mh-text-bright truncate'}>
+                    <span className="arcade-sheet-name">
                       {asset.name}
                     </span>
                     {isOwned && (
@@ -582,9 +540,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
                   {abilities.map((ability) => (
                     <div
                       key={ability.id}
-                      className={`p-2 rounded-lg ${
-                        isModern3 ? 'bg-[#1a2028]' : 'bg-[#0a1218]'
-                      }`}
+                      className="p-2 rounded-lg bg-[#0a1218]"
                     >
                       <div className="flex items-center gap-2">
                         <span className="text-base">{ability.emoji}</span>
@@ -707,9 +663,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
                     return (
                       <div
                         key={ability.id}
-                        className={`p-2 rounded-lg ${
-                          isModern3 ? 'bg-[#1a2028]' : 'bg-[#0a1218]'
-                        }`}
+                        className="p-2 rounded-lg bg-[#0a1218]"
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">

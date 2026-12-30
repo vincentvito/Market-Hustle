@@ -1,6 +1,6 @@
 import { isDev } from '@/lib/env'
 
-export type GameTheme = 'arcade' | 'retro' | 'modern3' | 'retro2' | 'bloomberg' | 'modern3list'
+export type GameTheme = 'arcade'
 
 export type UserTier = 'free' | 'pro'
 

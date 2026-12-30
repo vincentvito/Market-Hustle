@@ -50,10 +50,8 @@ export function ActionsTabLeverage() {
     executePEAbility,
     canExecutePEAbility,
     getPEAbilityStatus,
-    selectedTheme,
     isPresident,
   } = useGame()
-  const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
 
   const [lockedClickedId, setLockedClickedId] = useState<string | null>(null)
 
@@ -67,11 +65,9 @@ export function ActionsTabLeverage() {
   )
 
   return (
-    <div className={`flex-1 overflow-auto ${isModern3 ? 'p-2 space-y-3' : 'p-3 space-y-3'}`}>
+    <div className="flex-1 overflow-auto p-3 space-y-3">
       {ownedPE.length === 0 && (
-        <div className={`text-center py-2 px-3 rounded-lg text-xs ${
-          isModern3 ? 'bg-amber-500/10' : 'bg-amber-500/5 border border-amber-500/20'
-        }`}>
+        <div className="text-center py-2 px-3 rounded-lg text-xs bg-amber-500/5 border border-amber-500/20">
           <span className="text-amber-400 font-bold">Invest in Private Equity to unlock leverage operations.</span>
         </div>
       )}
@@ -88,11 +84,7 @@ export function ActionsTabLeverage() {
           return (
             <div
               key={peCompany.id}
-              className={
-                isModern3
-                  ? 'bg-[#0f1419] rounded-lg p-3'
-                  : 'bg-[#0a1218] rounded-lg p-3 border border-mh-border'
-              }
+              className="bg-[#0a1218] rounded-lg p-3 border border-mh-border"
             >
               <div className="text-xs font-bold text-mh-text-dim uppercase tracking-wide mb-2">
                 {peCompany.name}
@@ -107,9 +99,7 @@ export function ActionsTabLeverage() {
                   return (
                     <div
                       key={ability.id}
-                      className={`p-2 rounded-lg ${
-                        isModern3 ? 'bg-[#1a2028]' : 'bg-[#111920]'
-                      }`}
+                      className="p-2 rounded-lg bg-[#111920]"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -186,15 +176,11 @@ export function ActionsTabLeverage() {
             <div className="text-[10px] font-bold text-mh-text-dim uppercase tracking-wider mb-2">
               Locked Abilities
             </div>
-            <div className={isModern3 ? 'space-y-2' : 'space-y-0'}>
+            <div className="space-y-0">
               {lockedAbilities.map(({ ability, peCompany }) => (
                 <div
                   key={ability.id}
-                  className={`w-full p-3 text-left cursor-pointer opacity-80 ${
-                    isModern3
-                      ? 'rounded-lg bg-[#0f1419]'
-                      : 'border-b border-mh-border bg-mh-bg'
-                  }`}
+                  className="w-full p-3 text-left cursor-pointer opacity-80 border-b border-mh-border bg-mh-bg"
                   onClick={() => {
                     setLockedClickedId(ability.id)
                     setTimeout(() => setLockedClickedId(null), 2500)

@@ -5,9 +5,6 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useGame } from '@/hooks/useGame'
 import { loadUserState, saveUserState } from '@/lib/game/persistence'
 import { setAuthBridge, clearAuthBridge } from '@/lib/game/authBridge'
-import type { GameTheme } from '@/lib/game/userState'
-
-const VALID_THEMES = new Set(['arcade', 'modern3', 'modern3list', 'bloomberg'])
 
 export function TierSync() {
   const { profile, loading, user, incrementGamesPlayed, recordGameEnd, refreshProfile } = useAuth()
@@ -43,9 +40,7 @@ export function TierSync() {
       if (profile.username) {
         setUsername(profile.username)
       }
-      if (profile.selected_theme && VALID_THEMES.has(profile.selected_theme)) {
-        setSelectedTheme(profile.selected_theme as GameTheme)
-      }
+      setSelectedTheme('arcade')
       if (profile.selected_duration === 30 || (profile.tier === 'pro' && (profile.selected_duration === 45 || profile.selected_duration === 60))) {
         setSelectedDuration(profile.selected_duration)
       }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { ArcadePage } from '@/components/game/ui/ArcadePanel'
 
 export default function Error({
   error,
@@ -14,16 +15,13 @@ export default function Error({
   }, [error])
 
   return (
-    <div className="min-h-screen bg-mh-bg flex items-center justify-center p-4">
-      <div className="text-center">
-        <h2 className="text-xl font-bold text-mh-loss-red mb-4">Something went wrong!</h2>
-        <button
-          onClick={() => reset()}
-          className="px-4 py-2 bg-mh-accent-blue text-mh-bg font-bold rounded"
-        >
+    <ArcadePage art="investigation" title="Something went wrong">
+      <div className="menu-stack">
+        <p className="menu-lead">An unexpected error interrupted the market.</p>
+        <button className="arcade-key" onClick={() => reset()}>
           Try again
         </button>
       </div>
-    </div>
+    </ArcadePage>
   )
 }

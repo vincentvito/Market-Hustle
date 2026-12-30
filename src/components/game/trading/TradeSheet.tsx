@@ -82,7 +82,7 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
   const {
     prices, holdings, cash, buy, sell, getPriceChange, priceHistory,
     shortPositions, leveragedPositions, shortSell, coverShort, buyWithLeverage, closeLeveragedPosition,
-    selectedTheme, gameDuration, getAvgCost,
+    gameDuration, getAvgCost,
   } = useGame()
   const { isPro } = useUserDetails()
   const isLoggedIn = useGame(state => state.isLoggedIn)
@@ -99,7 +99,6 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
     checkout()
   }
 
-  const isBloomberg = selectedTheme === 'bloomberg'
   const [leverage, setLeverage] = useState<LeverageLevel>(1)
   const [isShortMode, setIsShortMode] = useState(false)
 
@@ -158,7 +157,7 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
         </div>
         {!!priceHistory[asset.id]?.length && (
           <div className="trade-chart" aria-label="Price history">
-            <CandlestickChart candles={priceHistory[asset.id]} width={420} height={83} isBloomberg={isBloomberg} maxDays={gameDuration} />
+            <CandlestickChart candles={priceHistory[asset.id]} width={420} height={83} maxDays={gameDuration} />
           </div>
         )}
         <section className="trade-order">
@@ -221,68 +220,72 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
         </section>
 
         {isPro && asset && leveragedPositions.filter(p => p.assetId === asset.id).length > 0 && (
-          <div className="px-4 py-3 border-t border-mh-border bg-[#0a1520]">
-            <div className="text-xs font-bold text-mh-accent-blue mb-2">LEVERAGED POSITIONS</div>
-            {leveragedPositions
-              .filter(pos => pos.assetId === asset.id)
-              .map(pos => {
-                const currentValue = pos.qty * price
-                const equity = currentValue - pos.debtAmount
-                const originalEquity = pos.qty * pos.entryPrice / pos.leverage
-                const pl = equity - originalEquity
-                const plPct = originalEquity > 0 ? (pl / originalEquity) * 100 : 0
-                const isUnderwater = equity < 0
-                return (
-                  <div key={pos.id} className="flex items-center justify-between text-sm mb-1">
-                    <span className="text-mh-text-dim">
-                      {pos.leverage}x: {pos.qty} @ ${formatPrice(pos.entryPrice)}
-                    </span>
-                    <span className={isUnderwater ? 'text-mh-loss-red animate-pulse' : pl >= 0 ? 'text-mh-profit-green' : 'text-mh-loss-red'}>
-                      {pl >= 0 ? '+' : ''}{plPct.toFixed(1)}%
-                    </span>
-                    <button
-                      onClick={() => closeLeveragedPosition(pos.id)}
-                      className={`px-2 py-1 text-xs rounded ${
-                        isUnderwater
-                          ? 'bg-mh-loss-red/20 text-mh-loss-red'
-                          : 'bg-mh-accent-blue/20 text-mh-accent-blue'
-                      }`}
-                    >
-                      CLOSE
-                    </button>
-                  </div>
-                )
-              })}
-          </div>
+          <section className={`play-inset mt-3 ${
+            leveragedPositions.some(p => p.assetId === asset.id && p.qty * price - p.debtAmount < 0) ? 'play-loss' : ''
+          }`}>
+            <h4 className="menu-label">Leveraged positions</h4>
+            <ul className="menu-rows">
+              {leveragedPositions
+                .filter(pos => pos.assetId === asset.id)
+                .map(pos => {
+                  const currentValue = pos.qty * price
+                  const equity = currentValue - pos.debtAmount
+                  const originalEquity = pos.qty * pos.entryPrice / pos.leverage
+                  const pl = equity - originalEquity
+                  const plPct = originalEquity > 0 ? (pl / originalEquity) * 100 : 0
+                  const isUnderwater = equity < 0
+                  return (
+                    <li key={pos.id} className="justify-between gap-2 text-xs">
+                      <span className="text-mh-text-dim">
+                        {pos.leverage}x: {pos.qty} @ ${formatPrice(pos.entryPrice)}
+                      </span>
+                      <span className={isUnderwater ? 'play-danger animate-pulse' : pl >= 0 ? 'text-mh-profit-green' : 'play-danger'}>
+                        {pl >= 0 ? '+' : ''}{plPct.toFixed(1)}%
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => closeLeveragedPosition(pos.id)}
+                        className="arcade-frame menu-secondary !w-auto !min-h-[32px] px-3 !text-[19px]"
+                      >
+                        CLOSE
+                      </button>
+                    </li>
+                  )
+                })}
+            </ul>
+          </section>
         )}
 
         {isPro && asset && shortPositions.filter(p => p.assetId === asset.id).length > 0 && (
-          <div className="px-4 py-3 border-t border-mh-border bg-[#151008]">
-            <div className="text-xs font-bold text-yellow-500 mb-2">OPEN SHORTS</div>
-            {shortPositions
-              .filter(pos => pos.assetId === asset.id)
-              .map(pos => {
-                const currentValue = pos.qty * price
-                const pl = pos.cashReceived - currentValue
-                const plPct = pos.cashReceived > 0 ? (pl / pos.cashReceived) * 100 : 0
-                return (
-                  <div key={pos.id} className="flex items-center justify-between text-sm mb-1">
-                    <span className="text-mh-text-dim">
-                      {pos.qty} @ ${formatPrice(pos.entryPrice)}
-                    </span>
-                    <span className={pl >= 0 ? 'text-mh-profit-green' : 'text-mh-loss-red'}>
-                      {pl >= 0 ? '+' : ''}{plPct.toFixed(1)}%
-                    </span>
-                    <button
-                      onClick={() => coverShort(pos.id)}
-                      className="px-2 py-1 text-xs bg-yellow-500/20 text-yellow-500 rounded"
-                    >
-                      COVER
-                    </button>
-                  </div>
-                )
-              })}
-          </div>
+          <section className="play-inset mt-3">
+            <h4 className="menu-label text-mh-news">Open shorts</h4>
+            <ul className="menu-rows">
+              {shortPositions
+                .filter(pos => pos.assetId === asset.id)
+                .map(pos => {
+                  const currentValue = pos.qty * price
+                  const pl = pos.cashReceived - currentValue
+                  const plPct = pos.cashReceived > 0 ? (pl / pos.cashReceived) * 100 : 0
+                  return (
+                    <li key={pos.id} className="justify-between gap-2 text-xs">
+                      <span className="text-mh-text-dim">
+                        {pos.qty} @ ${formatPrice(pos.entryPrice)}
+                      </span>
+                      <span className={pl >= 0 ? 'text-mh-profit-green' : 'play-danger'}>
+                        {pl >= 0 ? '+' : ''}{plPct.toFixed(1)}%
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => coverShort(pos.id)}
+                        className="arcade-frame menu-secondary !w-auto !min-h-[32px] px-3 !text-[19px]"
+                      >
+                        COVER
+                      </button>
+                    </li>
+                  )
+                })}
+            </ul>
+          </section>
         )}
       </GameDialog>
 

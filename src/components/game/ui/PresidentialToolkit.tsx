@@ -2,6 +2,7 @@
 
 import { useGame } from '@/hooks/useGame'
 import { getPresidentialAbilities } from '@/lib/game/presidentialAbilities'
+import { AssetSprite } from './AssetSprite'
 import type { PresidentialAbility, PresidentialAbilityId } from '@/lib/game/types'
 
 function formatPrice(value: number): string {
@@ -54,17 +55,15 @@ export function PresidentialToolkit() {
     canExecutePresidentialAbility,
     usedPresidentialAbilities,
     hasPardoned,
-    selectedTheme,
   } = useGame()
 
-  const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
   const abilities = getPresidentialAbilities()
 
   return (
-    <div className={`${isModern3 ? 'bg-[#0f1419] rounded-lg p-3' : 'bg-[#0a1218] rounded-lg p-3 border border-mh-border'}`}>
+    <div className="bg-[#0a1218] rounded-lg p-3 border border-mh-border">
 
       <div className="flex items-center gap-2 mb-3">
-        <span className="text-2xl">🏛️</span>
+        <AssetSprite id="pe_apex_media" />
         <div>
           <div className="text-sm font-bold text-amber-400 uppercase tracking-wide">
             Presidential Toolkit
@@ -85,9 +84,7 @@ export function PresidentialToolkit() {
           return (
             <div
               key={ability.id}
-              className={`p-2 rounded-lg ${
-                isModern3 ? 'bg-[#1a2028]' : 'bg-[#111920]'
-              } ${isUsed ? 'opacity-60' : ''}`}
+              className={`p-2 rounded-lg bg-[#111920] ${isUsed ? 'opacity-60' : ''}`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">

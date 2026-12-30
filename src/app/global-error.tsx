@@ -8,8 +8,8 @@ export default function GlobalError({
   reset: () => void
 }) {
   return (
-    <html>
-      <body style={{ backgroundColor: '#0d1117', color: '#e6edf3' }}>
+    <html lang="en" data-theme="arcade">
+      <body style={{ backgroundColor: '#030d21', color: '#fff7da', margin: 0 }}>
         <div style={{
           minHeight: '100vh',
           display: 'flex',
@@ -18,17 +18,17 @@ export default function GlobalError({
           padding: '1rem'
         }}>
           <div style={{ textAlign: 'center' }}>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#f85149', marginBottom: '1rem' }}>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#ff6074', marginBottom: '1rem' }}>
               Something went wrong!
             </h2>
             <button
               onClick={() => reset()}
               style={{
-                padding: '0.5rem 1rem',
-                backgroundColor: '#58a6ff',
-                color: '#0d1117',
+                padding: '0.625rem 1.25rem',
+                backgroundColor: '#5fffc9',
+                color: '#011526',
                 fontWeight: 'bold',
-                borderRadius: '0.25rem',
+                borderRadius: '0',
                 border: 'none',
                 cursor: 'pointer'
               }}

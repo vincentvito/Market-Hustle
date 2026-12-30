@@ -47,7 +47,7 @@ function createAuthInstance(
           after: async (user) => {
             await db
               .insert(schema.profiles)
-              .values({ id: user.id, tier: 'free' })
+              .values({ id: user.id, tier: 'free', selectedTheme: 'arcade' })
               .onConflictDoNothing()
           },
         },

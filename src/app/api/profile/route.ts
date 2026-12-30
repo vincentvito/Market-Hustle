@@ -39,7 +39,7 @@ export async function GET() {
         current_streak: profile.currentStreak,
         games_played_today: profile.gamesPlayedToday,
         last_played_date: profile.lastPlayedDate,
-        selected_theme: profile.selectedTheme,
+        selected_theme: 'arcade',
         selected_duration: profile.selectedDuration,
         unlocked_achievements: profile.unlockedAchievements,
       },

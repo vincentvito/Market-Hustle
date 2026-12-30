@@ -6,7 +6,7 @@ import { useGame } from '@/hooks/useGame'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStripeCheckout } from '@/hooks/useStripeCheckout'
 import { loadUserState } from '@/lib/game/persistence'
-import type { GameTheme, UserState } from '@/lib/game/userState'
+import type { UserState } from '@/lib/game/userState'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { ArcadeDialog } from './ArcadePanel'
 import { ProUpgradeDialog } from './ProUpgradeDialog'
@@ -19,13 +19,6 @@ function formatCurrency(value: number): string {
   if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(1)}K`
   return `${sign}$${abs.toFixed(0)}`
 }
-
-const THEMES = [
-  ['arcade', 'Pixel Arcade'],
-  ['modern3', 'Modern'],
-  ['bloomberg', 'Bloomberg'],
-  ['modern3list', 'List View'],
-] as const
 
 const TABS = ['Play', 'Career', 'Account'] as const
 
@@ -41,8 +34,6 @@ function SettingsDialog() {
     userTier,
     selectedDuration,
     setSelectedDuration,
-    selectedTheme,
-    setSelectedTheme,
     showPortfolioBeforeAdvance,
     setShowPortfolioBeforeAdvance,
   } = useGame(useShallow(state => ({
@@ -50,8 +41,6 @@ function SettingsDialog() {
     userTier: state.userTier,
     selectedDuration: state.selectedDuration,
     setSelectedDuration: state.setSelectedDuration,
-    selectedTheme: state.selectedTheme,
-    setSelectedTheme: state.setSelectedTheme,
     showPortfolioBeforeAdvance: state.showPortfolioBeforeAdvance,
     setShowPortfolioBeforeAdvance: state.setShowPortfolioBeforeAdvance,
   })))
@@ -75,13 +64,6 @@ function SettingsDialog() {
     setSelectedDuration(duration)
     if (user) {
       updateSettings({ duration })
-    }
-  }
-
-  const handleThemeChange = (theme: GameTheme) => {
-    setSelectedTheme(theme)
-    if (user) {
-      updateSettings({ theme })
     }
   }
 
@@ -118,16 +100,6 @@ function SettingsDialog() {
                       {['Standard', 'Extended', 'Marathon'][i]}
                       {days > 30 && userTier !== 'pro' ? ' · Pro' : ''}
                     </small>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend className="menu-label">Game layout</legend>
-              <div className="menu-options menu-themes">
-                {THEMES.map(([theme, label]) => (
-                  <button key={theme} aria-pressed={selectedTheme === theme} onClick={() => handleThemeChange(theme)}>
-                    {label}
                   </button>
                 ))}
               </div>

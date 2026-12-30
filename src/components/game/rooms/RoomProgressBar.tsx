@@ -70,7 +70,7 @@ export function RoomProgressBar() {
   if (otherPlayers.length === 0) return null
 
   return (
-    <div className="bg-mh-bg/90 border-b border-mh-border px-3 py-2">
+    <div className="arcade-frame px-3 py-1.5 shrink-0">
       <div className="flex items-center gap-3 overflow-x-auto text-xs font-mono justify-end">
         {otherPlayers.map((player) => (
           <div key={player.userId} className="flex items-center gap-1.5 flex-shrink-0">

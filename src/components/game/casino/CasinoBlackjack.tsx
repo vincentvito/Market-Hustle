@@ -65,9 +65,8 @@ interface CasinoBlackjackProps {
 }
 
 export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
-  const { cash, shortPositions, applyCasinoResult, selectedTheme } = useGame()
+  const { cash, shortPositions, applyCasinoResult } = useGame()
   const availableCash = getAvailableCash({ cash, shortPositions })
-  const isRetro2 = selectedTheme === 'retro2'
 
   const [phase, setPhase] = useState<'betting' | 'playing' | 'dealer_turn' | 'result'>('betting')
   const [deck, setDeck] = useState<Card[]>([])
@@ -253,7 +252,7 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
             <div className="flex items-center gap-3">
               <AssetSprite id="pe_vegas_casino" />
               <div>
-                <div className={`${isRetro2 ? 'text-mh-accent-blue' : 'text-yellow-500'} text-lg font-bold`}>BLACKJACK</div>
+                <div className="text-mh-news text-lg font-bold">BLACKJACK</div>
                 <div className="text-mh-text-dim text-xs">Place your bet to deal</div>
               </div>
             </div>
@@ -270,15 +269,7 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
                   key={option.label}
                   onClick={() => canAfford && handleBet(option.value)}
                   disabled={!canAfford}
-                  className={`
-                    w-full py-3 rounded font-bold text-base transition-all
-                    ${canAfford
-                      ? isRetro2
-                        ? 'bg-mh-accent-blue/20 border border-mh-accent-blue text-mh-accent-blue hover:bg-mh-accent-blue/30 cursor-pointer'
-                        : 'bg-yellow-500/20 border border-yellow-500 text-yellow-500 hover:bg-yellow-500/30 cursor-pointer'
-                      : 'bg-mh-border/50 border border-mh-border text-mh-text-dim cursor-not-allowed opacity-50'
-                    }
-                  `}
+                  className="arcade-frame menu-secondary"
                 >
                   {displayValue}
                 </button>
@@ -290,11 +281,8 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
             <div className="text-mh-text-dim text-xs">Available: ${Math.floor(cash).toLocaleString('en-US')}</div>
           </div>
 
-          <div className="mt-4">
-            <button
-              onClick={onBack}
-              className="w-full py-3 border border-mh-border bg-transparent text-mh-text-dim font-bold cursor-pointer hover:bg-mh-border/20 transition-all rounded"
-            >
+          <div className="mt-4 text-center">
+            <button onClick={onBack} className="menu-link">
               BACK TO LOBBY
             </button>
           </div>
@@ -316,7 +304,7 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
         value={showDealerCards ? dealerValue : undefined}
       />
 
-      <div className={`text-xs font-bold ${isRetro2 ? 'text-mh-accent-blue' : 'text-yellow-500'}`}>VS</div>
+      <div className="text-xs font-bold text-mh-news">VS</div>
 
       <Hand
         cards={playerHand}
@@ -326,27 +314,14 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
 
       {phase === 'playing' && (
         <div className="flex gap-2 w-full max-w-[340px]">
-          <button
-            onClick={handleHit}
-            className={`flex-1 py-3 rounded font-bold text-sm cursor-pointer transition-all ${
-              isRetro2
-                ? 'bg-mh-accent-blue/20 border border-mh-accent-blue text-mh-accent-blue hover:bg-mh-accent-blue/30'
-                : 'bg-yellow-500/20 border border-yellow-500 text-yellow-500 hover:bg-yellow-500/30'
-            }`}
-          >
+          <button onClick={handleHit} className="arcade-key flex-1">
             HIT
           </button>
-          <button
-            onClick={handleStand}
-            className="flex-1 py-3 rounded font-bold text-sm cursor-pointer transition-all border border-mh-border text-mh-text-dim hover:bg-mh-border/20"
-          >
+          <button onClick={handleStand} className="arcade-frame menu-secondary flex-1">
             STAND
           </button>
           {canDoubleDown && (
-            <button
-              onClick={handleDoubleDown}
-              className="flex-1 py-3 rounded font-bold text-sm cursor-pointer transition-all bg-red-600/20 border border-red-500 text-red-400 hover:bg-red-600/30"
-            >
+            <button onClick={handleDoubleDown} className="arcade-key arcade-sell flex-1">
               DOUBLE
             </button>
           )}
@@ -354,7 +329,7 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
       )}
 
       {phase === 'dealer_turn' && !result && (
-        <div className={`text-sm font-bold animate-pulse ${isRetro2 ? 'text-mh-accent-blue' : 'text-yellow-500'}`}>
+        <div className="text-sm font-bold animate-pulse text-mh-news">
           Dealer is drawing...
         </div>
       )}
@@ -374,20 +349,11 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
             <button
               onClick={handlePlayAgain}
               disabled={cash < 10000}
-              className={`w-full py-3 rounded font-bold text-base transition-all ${
-                cash >= 10000
-                  ? isRetro2
-                    ? 'bg-mh-accent-blue/20 border border-mh-accent-blue text-mh-accent-blue hover:bg-mh-accent-blue/30 cursor-pointer'
-                    : 'bg-yellow-500/20 border border-yellow-500 text-yellow-500 hover:bg-yellow-500/30 cursor-pointer'
-                  : 'bg-mh-border/50 border border-mh-border text-mh-text-dim cursor-not-allowed opacity-50'
-              }`}
+              className="arcade-key"
             >
               DEAL AGAIN
             </button>
-            <button
-              onClick={onBack}
-              className="w-full py-3 border border-mh-border bg-transparent text-mh-text-dim font-bold cursor-pointer hover:bg-mh-border/20 transition-all rounded"
-            >
+            <button onClick={onBack} className="menu-link">
               BACK TO LOBBY
             </button>
           </div>

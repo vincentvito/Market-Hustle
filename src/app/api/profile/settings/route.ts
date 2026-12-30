@@ -6,7 +6,6 @@ import { db } from '@/db'
 import { profiles } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 
-const VALID_THEMES = new Set(['arcade', 'modern3', 'modern3list', 'bloomberg'])
 const VALID_DURATIONS = new Set([30, 45, 60])
 
 export async function PATCH(request: NextRequest) {
@@ -22,10 +21,10 @@ export async function PATCH(request: NextRequest) {
 
     const updates: Partial<{ selectedTheme: string; selectedDuration: number }> = {}
     if (theme !== undefined) {
-      if (typeof theme !== 'string' || !VALID_THEMES.has(theme)) {
+      if (typeof theme !== 'string') {
         return NextResponse.json({ error: 'Invalid theme' }, { status: 400 })
       }
-      updates.selectedTheme = theme
+      updates.selectedTheme = 'arcade'
     }
     if (duration !== undefined) {
       if (typeof duration !== 'number' || !VALID_DURATIONS.has(duration)) {
