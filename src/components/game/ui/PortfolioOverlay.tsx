@@ -83,7 +83,7 @@ function Holding({ sprite, name, badge, detail, value, result, onOpen }: {
 }
 
 interface PortfolioOverlayProps {
-  onSelectAsset: (assetId: string) => void
+  onSelectAsset: (assetId: string, positionId?: string) => void
   onSelectLifestyle: (assetId: string) => void
   onSelectLuxury: (assetId: LuxuryAssetId) => void
 }
@@ -156,7 +156,7 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
                 detail={<>{pos.qty.toLocaleString('en-US')} at {money(pos.entryPrice)}<br />Debt {money(pos.debtAmount)}</>}
                 value={equity < 0 ? <span className="play-danger">{money(equity)}</span> : money(equity)}
                 result={<><Gain amount={equity - down} cost={down} />{equity < 0 && <span className="play-danger">Underwater</span>}</>}
-                onOpen={() => onSelectAsset(asset.id)} />
+                onOpen={() => onSelectAsset(asset.id, pos.id)} />
             )
           })}
         </Group>
@@ -171,7 +171,7 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
                 detail={<>{pos.qty.toLocaleString('en-US')} at {money(pos.entryPrice)}<br />Sold for {money(pos.cashReceived)}</>}
                 value={<Gain amount={pos.cashReceived - cover} cost={pos.cashReceived} />}
                 result={<span>Cover {money(cover)}</span>}
-                onOpen={() => onSelectAsset(asset.id)} />
+                onOpen={() => onSelectAsset(asset.id, pos.id)} />
             )
           })}
         </Group>

@@ -63,6 +63,7 @@ export function GameScreen() {
   const [showTutorial, setShowTutorial] = useState(false)
   const [showOffshoreTrust, setShowOffshoreTrust] = useState(false)
   const [showCreditCards, setShowCreditCards] = useState(false)
+  const [portfolioTarget, setPortfolioTarget] = useState<{ positionId?: string }>()
   const lastAdvanceTapRef = useRef(0)
 
   // DEV: Shift+E to skip to end screen
@@ -114,8 +115,9 @@ export function GameScreen() {
   const isCritical = hasExposure && netWorth < totalExposure * 0.15
   const isHighRisk = hasExposure && !isCritical && netWorth < totalExposure * 0.3
 
-  const handlePortfolioAssetSelect = (assetId: string) => {
+  const handlePortfolioAssetSelect = (assetId: string, positionId?: string) => {
     setShowPortfolio(false)
+    setPortfolioTarget({ positionId })
     selectAsset(assetId)
   }
 
@@ -250,12 +252,17 @@ export function GameScreen() {
         <TransferDialog account="credit" onClose={() => setShowCreditCards(false)} />
       )}
 
-      <TradeSheet
-        key={selectedAssetId}
-        asset={selectedAsset}
-        isOpen={!!selectedAsset}
-        onClose={() => selectAsset(null)}
-      />
+      {selectedAsset && (
+        <TradeSheet
+          key={selectedAsset.id}
+          asset={selectedAsset}
+          portfolioTarget={portfolioTarget}
+          onClose={() => {
+            setPortfolioTarget(undefined)
+            selectAsset(null)
+          }}
+        />
+      )}
     </div>
   )
 }
