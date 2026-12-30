@@ -136,7 +136,7 @@ export function NewsPanel() {
     return (
       <span
         key={idx}
-        className="news-preview block text-[13px] md:text-[15px] leading-snug text-mh-news font-bold"
+        className="news-preview block text-mh-news font-bold"
         style={isArcade ? undefined : news.labelType === 'scheduled' ? scheduledGlowStyle : newsGlowStyle}
       >
         {label && <span>{label}: </span>}
@@ -196,6 +196,14 @@ export function NewsPanel() {
     )
   }
 
+  const panelTheme = isArcade ? 'arcade-news arcade-frame' : `text-[13px] md:text-[15px] leading-snug px-3 py-2 md:px-4 relative h-[clamp(137px,17dvh,158px)] ${
+    isBloomberg
+      ? 'bg-black border-b md:border-b-0 border-[#333333] border-l-[3px] border-l-[#ff8c00]'
+      : isModern3
+        ? 'border-l-[3px] border-l-[#00d4aa] bg-gradient-to-r from-[rgba(0,212,170,0.08)] to-[#0a0d10] rounded-r mx-2 md:mx-0 md:rounded-none md:border-l-0'
+        : 'border-b md:border-b-0 border-mh-border border-l-[3px] border-l-mh-accent-blue bg-[#0a0d10]'
+  }`
+
   return (
     <>
       <button
@@ -205,19 +213,16 @@ export function NewsPanel() {
         disabled={!ordered.length}
         onClick={() => setReading(true)}
         data-scene={isArcade ? newsScene(ordered[0]?.headline) : undefined}
-        className={isArcade ? 'arcade-news arcade-frame text-left' : `text-left px-3 py-2 md:px-4 relative shrink-0 h-[clamp(137px,17dvh,158px)] ${
-          isBloomberg
-            ? 'bg-black border-b md:border-b-0 border-[#333333] border-l-[3px] border-l-[#ff8c00]'
-            : isModern3
-              ? 'border-l-[3px] border-l-[#00d4aa] bg-gradient-to-r from-[rgba(0,212,170,0.08)] to-[#0a0d10] rounded-r mx-2 md:mx-0 md:rounded-none md:border-l-0'
-              : 'border-b md:border-b-0 border-mh-border border-l-[3px] border-l-mh-accent-blue bg-[#0a0d10]'
-        }`}
+        className={`flex flex-col justify-center gap-1 shrink-0 text-left ${panelTheme}`}
         style={isModern3 ? { boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)' } : undefined}
       >
-        <span key={day} className="block space-y-1 h-full overflow-y-auto overflow-x-hidden">
+        <span
+          key={day}
+          className="news-feed min-h-0 w-full space-y-1 overflow-y-auto overflow-x-hidden overscroll-y-contain touch-pan-y break-words"
+        >
           {milestonePhase === 'persist' && activeMilestone && (
             <span
-              className="block text-sm leading-snug font-bold pb-1.5 mb-1.5 border-b border-mh-border"
+              className="block font-bold pb-1.5 mb-1.5 border-b border-mh-border"
               style={{
                 color: milestoneColor,
                 textShadow: `0 0 8px ${milestoneColor}40`,
@@ -227,21 +232,21 @@ export function NewsPanel() {
             </span>
           )}
 
-          {ordered.slice(0, 2).map(renderNews)}
-          {ordered.length > 0 && (
-            <span className="news-expand flex items-center gap-1.5 text-xs text-mh-accent-blue">
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-                <path d="M0 0h6v2H2v4H0zm8 0h6v6h-2V2H8zM0 8h2v4h4v2H0zm12 0h2v6H8v-2h4z" />
-              </svg>
-              ALL NEWS ({ordered.length})
-            </span>
-          )}
+          {ordered.map(renderNews)}
           {ordered.length === 0 && milestonePhase === 'idle' && (
-            <span className="block text-base text-mh-text-dim italic">
+            <span className="block text-mh-text-dim italic">
               No news or rumors today
             </span>
           )}
         </span>
+        {ordered.length > 0 && (
+          <span className="news-expand flex shrink-0 items-center gap-1.5 text-mh-accent-blue">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+              <path d="M0 0h6v2H2v4H0zm8 0h6v6h-2V2H8zM0 8h2v4h4v2H0zm12 0h2v6H8v-2h4z" />
+            </svg>
+            ALL NEWS ({ordered.length})
+          </span>
+        )}
       </button>
       {reading && <NewsReader day={day} items={ordered} onClose={() => setReading(false)} />}
     </>

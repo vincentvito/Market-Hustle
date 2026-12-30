@@ -227,9 +227,10 @@
 
 .arcade-news {
   --scene: 0%;
-  padding: 3px max(10px, 1.3%);
-  flex-shrink: 0;
+  padding: 8px max(10px, 1.3%);
   height: var(--news-height);
+  font: 400 clamp(19px, 2.85dvh, 29px)/1 var(--pixel);
+  text-shadow: 0 2px 2px #00112d, 0 0 4px #00112d;
 }
 .arcade-news[data-scene=oil] { --scene: 33.333%; }
 .arcade-news[data-scene=crypto] { --scene: 66.667%; }
@@ -238,21 +239,22 @@
   background: linear-gradient(90deg, #030c24 42%, #030c24e6 55%, transparent 85%),
     url(/arcade/news.webp) right var(--scene) / 58% 400% no-repeat, #040d23;
 }
-.arcade-news > span {
-  align-content: safe center;
-  padding: .3em 0;
+.news-feed {
+  /* Soften partial lines at the edges without fading the first and last headlines. */
+  padding-block: 4px;
+  margin-block: -4px;
+  mask-image: linear-gradient(transparent, black 7px, black calc(100% - 7px), transparent);
+  scrollbar-width: thin;
+}
+.arcade-news .news-feed {
   scrollbar-color: var(--mint) transparent;
 }
-.arcade-news .news-preview, .arcade-news .news-expand {
-  font: 400 clamp(19px, 2.85dvh, 29px)/1 var(--pixel);
-  padding-block: .06em;
+.arcade-news .news-preview {
+  font-weight: 400;
   width: 74%;
   color: #fff;
-  text-shadow: 0 2px 2px #00112d, 0 0 4px #00112d;
 }
-.arcade-news .news-preview:first-child { font-size: clamp(21px, 3.4dvh, 34px); }
 .arcade-news .news-preview span:first-child { color: #ffd86a; }
-.arcade-news .news-expand { font-size: clamp(17px, 2.4dvh, 22px); color: var(--mint); }
 #tutorial-news:enabled:hover .news-expand { text-decoration: underline; }
 
 .arcade-tabs { margin-bottom: var(--gap); font-size: clamp(18px, 2.7dvh, 26px); }
@@ -381,8 +383,7 @@
 @media (max-width: 950px) {
   .arcade-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
   .arcade-game { padding-inline: 8px; }
-  .arcade-news .news-preview:first-child { font-size: 23px; }
-  .arcade-news .news-preview, .arcade-news .news-expand { font-size: 19px; }
+  .arcade-news { font-size: 21px; }
 }
 @media (max-width: 660px) {
   .arcade-game {
@@ -398,8 +399,8 @@
     background-image: linear-gradient(90deg, #030c24fb, #020b20bb 54%, transparent 100%), url(/arcade/news.webp);
     background-size: auto, auto 400%;
   }
-  .arcade-news .news-preview, .arcade-news .news-expand { font-size: 17px; width: 85%; }
-  .arcade-news .news-preview:first-child { font-size: 19px; }
+  .arcade-news { font-size: clamp(18px, 2.4dvh, 19px); padding-block: 6px; }
+  .arcade-news .news-preview { width: 85%; }
   .arcade-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: max(94px, calc((100% - 3 * var(--gap)) / 4));
@@ -427,8 +428,7 @@
 @media (max-height: 420px) and (orientation: landscape) {
   .arcade-game { --actions-height: 43px; --news-base: 59px; }
   .arcade-hud, .arcade-stats { font-size: 18px; }
-  .arcade-news .news-preview, .arcade-news .news-preview:first-child { font-size: 17px; }
-  .arcade-news > span { padding: 0; }
+  .arcade-news { font-size: 17px; padding-block: 4px; gap: 0; }
   .arcade-actions { padding: 4px 8px; }
   .arcade-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .arcade-quote { font-size: min(11cqw, 23cqh); }

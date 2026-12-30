@@ -143,8 +143,9 @@ test('an insider tip first quotes odds on its public rumor and compares them at 
 test.describe('mobile news', () => {
   const url = process.env.MARKET_HUSTLE_URL
   test.skip(!url, 'Requires a running game server')
+  test.use({ hasTouch: true })
 
-  test('odds stay inside details and repeat only for a surprise', async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.addInitScript(() => {
       localStorage.setItem('mh-intro-seen', 'pixel-arcade-v1')
@@ -155,6 +156,48 @@ test.describe('mobile news', () => {
     await page.goto(url!, { waitUntil: 'domcontentloaded' })
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'arcade')
     await page.locator('.arcade-menu').getByRole('button', { name: 'PLAY', exact: true }).click()
+  })
+
+  test('headlines scroll inside the panel and a tap opens the reader', async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 320, height: 540 })
+    const panel = page.locator('#tutorial-news')
+    const feed = panel.locator('.news-feed')
+    const stories = feed.locator('.news-preview')
+    const reader = page.getByRole('dialog', { name: 'News · Day 1' })
+    await expect(stories).toHaveText([/TECH EARNINGS/, /ETF BACK/, /WALL STREET BONUSES/, /ROGAN/])
+    const sizes = await panel.locator('span').evaluateAll(rows => rows.map(row => getComputedStyle(row).fontSize))
+    expect(new Set(sizes).size).toBe(1)
+    await expect(stories.last()).not.toBeInViewport()
+    await expect(panel.getByText('ALL NEWS (4)')).toBeInViewport()
+
+    if (browserName === 'chromium') {
+      // Playwright's touchscreen API supports taps only. Send a native swipe through Chromium.
+      const session = await page.context().newCDPSession(page)
+      const { x, y, width, height } = (await feed.boundingBox())!
+      for (const fraction of [0.95, 0.65, 0.35, 0.05]) {
+        await session.send('Input.dispatchTouchEvent', {
+          type: fraction === 0.95 ? 'touchStart' : 'touchMove',
+          touchPoints: [{ x: x + width / 2, y: y + height * fraction }],
+        })
+      }
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await session.detach()
+    } else {
+      await stories.last().scrollIntoViewIfNeeded()
+    }
+
+    await expect(stories.last()).toBeInViewport()
+    await expect(reader).toBeHidden()
+    await stories.last().tap()
+    await expect(reader.getByRole('listitem')).toHaveCount(4)
+    await reader.getByRole('button', { name: /back to market/i }).tap()
+    await expect(stories.last()).toBeInViewport()
+    await page.locator('#tutorial-next-day').tap()
+    await expect(feed).toContainText('SEC CLOSE')
+    await expect(feed).toHaveJSProperty('scrollTop', 0)
+  })
+
+  test('odds stay inside details and repeat only for a surprise', async ({ page }) => {
     const panel = page.locator('#tutorial-news')
     const dialog = page.locator('dialog[open]').filter({ has: page.locator('.play-headline') })
     const headlines = ['ETF BACK', 'SEC CLOSE', 'SEC APPROVES', 'TESLA DELIVERY', 'TESLA REPORTS']
