@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { gameResults, profiles, tradeLogs } from '@/db/schema'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { getSessionUser } from '@/lib/auth'
 
 const VALID_DURATIONS = new Set([30, 45, 60])
 const VALID_OUTCOMES = new Set([
@@ -53,8 +53,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid finalNetWorth' }, { status: 400 })
     }
 
-    const supabase = await createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getSessionUser(request)
 
     let profile: typeof profiles.$inferSelect | null = null
     if (user) {
@@ -173,7 +172,9 @@ export async function POST(request: NextRequest) {
             profitLoss: t.profitLoss != null ? String(t.profitLoss) : null,
             day: t.day,
           }))
-          await db.insert(tradeLogs).values(rows)
+          for (let i = 0; i < rows.length; i += 5) {
+            await db.insert(tradeLogs).values(rows.slice(i, i + 5))
+          }
         } catch (err) {
           console.error('Error inserting trade logs:', err)
         }

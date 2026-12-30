@@ -4,7 +4,6 @@ import { ArcadeDialog } from './game/ui/ArcadePanel'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
-import { getSupabaseClient } from '@/lib/supabase/client'
 
 export function OnboardingModal() {
   const pathname = usePathname()
@@ -32,15 +31,9 @@ export function OnboardingModal() {
     setError('')
 
     try {
-      const supabase = getSupabaseClient()
-      const { data: { session } } = await supabase.auth.getSession()
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-      if (session?.access_token) {
-        headers['Authorization'] = `Bearer ${session.access_token}`
-      }
       const res = await fetch('/api/username/set', {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username }),
       })
       const data = await res.json()

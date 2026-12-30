@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { getSessionUser } from '@/lib/auth'
 import { db } from '@/db'
 import { profiles, gameResults } from '@/db/schema'
 import { eq } from 'drizzle-orm'
@@ -17,8 +17,7 @@ const VALID_OUTCOMES = new Set([
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getSessionUser(request)
 
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
@@ -59,10 +58,12 @@ export async function POST(request: NextRequest) {
         }))
 
       if (rows.length > 0) {
-        await db
-          .insert(gameResults)
-          .values(rows)
-          .onConflictDoNothing()
+        for (let i = 0; i < rows.length; i += 5) {
+          await db
+            .insert(gameResults)
+            .values(rows.slice(i, i + 5))
+            .onConflictDoNothing()
+        }
       }
     }
 

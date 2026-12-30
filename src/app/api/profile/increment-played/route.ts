@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { getSessionUser } from '@/lib/auth'
 import { db } from '@/db'
 import { profiles } from '@/db/schema'
 import { eq, sql } from 'drizzle-orm'
@@ -8,8 +8,7 @@ const REGISTERED_FREE_DAILY_LIMIT = 1
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getSessionUser(request)
 
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })

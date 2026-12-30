@@ -1,68 +1,18 @@
-import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
-import { Pool, types } from 'pg'
-import { after } from 'next/server'
-import { getWorkerContext } from '@/lib/cf-env'
+import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1'
+import { getD1 } from '@/lib/cf-env'
 import * as schema from './schema'
 
-// Keep Postgres DATE (OID 1082) as 'YYYY-MM-DD' strings so existing date handling stays consistent.
-types.setTypeParser(1082, (value: string) => value)
+type DbInstance = DrizzleD1Database<typeof schema>
 
-type DbInstance = NodePgDatabase<typeof schema>
-
-const globalForDb = globalThis as typeof globalThis & {
-  __marketHustlePgPool?: Pool
-  __marketHustleDb?: DbInstance
-}
-
-const requestDbs = new WeakMap<object, DbInstance>()
-
-function resolveConnectionString(env: { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string }): string {
-  const url = env.HYPERDRIVE?.connectionString || env.DATABASE_URL || process.env.DATABASE_URL
-  if (!url) {
-    throw new Error('DATABASE_URL or HYPERDRIVE binding is required')
-  }
-  return url
-}
+const d1Cache = new WeakMap<object, DbInstance>()
 
 export function getDb(): DbInstance {
-  const { ctx, env } = getWorkerContext()
-
-  if (ctx) {
-    const existing = requestDbs.get(ctx)
-    if (existing) return existing
-
-    const pool = new Pool({
-      connectionString: resolveConnectionString(env),
-      max: 3,
-      connectionTimeoutMillis: 10_000,
-      idleTimeoutMillis: 5_000,
-    })
-    const instance = drizzle(pool, { schema })
-    requestDbs.set(ctx, instance)
-
-    const cleanup = () => {
-      pool.end().catch(() => {})
-    }
-    try {
-      after(cleanup)
-    } catch {
-      ctx.waitUntil(pool.end().catch(() => {}))
-    }
-    return instance
-  }
-
-  if (!globalForDb.__marketHustleDb) {
-    const pool = new Pool({
-      connectionString: resolveConnectionString(env),
-      max: 5,
-      connectionTimeoutMillis: 10_000,
-      idleTimeoutMillis: 20_000,
-    })
-    globalForDb.__marketHustlePgPool = pool
-    globalForDb.__marketHustleDb = drizzle(pool, { schema })
-  }
-
-  return globalForDb.__marketHustleDb
+  const d1 = getD1()
+  const existing = d1Cache.get(d1)
+  if (existing) return existing
+  const instance = drizzle(d1 as unknown as Parameters<typeof drizzle>[0], { schema })
+  d1Cache.set(d1, instance)
+  return instance
 }
 
 export const db: DbInstance = new Proxy({} as DbInstance, {

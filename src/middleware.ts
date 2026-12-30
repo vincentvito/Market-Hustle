@@ -1,12 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { updateSession } from '@/lib/supabase/middleware'
 import { rateLimit } from '@/lib/rate-limit'
 
-// Rate limit tiers (requests per window)
 const RATE_LIMITS = {
-  // Strict: auth-adjacent & write endpoints
   strict: { limit: 10, windowMs: 60_000 },
-  // Standard: read endpoints
   standard: { limit: 60, windowMs: 60_000 },
 } as const
 
@@ -22,6 +18,8 @@ const STRICT_PREFIXES = [
   '/api/rooms/create',
   '/api/rooms/join',
   '/api/admin/',
+  '/api/auth/email-otp/',
+  '/api/auth/sign-in/',
 ]
 
 function getTier(pathname: string): keyof typeof RATE_LIMITS {
@@ -32,23 +30,27 @@ function getTier(pathname: string): keyof typeof RATE_LIMITS {
 }
 
 export async function middleware(request: NextRequest) {
-  // Let PostHog reverse-proxy requests pass through without session/rate-limit overhead
-  if (request.nextUrl.pathname.startsWith('/ingest')) return NextResponse.next()
+  const { pathname } = request.nextUrl
 
-  // Run session check first so we know if the user is signed in
-  const { response, userId } = await updateSession(request)
+  if (pathname.startsWith('/ingest')) return NextResponse.next()
 
-  // Only rate-limit API routes (skip webhooks — they're server-to-server with signature verification)
-  if (request.nextUrl.pathname.startsWith('/api/') && !request.nextUrl.pathname.startsWith('/api/webhooks/')) {
-    // Use userId when signed in, fall back to IP for anonymous users
-    const key = userId ?? (
-      request.headers.get('cf-connecting-ip')?.trim() ||
-      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      request.headers.get('x-real-ip') ||
-      'unknown'
-    )
+  if (
+    pathname.startsWith('/api/') &&
+    !pathname.startsWith('/api/webhooks/') &&
+    pathname !== '/api/auth/get-session'
+  ) {
+    const sessionCookie =
+      request.cookies.get('__Secure-mh.session_token')?.value ||
+      request.cookies.get('mh.session_token')?.value
 
-    const tier = getTier(request.nextUrl.pathname)
+    const key =
+      (sessionCookie ? `s:${sessionCookie.slice(0, 24)}` : null) ??
+      (request.headers.get('cf-connecting-ip')?.trim() ||
+        request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+        request.headers.get('x-real-ip') ||
+        'unknown')
+
+    const tier = getTier(pathname)
     const { limit, windowMs } = RATE_LIMITS[tier]
     const result = rateLimit(key, { limit, windowMs, tier })
 
@@ -67,17 +69,11 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  return response
+  return NextResponse.next()
 }
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

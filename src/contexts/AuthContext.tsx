@@ -1,10 +1,17 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, useCallback } from 'react'
-import { User, Session, AuthChangeEvent } from '@supabase/supabase-js'
-import { getSupabaseClient } from '@/lib/supabase/client'
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
+import { authClient } from '@/lib/auth-client'
 import { loadUserState, saveUserState } from '@/lib/game/persistence'
 import type { GameResultData } from '@/lib/game/authBridge'
+
+export interface AuthUser {
+  id: string
+  email: string
+  name: string
+  emailVerified?: boolean
+  image?: string | null
+}
 
 interface Profile {
   id: string
@@ -24,8 +31,8 @@ interface Profile {
 }
 
 interface AuthContextType {
-  user: User | null
-  session: Session | null
+  user: AuthUser | null
+  session: unknown | null
   profile: Profile | null
   loading: boolean
   needsOnboarding: boolean
@@ -42,13 +49,12 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [session, setSession] = useState<Session | null>(null)
+  const [user, setUser] = useState<AuthUser | null>(null)
+  const [session, setSession] = useState<unknown | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
   const [profileLoading, setProfileLoading] = useState(false)
-
-  const supabase = getSupabaseClient()
+  const cancelledRef = useRef(false)
 
   const fetchProfile = useCallback(async (): Promise<Profile | null> => {
     try {
@@ -68,8 +74,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const localState = loadUserState()
-
-    // Only migrate if user has played games locally
     if (localState.totalGamesPlayed === 0 && (!localState.gameHistory || localState.gameHistory.length === 0)) {
       return
     }
@@ -93,7 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (!res.ok) {
         console.error('Error migrating stats:', await res.text())
-        return // Don't clear local state if migration failed
+        return
       }
     } catch (error) {
       console.error('Error migrating stats:', error)
@@ -116,6 +120,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  const loadProfile = useCallback(async (shouldMigrate: boolean) => {
+    setProfileLoading(true)
+    const profileData = await fetchProfile()
+    if (cancelledRef.current) return
+    setProfile(profileData)
+
+    if (profileData) {
+      import('@/lib/posthog').then(({ getPostHogClient }) => {
+        getPostHogClient()?.people.set({
+          tier: profileData.tier,
+          username: profileData.username,
+          total_games_played: profileData.total_games_played,
+        })
+      })
+    }
+
+    if (shouldMigrate) {
+      try {
+        await migrateLocalStats()
+        if (cancelledRef.current) return
+        const updated = await fetchProfile()
+        if (!cancelledRef.current) setProfile(updated)
+      } catch (error) {
+        if (!cancelledRef.current) console.error('Error migrating local stats:', error)
+      }
+    }
+    if (!cancelledRef.current) setProfileLoading(false)
+  }, [fetchProfile, migrateLocalStats])
+
   const refreshProfile = useCallback(async () => {
     if (!user) return
     const profileData = await fetchProfile()
@@ -125,101 +158,65 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, fetchProfile])
 
   useEffect(() => {
-    let cancelled = false
+    cancelledRef.current = false
 
-    const loadProfile = async (shouldMigrate: boolean) => {
-      if (process.env.NODE_ENV === 'development') console.log('[auth] loadProfile, shouldMigrate:', shouldMigrate)
-      setProfileLoading(true)
-      const profileData = await fetchProfile()
-      if (cancelled) return
-      if (process.env.NODE_ENV === 'development') console.log('[auth] profile loaded:', { username: profileData?.username, tier: profileData?.tier })
-      setProfile(profileData)
-
-      if (profileData) {
-        import('@/lib/posthog').then(({ getPostHogClient }) => {
-          getPostHogClient()?.people.set({
-            tier: profileData.tier,
-            username: profileData.username,
-            total_games_played: profileData.total_games_played,
-          })
-        })
-      }
-
-      if (shouldMigrate) {
-        try {
-          await migrateLocalStats()
-          if (cancelled) return
-          const updated = await fetchProfile()
-          if (!cancelled) setProfile(updated)
-        } catch (error) {
-          if (!cancelled) console.error('Error migrating local stats:', error)
-        }
-      }
-      if (!cancelled) setProfileLoading(false)
-    }
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event: AuthChangeEvent, newSession: Session | null) => {
-        if (cancelled) return
-        const prevUserId = user?.id
-        setSession(newSession)
-        setUser(newSession?.user ?? null)
+    authClient
+      .getSession()
+      .then(async (res) => {
+        if (cancelledRef.current) return
+        const data = res?.data
+        setSession(data?.session ?? null)
+        setUser((data?.user as AuthUser | undefined) ?? null)
         setLoading(false)
 
-        if (process.env.NODE_ENV === 'development') console.log('[auth] event:', event, 'user:', newSession?.user?.id ?? 'none')
-
-        if (event === 'SIGNED_IN' && newSession?.user) {
-          import('@/lib/posthog').then(({ getPostHogClient, capture }) => {
-            const ph = getPostHogClient()
-            ph?.identify(newSession.user.id, { email: newSession.user.email })
-            capture('auth_signed_in')
-          })
-          loadProfile(true)
-        } else if (event === 'SIGNED_OUT' || !newSession?.user) {
-          setProfile(null)
-        } else if (event === 'TOKEN_REFRESHED' && newSession?.user && newSession.user.id !== prevUserId) {
-          loadProfile(false)
+        if (data?.user) {
+          await loadProfile(false)
         }
-      }
-    )
-
-    supabase.auth.getSession().then(async ({ data: { session: initialSession } }: { data: { session: any } }) => {
-      if (cancelled) return
-      setSession(initialSession)
-      setUser(initialSession?.user ?? null)
-      setLoading(false)
-
-      if (initialSession?.user) {
-        await loadProfile(false)
-      }
-    })
+      })
+      .catch(() => {
+        if (!cancelledRef.current) {
+          setSession(null)
+          setUser(null)
+          setLoading(false)
+        }
+      })
 
     return () => {
-      cancelled = true
-      subscription.unsubscribe()
+      cancelledRef.current = true
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supabase])
+  }, [loadProfile])
 
   const sendOtp = async (email: string) => {
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        shouldCreateUser: true,
-      },
+    const { error } = await authClient.emailOtp.sendVerificationOtp({
+      email: email.trim().toLowerCase(),
+      type: 'sign-in',
     })
-    return { error: error as Error | null }
+    return { error: error ? new Error(error.message || 'Failed to send code') : null }
   }
 
   const verifyOtp = async (email: string, token: string) => {
-    if (process.env.NODE_ENV === 'development') console.log('[auth] verifyOtp for:', email)
-    const { error } = await supabase.auth.verifyOtp({
-      email,
-      token,
-      type: 'email',
+    const { data, error } = await authClient.signIn.emailOtp({
+      email: email.trim().toLowerCase(),
+      otp: token.trim(),
     })
-    if (process.env.NODE_ENV === 'development') console.log('[auth] verifyOtp result:', error ? error.message : 'success')
-    return { error: error as Error | null }
+    if (error) {
+      return { error: new Error(error.message || 'Invalid verification code') }
+    }
+
+    const signedInUser = (data?.user as AuthUser | undefined) ?? null
+    setUser(signedInUser)
+    setSession(data ?? null)
+
+    if (signedInUser) {
+      import('@/lib/posthog').then(({ getPostHogClient, capture }) => {
+        const ph = getPostHogClient()
+        ph?.identify(signedInUser.id, { email: signedInUser.email })
+        capture('auth_signed_in')
+      })
+      await loadProfile(true)
+    }
+
+    return { error: null }
   }
 
   const signOut = async () => {
@@ -227,7 +224,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       capture('auth_signed_out')
       getPostHogClient()?.reset()
     })
-    await supabase.auth.signOut()
+    await authClient.signOut().catch(() => {})
     setUser(null)
     setSession(null)
     setProfile(null)
@@ -247,7 +244,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const updates: Record<string, unknown> = {}
         if (settings.theme !== undefined) updates.selected_theme = settings.theme
         if (settings.duration !== undefined) updates.selected_duration = settings.duration
-        setProfile(prev => prev ? { ...prev, ...updates } as Profile : null)
+        setProfile((prev) => (prev ? ({ ...prev, ...updates } as Profile) : null))
       } else {
         console.error('Error updating settings:', await res.text())
       }
@@ -268,9 +265,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (res.ok) {
         await refreshProfile()
-      } else if (res.status === 429) {
-        console.log('Daily game limit reached (server-enforced)')
-      } else {
+      } else if (res.status !== 429) {
         console.error('Error incrementing games played:', await res.text())
       }
     } catch (error) {
@@ -278,43 +273,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user, refreshProfile])
 
-  const recordGameEnd = useCallback(async (
-    finalNetWorth: number,
-    isWin: boolean,
-    gameData?: GameResultData
-  ) => {
-    if (!user || !profile) return
+  const recordGameEnd = useCallback(
+    async (finalNetWorth: number, isWin: boolean, gameData?: GameResultData) => {
+      if (!user || !profile) return
 
-    try {
-      const res = await fetch('/api/profile/record-game', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: profile.username,
-          finalNetWorth,
-          isWin,
-          profileStats: {
-            total_games_played: profile.total_games_played,
-            total_earnings: profile.total_earnings,
-            best_net_worth: profile.best_net_worth,
-            win_count: profile.win_count,
-          },
-          gameData,
-        }),
-      })
+      try {
+        const res = await fetch('/api/profile/record-game', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: profile.username,
+            finalNetWorth,
+            isWin,
+            profileStats: {
+              total_games_played: profile.total_games_played,
+              total_earnings: profile.total_earnings,
+              best_net_worth: profile.best_net_worth,
+              win_count: profile.win_count,
+            },
+            gameData,
+          }),
+        })
 
-      if (!res.ok) {
-        console.error('Error recording game:', await res.text())
+        if (!res.ok) {
+          console.error('Error recording game:', await res.text())
+        }
+
+        await refreshProfile()
+      } catch (error) {
+        console.error('Error recording game end:', error)
       }
-
-      await refreshProfile()
-    } catch (error) {
-      console.error('Error recording game end:', error)
-    }
-  }, [user, profile, refreshProfile])
+    },
+    [user, profile, refreshProfile]
+  )
 
   const needsOnboarding = !!user && !profileLoading && !profile?.username
-  if (process.env.NODE_ENV === 'development' && user) console.log('[auth] needsOnboarding:', needsOnboarding, 'username:', profile?.username)
 
   return (
     <AuthContext.Provider

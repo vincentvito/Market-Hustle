@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getStripeServer } from '@/lib/stripe/server'
 import { fulfillCheckoutSession, isMarketHustleSession } from '@/lib/stripe/fulfill'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { getSessionUser } from '@/lib/auth'
 
 const SESSION_ID_RE = /^cs_(test|live)_[A-Za-z0-9_]+$/
 const CHECKOUT_NONCE_COOKIE = 'mh_checkout_nonce'
@@ -22,8 +22,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid checkout session' }, { status: 400 })
     }
 
-    const supabase = await createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getSessionUser(request)
 
     const ownerId = (session.client_reference_id || session.metadata?.user_id || '').trim()
     if (ownerId) {

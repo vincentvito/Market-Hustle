@@ -830,44 +830,42 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
     if (!skipLimits && !isDev && !storeIsLoggedIn) {
       // Race-condition guard: TierSync may not have set isLoggedIn yet.
-      // Do a quick Supabase session check before treating user as a guest.
-      const { getSupabaseClient } = require("@/lib/supabase/client");
-      const supabase = getSupabaseClient();
-      supabase.auth.getSession().then(({ data }: { data: { session: unknown } }) => {
-        if (data.session) {
-          // User IS logged in — TierSync just hasn't synced yet.
-          // Update store and take the logged-in path.
-          set({ isLoggedIn: true });
-          const currentTier = get().userTier;
-          if (currentTier !== "pro") {
-            fetch("/api/profile/increment-played", { method: "POST" })
-              .then((res) => {
-                if (res.status === 429) {
-                  set({
-                    showDailyLimitModal: true,
-                    showAnonymousLimitModal: false,
-                    gamesRemaining: 0,
-                    limitType: "daily",
-                  });
-                  return;
-                }
-                if (res.ok) {
-                  beginGame(0);
-                }
-              })
-              .catch(() => {
-                beginGame();
-              });
-          } else {
-            beginGame();
+      // Check Better Auth session before treating user as a guest.
+      fetch("/api/auth/get-session")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { user?: unknown } | null) => {
+          if (data?.user) {
+            set({ isLoggedIn: true });
+            const currentTier = get().userTier;
+            if (currentTier !== "pro") {
+              fetch("/api/profile/increment-played", { method: "POST" })
+                .then((res) => {
+                  if (res.status === 429) {
+                    set({
+                      showDailyLimitModal: true,
+                      showAnonymousLimitModal: false,
+                      gamesRemaining: 0,
+                      limitType: "daily",
+                    });
+                    return;
+                  }
+                  if (res.ok) {
+                    beginGame(0);
+                  }
+                })
+                .catch(() => {
+                  beginGame();
+                });
+            } else {
+              beginGame();
+            }
+            return;
           }
-          return;
-        }
-        // No session — truly a guest
-        fetch("/api/game/guest-start", { method: "POST" })
-          .then((res) => res.json())
-          .then((data: { allowed: boolean; remaining: number }) => {
-            if (!data.allowed) {
+          // No session — truly a guest
+          fetch("/api/game/guest-start", { method: "POST" })
+            .then((res) => res.json())
+            .then((data: { allowed: boolean; remaining: number }) => {
+              if (!data.allowed) {
               set({
                 showAnonymousLimitModal: true,
                 showDailyLimitModal: false,

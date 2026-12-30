@@ -14,7 +14,7 @@ export async function GET() {
     const rows = await db
       .select({
         userId: gameResults.userId,
-        count: sql<number>`count(*)::int`,
+        count: sql<number>`count(*)`,
       })
       .from(gameResults)
       .groupBy(gameResults.userId)

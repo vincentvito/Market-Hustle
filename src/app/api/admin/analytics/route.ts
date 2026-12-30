@@ -11,19 +11,19 @@ export async function GET(request: NextRequest) {
     const admin = await requireAdmin()
     if (!admin.ok) return admin.response
 
-    const section = request.nextUrl.searchParams.get('section') // 'assets' | 'trades' | 'properties' | 'pe'
+    const section = request.nextUrl.searchParams.get('section')
 
     if (section === 'assets') {
       const rows = await db
         .select({
           assetId: tradeLogs.assetId,
           assetName: tradeLogs.assetName,
-          totalTrades: sql<number>`count(*)::int`,
-          totalBuys: sql<number>`count(*) filter (where ${tradeLogs.action} in ('buy', 'leverage_buy'))::int`,
-          totalSells: sql<number>`count(*) filter (where ${tradeLogs.action} in ('sell', 'leverage_close'))::int`,
-          totalShorts: sql<number>`count(*) filter (where ${tradeLogs.action} = 'short_sell')::int`,
-          totalVolume: sql<number>`coalesce(sum(${tradeLogs.totalValue}::numeric), 0)::numeric`,
-          uniqueTraders: sql<number>`count(distinct ${tradeLogs.username})::int`,
+          totalTrades: sql<number>`count(*)`,
+          totalBuys: sql<number>`coalesce(sum(case when ${tradeLogs.action} in ('buy', 'leverage_buy') then 1 else 0 end), 0)`,
+          totalSells: sql<number>`coalesce(sum(case when ${tradeLogs.action} in ('sell', 'leverage_close') then 1 else 0 end), 0)`,
+          totalShorts: sql<number>`coalesce(sum(case when ${tradeLogs.action} = 'short_sell' then 1 else 0 end), 0)`,
+          totalVolume: sql<number>`coalesce(sum(cast(${tradeLogs.totalValue} as real)), 0)`,
+          uniqueTraders: sql<number>`count(distinct ${tradeLogs.username})`,
         })
         .from(tradeLogs)
         .where(eq(tradeLogs.category, 'stock'))
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (section === 'trades') {
-      const page = parseInt(request.nextUrl.searchParams.get('page') || '0')
+      const page = parseInt(request.nextUrl.searchParams.get('page') || '0', 10)
       const limit = 50
 
       const rows = await db
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
         .offset(page * limit)
 
       const [{ count }] = await db
-        .select({ count: sql<number>`count(*)::int` })
+        .select({ count: sql<number>`count(*)` })
         .from(tradeLogs)
 
       return NextResponse.json({ trades: rows, totalCount: count, page, limit })
@@ -69,15 +69,15 @@ export async function GET(request: NextRequest) {
         .select({
           assetId: tradeLogs.assetId,
           assetName: tradeLogs.assetName,
-          totalPurchases: sql<number>`count(*) filter (where ${tradeLogs.action} = 'buy_property')::int`,
-          totalSales: sql<number>`count(*) filter (where ${tradeLogs.action} = 'sell_property')::int`,
-          uniqueBuyers: sql<number>`count(distinct ${tradeLogs.username})::int`,
-          avgPrice: sql<number>`coalesce(avg(${tradeLogs.totalValue}::numeric) filter (where ${tradeLogs.action} = 'buy_property'), 0)::numeric`,
+          totalPurchases: sql<number>`coalesce(sum(case when ${tradeLogs.action} = 'buy_property' then 1 else 0 end), 0)`,
+          totalSales: sql<number>`coalesce(sum(case when ${tradeLogs.action} = 'sell_property' then 1 else 0 end), 0)`,
+          uniqueBuyers: sql<number>`count(distinct ${tradeLogs.username})`,
+          avgPrice: sql<number>`coalesce(avg(case when ${tradeLogs.action} = 'buy_property' then cast(${tradeLogs.totalValue} as real) end), 0)`,
         })
         .from(tradeLogs)
         .where(eq(tradeLogs.category, 'property'))
         .groupBy(tradeLogs.assetId, tradeLogs.assetName)
-        .orderBy(desc(sql`count(*) filter (where ${tradeLogs.action} = 'buy_property')`))
+        .orderBy(desc(sql`sum(case when ${tradeLogs.action} = 'buy_property' then 1 else 0 end)`))
 
       return NextResponse.json({ properties: rows })
     }
@@ -87,17 +87,17 @@ export async function GET(request: NextRequest) {
         .select({
           assetId: tradeLogs.assetId,
           assetName: tradeLogs.assetName,
-          totalPurchases: sql<number>`count(*) filter (where ${tradeLogs.action} = 'buy_pe')::int`,
-          totalSales: sql<number>`count(*) filter (where ${tradeLogs.action} in ('sell_pe', 'pe_exit'))::int`,
-          totalExits: sql<number>`count(*) filter (where ${tradeLogs.action} = 'pe_exit')::int`,
-          uniqueBuyers: sql<number>`count(distinct ${tradeLogs.username})::int`,
-          avgPrice: sql<number>`coalesce(avg(${tradeLogs.totalValue}::numeric) filter (where ${tradeLogs.action} = 'buy_pe'), 0)::numeric`,
-          totalProfitLoss: sql<number>`coalesce(sum(${tradeLogs.profitLoss}::numeric), 0)::numeric`,
+          totalPurchases: sql<number>`coalesce(sum(case when ${tradeLogs.action} = 'buy_pe' then 1 else 0 end), 0)`,
+          totalSales: sql<number>`coalesce(sum(case when ${tradeLogs.action} in ('sell_pe', 'pe_exit') then 1 else 0 end), 0)`,
+          totalExits: sql<number>`coalesce(sum(case when ${tradeLogs.action} = 'pe_exit' then 1 else 0 end), 0)`,
+          uniqueBuyers: sql<number>`count(distinct ${tradeLogs.username})`,
+          avgPrice: sql<number>`coalesce(avg(case when ${tradeLogs.action} = 'buy_pe' then cast(${tradeLogs.totalValue} as real) end), 0)`,
+          totalProfitLoss: sql<number>`coalesce(sum(cast(${tradeLogs.profitLoss} as real)), 0)`,
         })
         .from(tradeLogs)
         .where(eq(tradeLogs.category, 'private_equity'))
         .groupBy(tradeLogs.assetId, tradeLogs.assetName)
-        .orderBy(desc(sql`count(*) filter (where ${tradeLogs.action} = 'buy_pe')`))
+        .orderBy(desc(sql`sum(case when ${tradeLogs.action} = 'buy_pe' then 1 else 0 end)`))
 
       return NextResponse.json({ pe: rows })
     }

@@ -1,10 +1,8 @@
 import type Stripe from 'stripe'
-import { createServerClient } from '@supabase/ssr'
 import { eq, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { profiles, subscriptions } from '@/db/schema'
-import { createAdminClient } from '@/lib/supabase/server'
-import { getEnvVar } from '@/lib/cf-env'
+import { profiles, subscriptions, users } from '@/db/schema'
+import { getAuth } from '@/lib/auth'
 import { MARKET_HUSTLE_PROJECT } from './server'
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -21,17 +19,21 @@ export interface FulfillCheckoutResult {
 }
 
 async function authUserExists(userId: string): Promise<boolean> {
-  const result = await db.execute<{ found: boolean }>(
-    sql`SELECT app_internal.auth_user_exists(${userId}::uuid) AS found`
-  )
-  return Boolean(result.rows[0]?.found)
+  const [row] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1)
+  return Boolean(row)
 }
 
 async function findAuthUserIdByEmail(email: string): Promise<string | null> {
-  const result = await db.execute<{ id: string | null }>(
-    sql`SELECT app_internal.get_auth_user_id_by_email(${email}) AS id`
-  )
-  return result.rows[0]?.id ?? null
+  const [row] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(sql`lower(${users.email}) = ${email.toLowerCase()}`)
+    .limit(1)
+  return row?.id ?? null
 }
 
 export async function fulfillCheckoutSession(
@@ -84,62 +86,29 @@ export async function fulfillCheckoutSession(
     if (existingId) {
       finalUserId = existingId
     } else {
-      const baseUrl = getEnvVar('NEXT_PUBLIC_APP_URL') || 'https://markethustle.game'
-      const hasServiceRole = Boolean(getEnvVar('SUPABASE_SERVICE_ROLE_KEY'))
-
-      if (hasServiceRole) {
-        const supabase = createAdminClient()
-        const { data: inviteData, error: inviteError } =
-          await supabase.auth.admin.inviteUserByEmail(customerEmail, {
-            redirectTo: `${baseUrl}/auth/callback?next=${encodeURIComponent('/?autostart=pro')}`,
-          })
-
-        if (inviteError || !inviteData.user) {
-          const errMsg = inviteError?.message || ''
-          if (errMsg.toLowerCase().includes('already been registered')) {
-            const raceUserId = await findAuthUserIdByEmail(customerEmail)
-            if (raceUserId) {
-              finalUserId = raceUserId
-            } else {
-              throw new Error(`Failed to resolve already-registered user for ${customerEmail}`)
-            }
-          } else {
-            throw new Error(`Failed to invite user: ${errMsg || 'Unknown error'}`)
-          }
-        } else {
-          isNewUser = true
-          finalUserId = inviteData.user.id
-        }
-      } else {
-        const url = getEnvVar('NEXT_PUBLIC_SUPABASE_URL')
-        const anonKey = getEnvVar('NEXT_PUBLIC_SUPABASE_ANON_KEY')
-        if (!url || !anonKey) {
-          throw new Error('NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are required')
-        }
-        const anonClient = createServerClient(url, anonKey, {
-          cookies: { getAll: () => [], setAll: () => {} },
-        })
-        const { error: otpErr } = await anonClient.auth.signInWithOtp({
+      const now = new Date()
+      const newUserId = crypto.randomUUID()
+      await db
+        .insert(users)
+        .values({
+          id: newUserId,
+          name: customerEmail.split('@')[0] || 'trader',
           email: customerEmail,
-          options: {
-            shouldCreateUser: true,
-            emailRedirectTo: `${baseUrl}/auth/callback?next=${encodeURIComponent('/?autostart=pro')}`,
-          },
+          emailVerified: false,
+          createdAt: now,
+          updatedAt: now,
         })
-        if (otpErr) {
-          throw new Error(`Failed to provision user via OTP: ${otpErr.message}`)
-        }
-        const createdUserId = await findAuthUserIdByEmail(customerEmail)
-        if (!createdUserId) {
-          throw new Error(`User row not found after OTP provisioning for ${customerEmail}`)
-        }
-        isNewUser = true
-        finalUserId = createdUserId
+        .onConflictDoNothing()
+
+      const resolvedId = await findAuthUserIdByEmail(customerEmail)
+      if (!resolvedId) {
+        throw new Error(`Failed to provision user for ${customerEmail}`)
       }
+      isNewUser = resolvedId === newUserId
+      finalUserId = resolvedId
     }
   }
 
-  // Upsert profile FIRST to satisfy subscriptions.user_id FK constraint.
   await db
     .insert(profiles)
     .values({ id: finalUserId, tier: 'pro' })
@@ -148,7 +117,6 @@ export async function fulfillCheckoutSession(
       set: { tier: 'pro' },
     })
 
-  // Guard against unique constraint conflict on stripe_payment_intent_id across different users.
   let safePaymentIntentId: string | null = paymentIntentId
   if (paymentIntentId) {
     const [existingPi] = await db
@@ -191,6 +159,22 @@ export async function fulfillCheckoutSession(
       },
     })
 
+  if (isNewUser && customerEmail) {
+    await getAuth()
+      .api.signInMagicLink({
+        body: { email: customerEmail, callbackURL: '/?autostart=pro' },
+        headers: new Headers(),
+      })
+      .catch((err) => {
+        console.error(
+          JSON.stringify({
+            event: 'stripe_pro_welcome_email_failed',
+            error: err instanceof Error ? err.message : String(err),
+          })
+        )
+      })
+  }
+
   console.log(
     JSON.stringify({
       event: 'stripe_checkout_fulfilled',
@@ -221,9 +205,7 @@ export async function reverseProAccess({
       .from(subscriptions)
       .where(eq(subscriptions.stripePaymentIntentId, paymentIntentId))
       .limit(1)
-    if (byPi) {
-      matchedUserId = byPi.userId
-    }
+    if (byPi) matchedUserId = byPi.userId
   }
 
   if (!matchedUserId && customerId) {
@@ -232,9 +214,7 @@ export async function reverseProAccess({
       .from(subscriptions)
       .where(eq(subscriptions.stripeCustomerId, customerId))
       .limit(1)
-    if (byCustomer) {
-      matchedUserId = byCustomer.userId
-    }
+    if (byCustomer) matchedUserId = byCustomer.userId
   }
 
   if (!matchedUserId) {

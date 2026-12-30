@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { getStripeServer, getStripePriceLifetime, MARKET_HUSTLE_PROJECT } from '@/lib/stripe/server'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { getSessionUser } from '@/lib/auth'
 import { getEnvVar } from '@/lib/cf-env'
 import { db } from '@/db'
 import { profiles, subscriptions } from '@/db/schema'
@@ -14,8 +14,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({})) as { returnUrl?: unknown }
     const returnUrl = typeof body.returnUrl === 'string' ? body.returnUrl : undefined
 
-    const supabase = await createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getSessionUser(request)
 
     let customerId: string | undefined
     if (user) {

@@ -1,6 +1,4 @@
 import { useEffect, useRef, useCallback } from 'react'
-import { getSupabaseClient } from '@/lib/supabase/client'
-import type { RealtimeChannel } from '@supabase/supabase-js'
 
 export interface RoomPresenceState {
   userId: string
@@ -24,12 +22,11 @@ export function useRoomChannel({
   roomId,
   userId,
   username,
-  isHost,
   onPlayerFinished,
   onPlayerLeft,
   onPresenceSync,
 }: UseRoomChannelOptions) {
-  const channelRef = useRef<RealtimeChannel | null>(null)
+  const wsRef = useRef<WebSocket | null>(null)
   const presenceRef = useRef<RoomPresenceState | null>(null)
 
   const onPlayerFinishedRef = useRef(onPlayerFinished)
@@ -40,9 +37,15 @@ export function useRoomChannel({
   onPlayerLeftRef.current = onPlayerLeft
   onPresenceSyncRef.current = onPresenceSync
 
+  const sendJson = useCallback((msg: unknown) => {
+    const ws = wsRef.current
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(msg))
+    }
+  }, [])
+
   const track = useCallback((state: Partial<RoomPresenceState>) => {
     if (!userId || !username) return
-
     presenceRef.current = {
       userId,
       username,
@@ -52,78 +55,94 @@ export function useRoomChannel({
       ...presenceRef.current,
       ...state,
     }
-
-    if (channelRef.current) {
-      channelRef.current.track(presenceRef.current)
-    }
-  }, [userId, username])
+    sendJson({ type: 'track', state: presenceRef.current })
+  }, [userId, username, sendJson])
 
   const broadcastPlayerFinished = useCallback((data: { userId: string; username: string; finalNetWorth: number }) => {
-    if (!channelRef.current) return
-    channelRef.current.send({
-      type: 'broadcast',
-      event: 'player_finished',
-      payload: data,
-    })
-  }, [])
+    sendJson({ type: 'player_finished', payload: data })
+  }, [sendJson])
 
   const broadcastPlayerLeft = useCallback(() => {
-    if (!channelRef.current || !userId) return
-    channelRef.current.send({
-      type: 'broadcast',
-      event: 'player_left',
-      payload: { userId },
-    })
-  }, [userId])
+    if (!userId) return
+    sendJson({ type: 'player_left', payload: { userId } })
+  }, [userId, sendJson])
 
   useEffect(() => {
-    if (!roomId || !userId || !username) return
+    if (!roomId || !userId || !username || typeof window === 'undefined') return
 
-    const supabase = getSupabaseClient()
-    const channel = supabase.channel(`room:${roomId}`, {
-      config: { presence: { key: userId } },
-    })
+    let disposed = false
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined
+    let pingTimer: ReturnType<typeof setInterval> | undefined
 
-    channel
-      .on('presence', { event: 'sync' }, () => {
-        const state = channel.presenceState()
-        const players: Record<string, RoomPresenceState> = {}
-        for (const [key, presences] of Object.entries(state)) {
-          const arr = presences as RoomPresenceState[]
-          if (arr.length > 0) {
-            players[key] = arr[0]
-          }
+    const connect = () => {
+      if (disposed) return
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+      const ws = new WebSocket(`${protocol}//${window.location.host}/ws/rooms/${encodeURIComponent(roomId)}`)
+      wsRef.current = ws
+
+      ws.onopen = () => {
+        if (disposed) {
+          ws.close()
+          return
         }
-        onPresenceSyncRef.current?.(players)
-      })
-      .on('broadcast', { event: 'player_finished' }, ({ payload }: { payload: { userId: string; username: string; finalNetWorth: number } }) => {
-        onPlayerFinishedRef.current?.(payload)
-      })
-      .on('broadcast', { event: 'player_left' }, ({ payload }: { payload: { userId: string } }) => {
-        onPlayerLeftRef.current?.(payload)
-      })
-      .subscribe(async (status: string) => {
-        if (status === 'SUBSCRIBED') {
-          const initialState = presenceRef.current || {
-            userId,
-            username,
-            currentDay: 0,
-            currentNetWorth: 50_000,
-            status: 'joined' as const,
-          }
-          presenceRef.current = initialState
-          await channel.track(initialState)
+        const initialState: RoomPresenceState = presenceRef.current || {
+          userId,
+          username,
+          currentDay: 0,
+          currentNetWorth: 50_000,
+          status: 'joined',
         }
-      })
+        presenceRef.current = initialState
+        ws.send(JSON.stringify({ type: 'track', state: initialState }))
 
-    channelRef.current = channel
+        if (pingTimer) clearInterval(pingTimer)
+        pingTimer = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) ws.send('ping')
+        }, 25_000)
+      }
+
+      ws.onmessage = (event) => {
+        if (typeof event.data !== 'string' || event.data === 'pong') return
+        let msg: { type?: string; players?: Record<string, RoomPresenceState>; payload?: Record<string, unknown> }
+        try {
+          msg = JSON.parse(event.data)
+        } catch {
+          return
+        }
+        if (msg.type === 'presence_sync' && msg.players) {
+          onPresenceSyncRef.current?.(msg.players)
+        } else if (msg.type === 'player_finished' && msg.payload) {
+          onPlayerFinishedRef.current?.(
+            msg.payload as unknown as { userId: string; username: string; finalNetWorth: number }
+          )
+        } else if (msg.type === 'player_left' && msg.payload) {
+          onPlayerLeftRef.current?.(msg.payload as unknown as { userId: string })
+        }
+      }
+
+      ws.onclose = () => {
+        if (pingTimer) {
+          clearInterval(pingTimer)
+          pingTimer = undefined
+        }
+        if (wsRef.current === ws) wsRef.current = null
+        if (!disposed) {
+          reconnectTimer = setTimeout(connect, 2_000)
+        }
+      }
+    }
+
+    connect()
 
     return () => {
-      supabase.removeChannel(channel)
-      channelRef.current = null
+      disposed = true
+      if (reconnectTimer) clearTimeout(reconnectTimer)
+      if (pingTimer) clearInterval(pingTimer)
+      wsRef.current?.close()
+      wsRef.current = null
       presenceRef.current = null
     }
-  }, [roomId, userId, username, isHost])
+  }, [roomId, userId, username])
 
   return {
     track,

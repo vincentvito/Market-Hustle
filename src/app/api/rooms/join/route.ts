@@ -1,15 +1,14 @@
 export const dynamic = 'force-dynamic'
 
 import { NextResponse } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { getSessionUser } from '@/lib/auth'
 import { db } from '@/db'
 import { rooms, roomPlayers, roomResults, profiles } from '@/db/schema'
 import { eq, and, count, ne } from 'drizzle-orm'
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getSessionUser(request)
 
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
