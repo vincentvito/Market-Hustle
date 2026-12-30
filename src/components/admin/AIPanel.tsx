@@ -2,18 +2,18 @@
 
 import { useState } from 'react'
 import type { ScriptedDay } from '@/lib/game/scriptedGames/types'
+import type { ScenarioSimulationReport } from '@/lib/admin/simulateScenario'
 
 type GenerateMode = 'full' | 'range' | 'single'
 
 interface AIPanelProps {
-  email: string
   duration: number
   selectedDay: number
   existingDays: ScriptedDay[]
   onGenerated: (days: ScriptedDay[], mode: 'replace' | 'fill' | 'merge') => void
 }
 
-export default function AIPanel({ email, duration, selectedDay, existingDays, onGenerated }: AIPanelProps) {
+export default function AIPanel({ duration, selectedDay, existingDays, onGenerated }: AIPanelProps) {
   const [prompt, setPrompt] = useState('')
   const [mode, setMode] = useState<GenerateMode>('full')
   const [rangeStart, setRangeStart] = useState(1)
@@ -22,6 +22,8 @@ export default function AIPanel({ email, duration, selectedDay, existingDays, on
   const [error, setError] = useState('')
   const [preview, setPreview] = useState<ScriptedDay[] | null>(null)
   const [validationErrors, setValidationErrors] = useState<string[]>([])
+  const [simulation, setSimulation] = useState<ScenarioSimulationReport | null>(null)
+  const [repaired, setRepaired] = useState(false)
 
   const handleGenerate = async () => {
     if (!prompt.trim()) return
@@ -29,10 +31,11 @@ export default function AIPanel({ email, duration, selectedDay, existingDays, on
     setError('')
     setPreview(null)
     setValidationErrors([])
+    setSimulation(null)
+    setRepaired(false)
 
     try {
       const body: Record<string, unknown> = {
-        email,
         prompt: prompt.trim(),
         duration,
         existingDays,
@@ -59,7 +62,10 @@ export default function AIPanel({ email, duration, selectedDay, existingDays, on
       if (data.errors) {
         setValidationErrors(data.errors)
       }
-
+      if (data.simulation) {
+        setSimulation(data.simulation)
+      }
+      setRepaired(Boolean(data.repaired))
       setPreview(data.days)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Generation failed')
@@ -72,13 +78,21 @@ export default function AIPanel({ email, duration, selectedDay, existingDays, on
     if (!preview) return
     onGenerated(preview, applyMode)
     setPreview(null)
+    setSimulation(null)
     setPrompt('')
+  }
+
+  const gradeColor = (grade: string) => {
+    if (grade === 'S' || grade === 'A') return '#22c55e'
+    if (grade === 'B') return '#eab308'
+    return '#ef4444'
   }
 
   return (
     <div style={{ borderTop: '1px solid #222', paddingTop: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <h4 style={{ margin: 0, fontSize: 14, color: '#888' }}>Claude AI Generation</h4>
+        <h4 style={{ margin: 0, fontSize: 14, color: '#888' }}>Claude AI Scenario Engine v2</h4>
+        <span style={{ fontSize: 10, color: '#666' }}>Blueprint + Canon + Simulator</span>
       </div>
 
       {/* Mode selector */}
@@ -137,7 +151,7 @@ export default function AIPanel({ email, duration, selectedDay, existingDays, on
         onChange={(e) => setPrompt(e.target.value)}
         placeholder={
           mode === 'full'
-            ? 'Describe the scenario theme and arc... e.g. "Tech bubble that builds for 20 days then crashes spectacularly. Include a crypto subplot."'
+            ? 'Describe the scenario theme and arc... e.g. "AI bubble melts up for 15 days on Nvidia/nuclear hype, then pops on antitrust + Fed shock."'
             : mode === 'range'
             ? `Describe what should happen on days ${rangeStart}-${rangeEnd}...`
             : `Describe what should happen on day ${selectedDay}...`
@@ -174,7 +188,7 @@ export default function AIPanel({ email, duration, selectedDay, existingDays, on
           marginBottom: 8,
         }}
       >
-        {loading ? 'Generating...' : 'Generate with Claude'}
+        {loading ? 'Running Blueprint -> Write -> Simulate...' : 'Generate with Claude Engine'}
       </button>
 
       {error && <p style={{ color: '#f44', fontSize: 12, marginBottom: 8 }}>{error}</p>}
@@ -182,12 +196,53 @@ export default function AIPanel({ email, duration, selectedDay, existingDays, on
       {/* Validation warnings */}
       {validationErrors.length > 0 && (
         <div style={{ background: '#3f1d0022', border: '1px solid #f9731644', borderRadius: 4, padding: 8, marginBottom: 8 }}>
-          <div style={{ fontSize: 11, color: '#f97316', marginBottom: 4 }}>Validation warnings:</div>
+          <div style={{ fontSize: 11, color: '#f97316', marginBottom: 4 }}>Validation errors:</div>
           {validationErrors.slice(0, 5).map((e, i) => (
             <div key={i} style={{ fontSize: 11, color: '#f97316cc' }}>{e}</div>
           ))}
           {validationErrors.length > 5 && (
             <div style={{ fontSize: 11, color: '#f97316cc' }}>...and {validationErrors.length - 5} more</div>
+          )}
+        </div>
+      )}
+
+      {/* Simulation quality report */}
+      {simulation && (
+        <div style={{ background: '#0b1220', border: '1px solid #1e293b', borderRadius: 6, padding: 10, marginBottom: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+            <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>
+              Simulation Score {repaired ? '(Auto-Repaired)' : ''}
+            </span>
+            <span
+              style={{
+                fontSize: 12,
+                fontFamily: 'monospace',
+                fontWeight: 700,
+                color: gradeColor(simulation.grade),
+              }}
+            >
+              Grade {simulation.grade} · {simulation.score}/100
+            </span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, fontSize: 11, color: '#cbd5e1', marginBottom: 6 }}>
+            <div>Forecasts: {simulation.predictionMarkets.totalForecasts} ({simulation.predictionMarkets.surpriseCount} upsets)</div>
+            <div>Familiar Beats: {simulation.familiarity.matchedCanonIds.length}</div>
+            <div>Active Sectors: {simulation.pacing.activeAssetCount}/12</div>
+            <div>Flavor: {simulation.pacing.flavorCoveragePct}%</div>
+          </div>
+          {simulation.issues.length > 0 && (
+            <div style={{ fontSize: 11, color: '#f87171', marginTop: 4 }}>
+              {simulation.issues.map((iss, i) => (
+                <div key={i}>• {iss}</div>
+              ))}
+            </div>
+          )}
+          {simulation.warnings.length > 0 && (
+            <div style={{ fontSize: 11, color: '#fbbf24', marginTop: 4 }}>
+              {simulation.warnings.map((w, i) => (
+                <div key={i}>• {w}</div>
+              ))}
+            </div>
           )}
         </div>
       )}
@@ -222,7 +277,10 @@ export default function AIPanel({ email, duration, selectedDay, existingDays, on
               Merge
             </button>
             <button
-              onClick={() => setPreview(null)}
+              onClick={() => {
+                setPreview(null)
+                setSimulation(null)
+              }}
               style={{ ...applyBtnStyle('#666'), flex: 0 }}
             >
               Discard

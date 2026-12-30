@@ -85,7 +85,11 @@ import {
 import {
   getScriptedGame,
   getScriptedGameNumber,
+  type ScriptedGameDefinition,
 } from "@/lib/game/scriptedGames";
+import { composeVerifiedScenario } from "@/lib/game/composer";
+import { jitterScenarioMetaBeats } from "@/lib/game/scriptedGames/jitter";
+import { THEMED_SCENARIOS } from "@/lib/game/scriptedGames/themedScenarios";
 import {
   getRemainingGames,
   getLimitType,
@@ -473,7 +477,10 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
     const skipLimits = options?.skipLimits === true;
 
-    const beginGame = (remaining?: number) => {
+    const startWithScenario = (
+      remaining?: number,
+      randomScenario?: ScriptedGameDefinition | null,
+    ) => {
       const storeSelectedDuration = get().selectedDuration;
       let gameDuration: GameDuration =
         duration ?? storeSelectedDuration ?? userState.selectedDuration ?? 30;
@@ -495,7 +502,11 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           : null;
       let activeScript = scriptedGameNumber
         ? getScriptedGame(scriptedGameNumber)
-        : null;
+        : randomScenario
+          ? randomScenario.id.startsWith("composed_")
+            ? randomScenario
+            : jitterScenarioMetaBeats(randomScenario)
+          : null;
 
       const preloadedScenario = get().preloadedScenario;
       if (preloadedScenario) {
@@ -737,7 +748,83 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       if (storeIsLoggedIn) {
         fetch("/api/game-plays", { method: "POST" }).catch(() => {});
       }
-    }; // end beginGame
+    }; // end startWithScenario
+
+    const beginGame = (remaining?: number) => {
+      const storeSelectedDuration = get().selectedDuration;
+      const requestedDuration: GameDuration =
+        duration ?? storeSelectedDuration ?? userState.selectedDuration ?? 30;
+      const hasPreloaded = !!get().preloadedScenario;
+      const isOnboardingScript =
+        requestedDuration === 30 && getScriptedGameNumber(userState.totalGamesPlayed) !== null;
+
+      if (hasPreloaded || isOnboardingScript) {
+        startWithScenario(remaining, null);
+        return;
+      }
+
+      const RECENT_KEY = "mh_recent_scenarios";
+      let recentIds: string[] = [];
+      try {
+        recentIds = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+        if (!Array.isArray(recentIds)) recentIds = [];
+      } catch {
+        recentIds = [];
+      }
+
+      const recordRecent = (id: string, reset = false) => {
+        try {
+          const next = reset
+            ? [id]
+            : [...recentIds.filter((r) => r !== id), id].slice(-30);
+          localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+        } catch {
+          /* silent */
+        }
+      };
+
+      const pickLocalFallback = (): ScriptedGameDefinition | null => {
+        if (requestedDuration !== 30) return null;
+        const eligible = THEMED_SCENARIOS.filter((s) => !recentIds.includes(s.id));
+        if (THEMED_SCENARIOS.length === 0 || eligible.length === 0 || Math.random() < 0.5) {
+          const seed = Math.floor(Math.random() * 0x7fffffff) + 1;
+          return composeVerifiedScenario(seed).scenario;
+        }
+        const picked = eligible[Math.floor(Math.random() * eligible.length)];
+        recordRecent(picked.id, false);
+        return {
+          id: picked.id,
+          title: picked.title,
+          days: picked.days,
+          initialPrices: picked.initialPrices,
+        };
+      };
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 1500);
+      const excludeQuery = recentIds.length > 0 ? `&exclude=${encodeURIComponent(recentIds.join(","))}` : "";
+
+      fetch(`/api/scenarios/random?duration=${requestedDuration}${excludeQuery}`, {
+        cache: "no-store",
+        signal: controller.signal,
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { scenario?: ScriptedGameDefinition | null; poolReset?: boolean } | null) => {
+          clearTimeout(timeout);
+          if (data?.scenario?.days?.length) {
+            if (!data.scenario.id.startsWith("composed_")) {
+              recordRecent(data.scenario.id, !!data.poolReset);
+            }
+            startWithScenario(remaining, data.scenario);
+            return;
+          }
+          startWithScenario(remaining, pickLocalFallback());
+        })
+        .catch(() => {
+          clearTimeout(timeout);
+          startWithScenario(remaining, pickLocalFallback());
+        });
+    };
 
     const isDev = process.env.NODE_ENV === "development";
 

@@ -1,6 +1,9 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { useAuth } from '@/contexts/AuthContext'
 import ScenarioTimeline from '@/components/admin/ScenarioTimeline'
 import DayEditor from '@/components/admin/DayEditor'
 import AIPanel from '@/components/admin/AIPanel'
@@ -16,8 +19,9 @@ interface ScenarioData {
   initialPrices: Record<string, number> | null
 }
 
-export default function ScenarioEditorPage({ params }: { params: { id: string } }) {
-  const [email, setEmail] = useState('')
+export default function ScenarioEditorPage() {
+  const { id: scenarioId } = useParams<{ id: string }>()
+  const { user, loading: authLoading } = useAuth()
   const [scenario, setScenario] = useState<ScenarioData | null>(null)
   const [days, setDays] = useState<ScriptedDay[]>([])
   const [selectedDay, setSelectedDay] = useState(1)
@@ -32,9 +36,18 @@ export default function ScenarioEditorPage({ params }: { params: { id: string } 
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // Load scenario
-  const loadScenario = useCallback(async (adminEmail: string) => {
+  const loadScenario = useCallback(async () => {
+    if (!scenarioId) return
     try {
-      const res = await fetch(`/api/admin/scenarios/${params.id}?email=${encodeURIComponent(adminEmail)}`)
+      const res = await fetch(`/api/admin/scenarios/${scenarioId}`)
+      if (res.status === 401) {
+        setError('Please sign in at /admin/scenarios first')
+        return
+      }
+      if (res.status === 403) {
+        setError('Access denied — your account does not have admin privileges')
+        return
+      }
       if (!res.ok) throw new Error('Failed to load')
       const data: ScenarioData = await res.json()
       setScenario(data)
@@ -43,26 +56,26 @@ export default function ScenarioEditorPage({ params }: { params: { id: string } 
     } catch {
       setError('Failed to load scenario')
     }
-  }, [params.id])
+  }, [scenarioId])
 
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search)
-    const emailParam = urlParams.get('email')
-    if (emailParam) {
-      setEmail(emailParam)
-      loadScenario(emailParam)
+    if (authLoading) return
+    if (!user) {
+      setError('Please sign in at /admin/scenarios first')
+      return
     }
-  }, [loadScenario])
+    loadScenario()
+  }, [authLoading, user, loadScenario])
 
   // Auto-save with debounce
   const save = useCallback(async () => {
-    if (!isDirtyRef.current || !email) return
+    if (!isDirtyRef.current || !user || !scenarioId) return
     setSaving(true)
     try {
-      const res = await fetch(`/api/admin/scenarios/${params.id}`, {
+      const res = await fetch(`/api/admin/scenarios/${scenarioId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, days, title }),
+        body: JSON.stringify({ days, title }),
       })
       if (!res.ok) throw new Error('Save failed')
       isDirtyRef.current = false
@@ -72,7 +85,7 @@ export default function ScenarioEditorPage({ params }: { params: { id: string } 
     } finally {
       setSaving(false)
     }
-  }, [email, days, title, params.id])
+  }, [user, days, title, scenarioId])
 
   const scheduleSave = useCallback(() => {
     isDirtyRef.current = true
@@ -128,10 +141,10 @@ export default function ScenarioEditorPage({ params }: { params: { id: string } 
     setPublishing(true)
     setError('')
     try {
-      const res = await fetch(`/api/admin/scenarios/${params.id}/publish`, {
+      const res = await fetch(`/api/admin/scenarios/${scenarioId}/publish`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, action }),
+        body: JSON.stringify({ action }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -162,12 +175,12 @@ export default function ScenarioEditorPage({ params }: { params: { id: string } 
     <div style={{ fontFamily: 'monospace', height: '100vh', display: 'flex', flexDirection: 'column', background: '#0a0a0a', color: '#fff' }}>
       {/* Top bar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', borderBottom: '1px solid #222', background: '#111' }}>
-        <a
-          href={`/admin/scenarios?email=${encodeURIComponent(email)}`}
+        <Link
+          href="/admin/scenarios"
           style={{ color: '#666', textDecoration: 'none', fontSize: 13 }}
         >
           &larr; Back
-        </a>
+        </Link>
 
         <input
           value={title}
@@ -279,7 +292,6 @@ export default function ScenarioEditorPage({ params }: { params: { id: string } 
 
             {showAI && (
               <AIPanel
-                email={email}
                 duration={scenario.duration}
                 selectedDay={selectedDay}
                 existingDays={days}

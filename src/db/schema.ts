@@ -12,7 +12,20 @@ import {
   bigint,
   uniqueIndex,
   index,
+  customType,
 } from 'drizzle-orm/pg-core'
+
+const numericNumber = customType<{ data: number; driverData: string | number }>({
+  dataType() {
+    return 'numeric'
+  },
+  toDriver(value: number): string {
+    return String(value)
+  },
+  fromDriver(value: string | number): number {
+    return Number(value)
+  },
+})
 
 const authSchema = pgSchema('auth')
 
@@ -26,8 +39,8 @@ export const profiles = pgTable('profiles', {
   username: text('username').unique(),
   tier: text('tier').notNull().default('free'),
   totalGamesPlayed: integer('total_games_played').notNull().default(0),
-  totalEarnings: integer('total_earnings').notNull().default(0),
-  bestNetWorth: integer('best_net_worth').notNull().default(0),
+  totalEarnings: numericNumber('total_earnings').notNull().default(0),
+  bestNetWorth: numericNumber('best_net_worth').notNull().default(0),
   winCount: integer('win_count').notNull().default(0),
   winStreak: integer('win_streak').notNull().default(0),
   currentStreak: integer('current_streak').notNull().default(0),
@@ -41,8 +54,8 @@ export const profiles = pgTable('profiles', {
 })
 
 export const subscriptions = pgTable('subscriptions', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: uuid('user_id').notNull().references(() => profiles.id, { onDelete: 'cascade' }),
+  id: text('id').primaryKey(),
+  userId: uuid('user_id').notNull().unique().references(() => profiles.id, { onDelete: 'cascade' }),
   stripeCustomerId: text('stripe_customer_id'),
   stripePaymentIntentId: text('stripe_payment_intent_id').unique(),
   status: text('status'),
@@ -72,7 +85,7 @@ export const gameResults = pgTable('game_results', {
   username: text('username'),
   gameId: text('game_id').notNull(),
   duration: smallint('duration').notNull(),
-  finalNetWorth: integer('final_net_worth').notNull(),
+  finalNetWorth: bigint('final_net_worth', { mode: 'number' }).notNull(),
   profitPercent: decimal('profit_percent', { precision: 10, scale: 2 }).notNull(),
   daysSurvived: smallint('days_survived').notNull(),
   outcome: text('outcome').notNull(),
@@ -166,7 +179,7 @@ export const roomPlayers = pgTable('room_players', {
   isHost: boolean('is_host').notNull().default(false),
   isReady: boolean('is_ready').notNull().default(false),
   currentDay: smallint('current_day').notNull().default(0),
-  currentNetWorth: integer('current_net_worth').notNull().default(50000),
+  currentNetWorth: bigint('current_net_worth', { mode: 'number' }).notNull().default(50000),
   status: text('status').notNull().default('joined'), // joined | playing | finished | left
   joinedAt: timestamp('joined_at', { withTimezone: true }).defaultNow(),
 }, (table) => [
@@ -179,7 +192,7 @@ export const roomResults = pgTable('room_results', {
   roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => profiles.id, { onDelete: 'cascade' }),
   username: text('username').notNull(),
-  finalNetWorth: integer('final_net_worth').notNull(),
+  finalNetWorth: bigint('final_net_worth', { mode: 'number' }).notNull(),
   profitPercent: decimal('profit_percent', { precision: 10, scale: 2 }).notNull(),
   daysSurvived: smallint('days_survived').notNull(),
   outcome: text('outcome').notNull(), // win | bankrupt | margin_called | etc.

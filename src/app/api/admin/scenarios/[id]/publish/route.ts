@@ -2,36 +2,35 @@ export const dynamic = 'force-dynamic'
 
 import { db } from '@/db'
 import { scenarios } from '@/db/schema'
-import { verifyAdmin } from '@/lib/admin/auth'
+import { requireAdmin } from '@/lib/admin/auth'
 import { validateScriptedDays } from '@/lib/admin/validateScenario'
 import { eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const body = await request.json()
-    const { email, action } = body // action: 'publish' | 'unpublish'
+    const admin = await requireAdmin()
+    if (!admin.ok) return admin.response
 
-    if (!(await verifyAdmin(email))) {
-      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
-    }
+    const { id } = await params
+    const body = await request.json()
+    const { action } = body // action: 'publish' | 'unpublish'
 
     if (action === 'unpublish') {
       await db
         .update(scenarios)
         .set({ status: 'draft', updatedAt: new Date() })
-        .where(eq(scenarios.id, params.id))
+        .where(eq(scenarios.id, id))
       return NextResponse.json({ success: true })
     }
 
-    // Validate before publishing
     const [row] = await db
       .select({ days: scenarios.days, duration: scenarios.duration })
       .from(scenarios)
-      .where(eq(scenarios.id, params.id))
+      .where(eq(scenarios.id, id))
       .limit(1)
 
     if (!row) {
@@ -45,7 +44,6 @@ export async function POST(
       return NextResponse.json({ error: 'Validation failed', errors }, { status: 400 })
     }
 
-    // Check that at least some days have content
     const daysWithContent = days.filter((d: { news?: unknown[] }) => d.news && d.news.length > 0).length
     if (daysWithContent < row.duration * 0.5) {
       return NextResponse.json(
@@ -57,7 +55,7 @@ export async function POST(
     await db
       .update(scenarios)
       .set({ status: 'published', updatedAt: new Date() })
-      .where(eq(scenarios.id, params.id))
+      .where(eq(scenarios.id, id))
 
     return NextResponse.json({ success: true })
   } catch (error) {

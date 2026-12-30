@@ -2,16 +2,14 @@ export const dynamic = 'force-dynamic'
 
 import { db } from '@/db'
 import { scenarios } from '@/db/schema'
-import { verifyAdmin } from '@/lib/admin/auth'
+import { requireAdmin } from '@/lib/admin/auth'
 import { desc, ne } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const email = request.nextUrl.searchParams.get('email')
-    if (!(await verifyAdmin(email))) {
-      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
-    }
+    const admin = await requireAdmin()
+    if (!admin.ok) return admin.response
 
     const rows = await db
       .select({
@@ -28,7 +26,6 @@ export async function GET(request: NextRequest) {
       .where(ne(scenarios.status, 'archived'))
       .orderBy(desc(scenarios.updatedAt))
 
-    // Add day count without sending full days data
     const list = rows.map((r) => {
       let dayCount = 0
       try {
@@ -56,12 +53,11 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { email, title, duration, description } = body
+    const admin = await requireAdmin()
+    if (!admin.ok) return admin.response
 
-    if (!(await verifyAdmin(email))) {
-      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
-    }
+    const body = await request.json()
+    const { title, duration, description } = body
 
     if (!title || !duration) {
       return NextResponse.json({ error: 'title and duration are required' }, { status: 400 })
@@ -71,7 +67,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'duration must be 30, 45, or 60' }, { status: 400 })
     }
 
-    // Create empty days array for the duration
     const emptyDays = Array.from({ length: duration }, (_, i) => ({
       day: i + 1,
       news: [],
@@ -84,6 +79,7 @@ export async function POST(request: NextRequest) {
         description: description || null,
         duration,
         days: JSON.stringify(emptyDays),
+        createdBy: admin.userId,
       })
       .returning({ id: scenarios.id })
 

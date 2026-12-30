@@ -21,6 +21,7 @@ const STRICT_PREFIXES = [
   '/api/game-plays',
   '/api/rooms/create',
   '/api/rooms/join',
+  '/api/admin/',
 ]
 
 function getTier(pathname: string): keyof typeof RATE_LIMITS {
@@ -41,6 +42,7 @@ export async function middleware(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith('/api/') && !request.nextUrl.pathname.startsWith('/api/webhooks/')) {
     // Use userId when signed in, fall back to IP for anonymous users
     const key = userId ?? (
+      request.headers.get('cf-connecting-ip')?.trim() ||
       request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
       request.headers.get('x-real-ip') ||
       'unknown'

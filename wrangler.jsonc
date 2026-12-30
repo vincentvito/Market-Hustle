@@ -1,0 +1,54 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "market-hustle",
+  "account_id": "96f3435e03178eb65d0519cffe2c5ff8",
+  "main": ".open-next/worker.js",
+  "upload_source_maps": true,
+  "compatibility_date": "2026-12-29",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "placement": {
+    "region": "aws:ap-northeast-2"
+  },
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "market-hustle"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "f7b96541a20c49629f4c998f5314eb90"
+    }
+  ],
+  // Custom domains markethustle.game and www.markethustle.game are already attached via Cloudflare API.
+  // Once nameservers (cesar.ns.cloudflare.com, jill.ns.cloudflare.com) propagate, you can also declare them here:
+  // "routes": [
+  //   { "pattern": "markethustle.game", "custom_domain": true },
+  //   { "pattern": "www.markethustle.game", "custom_domain": true }
+  // ],
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://upvvxkaoufvnpwwkcllb.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwdnZ4a2FvdWZ2bnB3d2tjbGxiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk0MTEyMTQsImV4cCI6MjA4NDk4NzIxNH0.MMstQzicr_20MZJGYBHJ_CZxo2EbRDJvzmWY3N7X6cI",
+    "NEXT_PUBLIC_APP_URL": "https://markethustle.game",
+    "NEXT_PUBLIC_POSTHOG_KEY": "phc_Ulx4eJmp3NA9YjQdMmq9meBdTxJuXor2FqoD6qvL2da",
+    "STRIPE_PRICE_LIFETIME": "price_1T2uvBCg9JWniTnOJEVBEQOx"
+  }
+}

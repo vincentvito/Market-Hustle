@@ -4,12 +4,14 @@ import { NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { db } from '@/db'
 import { rooms, roomPlayers, profiles } from '@/db/schema'
-import { eq, and, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 
 const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // no I, O, 0, 1
 
 function generateRoomCode(): string {
-  return Array.from({ length: 6 }, () => CHARS[Math.floor(Math.random() * CHARS.length)]).join('')
+  const bytes = new Uint32Array(6)
+  crypto.getRandomValues(bytes)
+  return Array.from(bytes, (b) => CHARS[b % CHARS.length]).join('')
 }
 
 export async function POST(request: Request) {
@@ -35,8 +37,16 @@ export async function POST(request: Request) {
 
     let username = profileResult[0]?.username
 
-    // If profile has no username but one was sent in the request, sync it
+    // If profile has no username but one was sent in the request, verify availability before syncing it
     if (!username && requestUsername && /^[a-z0-9_]{3,15}$/.test(requestUsername)) {
+      const existingOwner = await db
+        .select({ id: profiles.id })
+        .from(profiles)
+        .where(eq(profiles.username, requestUsername))
+        .limit(1)
+      if (existingOwner.length > 0 && existingOwner[0].id !== user.id) {
+        return NextResponse.json({ error: 'Username already taken' }, { status: 409 })
+      }
       await db
         .insert(profiles)
         .values({ id: user.id, username: requestUsername })
@@ -51,7 +61,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Username required' }, { status: 400 })
     }
 
-    // Generate unique room code (retry on collision with active rooms)
+    // Generate unique room code across ALL rooms to match rooms_code_unique constraint
     let code: string
     let attempts = 0
     do {
@@ -59,7 +69,7 @@ export async function POST(request: Request) {
       const existing = await db
         .select({ id: rooms.id })
         .from(rooms)
-        .where(and(eq(rooms.code, code), inArray(rooms.status, ['lobby', 'playing'])))
+        .where(eq(rooms.code, code))
         .limit(1)
       if (existing.length === 0) break
       attempts++

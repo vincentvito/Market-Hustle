@@ -13,7 +13,7 @@ import { isIntroSeen } from './IntroScreen'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { HowToPlayModal } from '../ui/HowToPlayModal'
 import { ProUpgradeDialog } from '../ui/ProUpgradeDialog'
-import { useStripeCheckout } from '@/hooks/useStripeCheckout'
+import { useStripeCheckout, PENDING_CHECKOUT_KEY } from '@/hooks/useStripeCheckout'
 import { getActiveRoom } from '@/hooks/useRoom'
 
 function formatScore(value: number): string {
@@ -255,7 +255,11 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
         <ProUpgradeDialog
           isOpen={showUpgrade}
           onClose={() => setShowUpgrade(false)}
-          onCheckout={user ? checkout : () => setShowAuth(true)}
+          onCheckout={user ? checkout : () => {
+            sessionStorage.setItem(PENDING_CHECKOUT_KEY, '1')
+            setShowUpgrade(false)
+            setShowAuth(true)
+          }}
           requiresLogin={!user}
           isWin={false}
           loading={checkoutLoading}

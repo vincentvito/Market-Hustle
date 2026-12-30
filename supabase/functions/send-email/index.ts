@@ -111,7 +111,7 @@ Deno.serve(async (req) => {
 </body>
 </html>`
 
-    fetch('https://api.resend.com/emails', {
+    const resendRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${resendApiKey}`,
@@ -123,9 +123,24 @@ Deno.serve(async (req) => {
         subject,
         html,
       }),
-    }).catch((err) => {
-      console.error('Resend send failed:', err)
     })
+
+    if (!resendRes.ok) {
+      const errBody = await resendRes.text()
+      console.error('Resend send failed:', resendRes.status, errBody)
+      return new Response(
+        JSON.stringify({
+          error: {
+            http_code: 502,
+            message: `Email delivery failed (${resendRes.status})`,
+          },
+        }),
+        {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      )
+    }
   } catch (error: unknown) {
     const err = error as { code?: number; message?: string }
     return new Response(

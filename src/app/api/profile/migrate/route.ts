@@ -4,6 +4,17 @@ import { db } from '@/db'
 import { profiles, gameResults } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 
+const VALID_OUTCOMES = new Set([
+  'win',
+  'break_even',
+  'in_debt',
+  'bankrupt',
+  'imprisoned',
+  'deceased',
+  'short_squeezed',
+  'margin_called',
+])
+
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createServerSupabaseClient()
@@ -15,40 +26,53 @@ export async function POST(request: NextRequest) {
 
     const { stats, gameHistory } = await request.json()
 
-    if (gameHistory && Array.isArray(gameHistory) && gameHistory.length > 0) {
-      const rows = gameHistory.map((entry: {
-        gameId: string
-        duration: number
-        finalNetWorth: number
-        profitPercent: number
-        daysSurvived: number
-        outcome: string
-        date: string
-      }) => ({
-        userId: user.id,
-        gameId: entry.gameId,
-        duration: entry.duration,
-        finalNetWorth: Math.round(entry.finalNetWorth),
-        profitPercent: String(entry.profitPercent),
-        daysSurvived: entry.daysSurvived,
-        outcome: entry.outcome,
-        createdAt: new Date(entry.date),
-      }))
+    const [profile] = await db
+      .select({
+        username: profiles.username,
+        totalGamesPlayed: profiles.totalGamesPlayed,
+      })
+      .from(profiles)
+      .where(eq(profiles.id, user.id))
+      .limit(1)
 
-      // Insert with conflict ignore for duplicates
-      await db
-        .insert(gameResults)
-        .values(rows)
-        .onConflictDoNothing()
+    if (gameHistory && Array.isArray(gameHistory) && gameHistory.length > 0) {
+      const rows = gameHistory
+        .filter((entry: { outcome?: string }) => entry && VALID_OUTCOMES.has(entry.outcome || ''))
+        .map((entry: {
+          gameId: string
+          duration: number
+          finalNetWorth: number
+          profitPercent: number
+          daysSurvived: number
+          outcome: string
+          date: string
+        }) => ({
+          userId: user.id,
+          username: profile?.username ?? null,
+          gameId: entry.gameId,
+          duration: entry.duration,
+          finalNetWorth: Math.round(entry.finalNetWorth),
+          profitPercent: String(entry.profitPercent),
+          daysSurvived: entry.daysSurvived,
+          outcome: entry.outcome,
+          createdAt: new Date(entry.date),
+        }))
+
+      if (rows.length > 0) {
+        await db
+          .insert(gameResults)
+          .values(rows)
+          .onConflictDoNothing()
+      }
     }
 
-    if (stats && stats.totalGamesPlayed > 0) {
+    if (stats && stats.totalGamesPlayed > 0 && (profile?.totalGamesPlayed ?? 0) === 0) {
       await db
         .update(profiles)
         .set({
           totalGamesPlayed: stats.totalGamesPlayed,
-          totalEarnings: stats.totalEarnings,
-          bestNetWorth: stats.bestNetWorth,
+          totalEarnings: Number(stats.totalEarnings ?? 0),
+          bestNetWorth: Number(stats.bestNetWorth ?? 0),
           winCount: stats.winCount,
           winStreak: stats.winStreak || 0,
           currentStreak: stats.currentStreak || 0,

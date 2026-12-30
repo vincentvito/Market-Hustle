@@ -1,28 +1,15 @@
 export const dynamic = 'force-dynamic'
 
 import { db } from '@/db'
-import { authUsers, profiles, gameResults } from '@/db/schema'
-import { eq, and, sql } from 'drizzle-orm'
-import { NextRequest, NextResponse } from 'next/server'
+import { gameResults } from '@/db/schema'
+import { requireAdmin } from '@/lib/admin/auth'
+import { sql } from 'drizzle-orm'
+import { NextResponse } from 'next/server'
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const email = request.nextUrl.searchParams.get('email')
-
-    if (!email) {
-      return NextResponse.json({ error: 'Email is required' }, { status: 401 })
-    }
-
-    const [admin] = await db
-      .select({ isAdmin: profiles.isAdmin })
-      .from(authUsers)
-      .innerJoin(profiles, eq(profiles.id, authUsers.id))
-      .where(and(eq(authUsers.email, email), eq(profiles.isAdmin, true)))
-      .limit(1)
-
-    if (!admin) {
-      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
-    }
+    const admin = await requireAdmin()
+    if (!admin.ok) return admin.response
 
     const rows = await db
       .select({

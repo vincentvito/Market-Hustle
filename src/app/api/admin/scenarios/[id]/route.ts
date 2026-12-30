@@ -2,24 +2,24 @@ export const dynamic = 'force-dynamic'
 
 import { db } from '@/db'
 import { scenarios } from '@/db/schema'
-import { verifyAdmin } from '@/lib/admin/auth'
+import { requireAdmin } from '@/lib/admin/auth'
 import { eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const email = request.nextUrl.searchParams.get('email')
-    if (!(await verifyAdmin(email))) {
-      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
-    }
+    const admin = await requireAdmin()
+    if (!admin.ok) return admin.response
+
+    const { id } = await params
 
     const [row] = await db
       .select()
       .from(scenarios)
-      .where(eq(scenarios.id, params.id))
+      .where(eq(scenarios.id, id))
       .limit(1)
 
     if (!row) {
@@ -39,15 +39,14 @@ export async function GET(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const body = await request.json()
-    const { email, ...updates } = body
+    const admin = await requireAdmin()
+    if (!admin.ok) return admin.response
 
-    if (!(await verifyAdmin(email))) {
-      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
-    }
+    const { id } = await params
+    const updates = await request.json()
 
     const updateData: Record<string, unknown> = { updatedAt: new Date() }
 
@@ -61,7 +60,7 @@ export async function PUT(
     await db
       .update(scenarios)
       .set(updateData)
-      .where(eq(scenarios.id, params.id))
+      .where(eq(scenarios.id, id))
 
     return NextResponse.json({ success: true })
   } catch (error) {
@@ -71,19 +70,19 @@ export async function PUT(
 }
 
 export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { id: string } }
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const body = await request.json()
-    if (!(await verifyAdmin(body.email))) {
-      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
-    }
+    const admin = await requireAdmin()
+    if (!admin.ok) return admin.response
+
+    const { id } = await params
 
     await db
       .update(scenarios)
       .set({ status: 'archived', updatedAt: new Date() })
-      .where(eq(scenarios.id, params.id))
+      .where(eq(scenarios.id, id))
 
     return NextResponse.json({ success: true })
   } catch (error) {

@@ -5,7 +5,7 @@ interface RateLimitEntry {
 const store = new Map<string, RateLimitEntry>()
 
 const SWEEP_INTERVAL = 60_000
-let lastSweep = Date.now()
+let lastSweep = 0
 
 function sweep(windowMs: number) {
   const now = Date.now()

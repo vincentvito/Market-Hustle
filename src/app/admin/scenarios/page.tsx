@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { useAuth } from '@/contexts/AuthContext'
 
 interface ScenarioSummary {
   id: string
@@ -14,8 +15,11 @@ interface ScenarioSummary {
 }
 
 export default function ScenariosListPage() {
+  const { user, loading: authLoading, sendOtp, verifyOtp } = useAuth()
   const [email, setEmail] = useState('')
-  const [authenticated, setAuthenticated] = useState(false)
+  const [otp, setOtp] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
+  const [authorized, setAuthorized] = useState(false)
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -26,24 +30,43 @@ export default function ScenariosListPage() {
   const [newDuration, setNewDuration] = useState<number>(30)
   const [newDescription, setNewDescription] = useState('')
 
-  const fetchScenarios = useCallback(async (adminEmail: string) => {
-    const res = await fetch(`/api/admin/scenarios?email=${encodeURIComponent(adminEmail)}`)
-    if (!res.ok) throw new Error('Failed to fetch')
+  const fetchScenarios = useCallback(async () => {
+    const res = await fetch('/api/admin/scenarios')
+    if (res.status === 401) {
+      setAuthorized(false)
+      return
+    }
+    if (res.status === 403) {
+      setAuthorized(false)
+      throw new Error('Access denied — your account does not have admin privileges')
+    }
+    if (!res.ok) throw new Error('Failed to fetch scenarios')
     const data = await res.json()
     setScenarios(data.scenarios)
+    setAuthorized(true)
   }, [])
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     setLoading(true)
-    try {
-      await fetchScenarios(email)
-      setAuthenticated(true)
-    } catch {
-      setError('Access denied or fetch failed')
-    } finally {
-      setLoading(false)
+    const { error: otpError } = await sendOtp(email.trim())
+    setLoading(false)
+    if (otpError) {
+      setError(otpError.message)
+      return
+    }
+    setOtpSent(true)
+  }
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    const { error: verifyError } = await verifyOtp(email.trim(), otp.trim())
+    setLoading(false)
+    if (verifyError) {
+      setError(verifyError.message)
     }
   }
 
@@ -54,11 +77,11 @@ export default function ScenariosListPage() {
       const res = await fetch('/api/admin/scenarios', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, title: newTitle, duration: newDuration, description: newDescription || undefined }),
+        body: JSON.stringify({ title: newTitle, duration: newDuration, description: newDescription || undefined }),
       })
       if (!res.ok) throw new Error('Create failed')
       const { id } = await res.json()
-      window.location.href = `/admin/scenarios/${id}?email=${encodeURIComponent(email)}`
+      window.location.href = `/admin/scenarios/${id}`
     } catch {
       setError('Failed to create scenario')
     } finally {
@@ -71,10 +94,8 @@ export default function ScenariosListPage() {
     try {
       await fetch(`/api/admin/scenarios/${id}`, {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
       })
-      await fetchScenarios(email)
+      await fetchScenarios()
     } catch {
       setError('Failed to archive')
     }
@@ -83,17 +104,14 @@ export default function ScenariosListPage() {
   const handleDuplicate = async (scenario: ScenarioSummary) => {
     setLoading(true)
     try {
-      // Fetch full scenario data
-      const res = await fetch(`/api/admin/scenarios/${scenario.id}?email=${encodeURIComponent(email)}`)
+      const res = await fetch(`/api/admin/scenarios/${scenario.id}`)
       if (!res.ok) throw new Error('Fetch failed')
       const full = await res.json()
 
-      // Create new with same data
       const createRes = await fetch('/api/admin/scenarios', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email,
           title: `${scenario.title} (copy)`,
           duration: scenario.duration,
           description: scenario.description,
@@ -102,14 +120,13 @@ export default function ScenariosListPage() {
       if (!createRes.ok) throw new Error('Create failed')
       const { id } = await createRes.json()
 
-      // Update with the days data
       await fetch(`/api/admin/scenarios/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, days: full.days, initialPrices: full.initialPrices }),
+        body: JSON.stringify({ days: full.days, initialPrices: full.initialPrices }),
       })
 
-      await fetchScenarios(email)
+      await fetchScenarios()
     } catch {
       setError('Failed to duplicate')
     } finally {
@@ -117,35 +134,71 @@ export default function ScenariosListPage() {
     }
   }
 
-  // Persist email across navigations
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const emailParam = params.get('email')
-    if (emailParam) {
-      setEmail(emailParam)
-      setAuthenticated(true)
-      fetchScenarios(emailParam)
+    if (!authLoading && user) {
+      setLoading(true)
+      setError('')
+      fetchScenarios()
+        .catch((err) => setError(err instanceof Error ? err.message : 'Failed to fetch scenarios'))
+        .finally(() => setLoading(false))
     }
-  }, [fetchScenarios])
+  }, [authLoading, user, fetchScenarios])
 
-  if (!authenticated) {
+  if (authLoading || (user && loading && !authorized && !error)) {
+    return (
+      <div style={{ padding: 40, fontFamily: 'monospace', maxWidth: 400, margin: '0 auto', color: '#888' }}>
+        Checking session...
+      </div>
+    )
+  }
+
+  if (!user) {
     return (
       <div style={{ padding: 40, fontFamily: 'monospace', maxWidth: 400, margin: '0 auto' }}>
         <h1 style={{ fontSize: 24, marginBottom: 24 }}>Scenario Dashboard</h1>
-        <form onSubmit={handleLogin}>
-          <input
-            type="email"
-            placeholder="Enter admin email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={inputStyle}
-          />
-          <button type="submit" disabled={loading} style={buttonStyle}>
-            {loading ? 'Checking...' : 'Enter'}
-          </button>
-        </form>
+        {!otpSent ? (
+          <form onSubmit={handleSendOtp}>
+            <input
+              type="email"
+              placeholder="Enter admin email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              style={inputStyle}
+            />
+            <button type="submit" disabled={loading} style={buttonStyle}>
+              {loading ? 'Sending code...' : 'Send Sign-In Code'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleVerifyOtp}>
+            <p style={{ fontSize: 12, color: '#888', marginBottom: 12 }}>
+              Enter the 6-digit code sent to {email}
+            </p>
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="123456"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value)}
+              required
+              style={inputStyle}
+            />
+            <button type="submit" disabled={loading} style={buttonStyle}>
+              {loading ? 'Verifying...' : 'Verify Code'}
+            </button>
+          </form>
+        )}
         {error && <p style={{ color: '#f44', marginTop: 12 }}>{error}</p>}
+      </div>
+    )
+  }
+
+  if (!authorized) {
+    return (
+      <div style={{ padding: 40, fontFamily: 'monospace', maxWidth: 400, margin: '0 auto' }}>
+        <h1 style={{ fontSize: 24, marginBottom: 12 }}>Scenario Dashboard</h1>
+        <p style={{ color: '#f44' }}>{error || 'Access denied — your account does not have admin privileges'}</p>
       </div>
     )
   }

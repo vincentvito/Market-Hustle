@@ -32,8 +32,16 @@ export async function POST(request: Request) {
 
     let username = profileResult[0]?.username
 
-    // If profile has no username but one was sent in the request, sync it
+    // If profile has no username but one was sent in the request, verify availability before syncing it
     if (!username && normalizedRequestUsername && /^[a-z0-9_]{3,15}$/.test(normalizedRequestUsername)) {
+      const existingOwner = await db
+        .select({ id: profiles.id })
+        .from(profiles)
+        .where(eq(profiles.username, normalizedRequestUsername))
+        .limit(1)
+      if (existingOwner.length > 0 && existingOwner[0].id !== user.id) {
+        return NextResponse.json({ error: 'Username already taken' }, { status: 409 })
+      }
       await db
         .insert(profiles)
         .values({ id: user.id, username: normalizedRequestUsername })

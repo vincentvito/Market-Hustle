@@ -290,6 +290,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          username: profile.username,
           finalNetWorth,
           isWin,
           profileStats: {

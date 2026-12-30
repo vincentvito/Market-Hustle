@@ -36,6 +36,16 @@ export async function POST(
       return NextResponse.json({ error: 'Room not found' }, { status: 404 })
     }
 
+    const membership = await db
+      .select({ id: roomPlayers.id })
+      .from(roomPlayers)
+      .where(and(eq(roomPlayers.roomId, id), eq(roomPlayers.userId, user.id)))
+      .limit(1)
+
+    if (membership.length === 0) {
+      return NextResponse.json({ error: 'Not a member of this room' }, { status: 403 })
+    }
+
     const existingResult = await db
       .select({ id: roomResults.id })
       .from(roomResults)

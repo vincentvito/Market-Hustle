@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { useAuth } from '@/contexts/AuthContext'
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -118,8 +119,11 @@ function formatAction(action: string): string {
 // ── Component ──────────────────────────────────────────────────────────
 
 export default function AdminPage() {
+  const { user, loading: authLoading, sendOtp, verifyOtp } = useAuth()
   const [email, setEmail] = useState('')
-  const [authenticated, setAuthenticated] = useState(false)
+  const [otp, setOtp] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
+  const [authorized, setAuthorized] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [activeTab, setActiveTab] = useState<Tab>('retention')
@@ -137,25 +141,58 @@ export default function AdminPage() {
   const [peData, setPeData] = useState<PERow[]>([])
   const [tabLoading, setTabLoading] = useState(false)
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const loadRetention = useCallback(async () => {
     setError('')
     setLoading(true)
-
     try {
-      const res = await fetch(`/api/admin/retention?email=${encodeURIComponent(email)}`)
-      if (res.status === 403) throw new Error('Access denied — not an admin')
-      if (res.status === 401) throw new Error('Email is required')
+      const res = await fetch('/api/admin/retention')
+      if (res.status === 401) {
+        setAuthorized(false)
+        return
+      }
+      if (res.status === 403) {
+        setAuthorized(false)
+        throw new Error('Access denied — your account does not have admin privileges')
+      }
       const json = await res.json()
       if (json.error) throw new Error(json.error)
-
       setRetentionData(json.retention)
       setTotalUsers(json.totalUsers)
-      setAuthenticated(true)
+      setAuthorized(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
     } finally {
       setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      loadRetention()
+    }
+  }, [authLoading, user, loadRetention])
+
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    const { error: otpError } = await sendOtp(email.trim())
+    setLoading(false)
+    if (otpError) {
+      setError(otpError.message)
+      return
+    }
+    setOtpSent(true)
+  }
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    const { error: verifyError } = await verifyOtp(email.trim(), otp.trim())
+    setLoading(false)
+    if (verifyError) {
+      setError(verifyError.message)
     }
   }
 
@@ -163,7 +200,7 @@ export default function AdminPage() {
     setTabLoading(true)
     try {
       const pageParam = page != null ? `&page=${page}` : ''
-      const res = await fetch(`/api/admin/analytics?email=${encodeURIComponent(email)}&section=${section}${pageParam}`)
+      const res = await fetch(`/api/admin/analytics?section=${section}${pageParam}`)
       if (!res.ok) throw new Error('Failed to fetch')
       const json = await res.json()
 
@@ -189,36 +226,85 @@ export default function AdminPage() {
     }
   }
 
-  if (!authenticated) {
+  if (authLoading || (user && loading && !authorized && !error)) {
+    return (
+      <div style={{ padding: 40, fontFamily: 'monospace', maxWidth: 400, margin: '0 auto', color: '#888' }}>
+        Checking session...
+      </div>
+    )
+  }
+
+  if (!user) {
     return (
       <div style={{ padding: 40, fontFamily: 'monospace', maxWidth: 400, margin: '0 auto' }}>
         <h1 style={{ fontSize: 24, marginBottom: 24 }}>Admin Login</h1>
-        <form onSubmit={handleLogin}>
-          <input
-            type="email"
-            placeholder="Enter admin email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={{
-              width: '100%', padding: '10px 12px', fontSize: 16, fontFamily: 'monospace',
-              background: '#111', border: '1px solid #333', color: '#fff', borderRadius: 4,
-              marginBottom: 12, boxSizing: 'border-box',
-            }}
-          />
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              width: '100%', padding: '10px 12px', fontSize: 16, fontFamily: 'monospace',
-              background: '#222', border: '1px solid #444', color: '#fff', borderRadius: 4,
-              cursor: loading ? 'wait' : 'pointer',
-            }}
-          >
-            {loading ? 'Checking...' : 'Enter'}
-          </button>
-        </form>
+        {!otpSent ? (
+          <form onSubmit={handleSendOtp}>
+            <input
+              type="email"
+              placeholder="Enter admin email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              style={{
+                width: '100%', padding: '10px 12px', fontSize: 16, fontFamily: 'monospace',
+                background: '#111', border: '1px solid #333', color: '#fff', borderRadius: 4,
+                marginBottom: 12, boxSizing: 'border-box',
+              }}
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                width: '100%', padding: '10px 12px', fontSize: 16, fontFamily: 'monospace',
+                background: '#222', border: '1px solid #444', color: '#fff', borderRadius: 4,
+                cursor: loading ? 'wait' : 'pointer',
+              }}
+            >
+              {loading ? 'Sending code...' : 'Send Sign-In Code'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleVerifyOtp}>
+            <p style={{ fontSize: 12, color: '#888', marginBottom: 12 }}>
+              Enter the 6-digit code sent to {email}
+            </p>
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="123456"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value)}
+              required
+              style={{
+                width: '100%', padding: '10px 12px', fontSize: 16, fontFamily: 'monospace',
+                background: '#111', border: '1px solid #333', color: '#fff', borderRadius: 4,
+                marginBottom: 12, boxSizing: 'border-box',
+              }}
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                width: '100%', padding: '10px 12px', fontSize: 16, fontFamily: 'monospace',
+                background: '#222', border: '1px solid #444', color: '#fff', borderRadius: 4,
+                cursor: loading ? 'wait' : 'pointer',
+              }}
+            >
+              {loading ? 'Verifying...' : 'Verify Code'}
+            </button>
+          </form>
+        )}
         {error && <p style={{ color: 'red', marginTop: 12 }}>{error}</p>}
+      </div>
+    )
+  }
+
+  if (!authorized) {
+    return (
+      <div style={{ padding: 40, fontFamily: 'monospace', maxWidth: 400, margin: '0 auto' }}>
+        <h1 style={{ fontSize: 24, marginBottom: 12 }}>Admin Dashboard</h1>
+        <p style={{ color: 'red' }}>{error || 'Access denied — your account does not have admin privileges'}</p>
       </div>
     )
   }

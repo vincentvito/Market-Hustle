@@ -7,20 +7,20 @@ import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(
   _request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const [row] = await db
       .select()
       .from(scenarios)
-      .where(and(eq(scenarios.id, params.id), eq(scenarios.status, 'published')))
+      .where(and(eq(scenarios.id, id), eq(scenarios.status, 'published')))
       .limit(1)
 
     if (!row) {
       return NextResponse.json({ error: 'Scenario not found' }, { status: 404 })
     }
 
-    // Return as ScriptedGameDefinition shape
     return NextResponse.json({
       id: row.id,
       title: row.title,

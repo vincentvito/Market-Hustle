@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerSupabaseClient, createAdminClient } from '@/lib/supabase/server'
+import { createServerClient } from '@supabase/ssr'
+import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { getEnvVar } from '@/lib/cf-env'
 import { db } from '@/db'
 import { profiles } from '@/db/schema'
 import { eq } from 'drizzle-orm'
@@ -15,9 +17,15 @@ export async function POST(request: NextRequest) {
     } else {
       const authHeader = request.headers.get('authorization')
       if (authHeader?.startsWith('Bearer ')) {
-        const admin = createAdminClient()
-        const { data } = await admin.auth.getUser(authHeader.replace('Bearer ', ''))
-        userId = data.user?.id ?? null
+        const url = getEnvVar('NEXT_PUBLIC_SUPABASE_URL')
+        const anonKey = getEnvVar('NEXT_PUBLIC_SUPABASE_ANON_KEY')
+        if (url && anonKey) {
+          const anonClient = createServerClient(url, anonKey, {
+            cookies: { getAll: () => [], setAll: () => {} },
+          })
+          const { data } = await anonClient.auth.getUser(authHeader.replace('Bearer ', ''))
+          userId = data.user?.id ?? null
+        }
       }
     }
 
