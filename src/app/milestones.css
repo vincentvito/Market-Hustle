@@ -94,6 +94,40 @@
   border-bottom: 1px solid var(--mh-border);
   padding-bottom: 4px;
 }
+/* Non-arcade themes get clean terminal/modern milestone styling without pixel skyline chrome. */
+:is([data-theme="modern3"], [data-theme="bloomberg"]) .milestone {
+  --panel: var(--mh-bg);
+  clip-path: none;
+  border: 1px solid var(--line);
+  font-family: var(--mh-font-family);
+}
+:is([data-theme="modern3"], [data-theme="bloomberg"]) .milestone-sky {
+  background: var(--mh-bg);
+}
+:is([data-theme="modern3"], [data-theme="bloomberg"]) .milestone-sky::before {
+  display: none;
+}
+:is([data-theme="modern3"], [data-theme="bloomberg"]) .milestone-title {
+  transform: none;
+  text-shadow: none;
+  color: var(--mh-text-bright);
+  font-family: var(--mh-font-family);
+  font-weight: 700;
+}
+:is([data-theme="modern3"], [data-theme="bloomberg"]) .milestone-caption {
+  font-family: var(--mh-font-family);
+  text-shadow: none;
+  color: var(--mh-text-main);
+}
+:is([data-theme="modern3"], [data-theme="bloomberg"]) .milestone-caption > span {
+  box-shadow: none;
+}
+:is([data-theme="modern3"], [data-theme="bloomberg"]) .milestone-badge {
+  font-family: var(--mh-font-family);
+  text-shadow: none;
+  font-weight: 700;
+}
+
 .milestone-badge .milestone-prize { flex: 0 0 1.3em; height: 1.3em; }
 .milestone-rank { color: var(--cream); white-space: nowrap; }
 

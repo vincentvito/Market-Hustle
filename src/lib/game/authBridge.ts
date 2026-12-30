@@ -24,22 +24,36 @@ type RecordGameEndFn = (
   isWin: boolean,
   gameData?: GameResultData
 ) => Promise<void>
+type RefreshProfileFn = () => Promise<unknown>
 
 let incrementGamesPlayedFn: IncrementGamesPlayedFn | null = null
 let recordGameEndFn: RecordGameEndFn | null = null
+let refreshProfileFn: RefreshProfileFn | null = null
 
 // Called by TierSync when auth context is available
 export function setAuthBridge(fns: {
   incrementGamesPlayed: IncrementGamesPlayedFn
   recordGameEnd: RecordGameEndFn
+  refreshProfile?: RefreshProfileFn
 }): void {
   incrementGamesPlayedFn = fns.incrementGamesPlayed
   recordGameEndFn = fns.recordGameEnd
+  refreshProfileFn = fns.refreshProfile ?? null
 }
 
 export function clearAuthBridge(): void {
   incrementGamesPlayedFn = null
   recordGameEndFn = null
+  refreshProfileFn = null
+}
+
+// Fire-and-forget — called after saving a game score for a signed-in user
+export function callRefreshProfile(): void {
+  if (refreshProfileFn) {
+    refreshProfileFn().catch(err => {
+      console.error('Error refreshing profile:', err)
+    })
+  }
 }
 
 // Fire-and-forget — called by mechanicsSlice on game start

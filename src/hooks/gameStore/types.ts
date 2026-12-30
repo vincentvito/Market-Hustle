@@ -72,6 +72,7 @@ export interface PendingScore {
     profitPercent: number
     daysSurvived: number
     outcome: string
+    playedAt?: number
   }
 }
 

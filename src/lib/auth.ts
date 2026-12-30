@@ -13,14 +13,14 @@ export interface SessionUser {
   name: string
 }
 
-export function getAuth() {
-  const baseURL = getEnvVar('BETTER_AUTH_URL') || getEnvVar('NEXT_PUBLIC_APP_URL') || 'https://markethustle.game'
-  const secret = getEnvVar('BETTER_AUTH_SECRET')
-  if (!secret) {
-    throw new Error('BETTER_AUTH_SECRET is required')
-  }
+const authCache = new WeakMap<object, Map<string, ReturnType<typeof createAuthInstance>>>()
+
+function createAuthInstance(
+  db: ReturnType<typeof getDb>,
+  secret: string,
+  baseURL: string,
+) {
   const useSecureCookies = baseURL.startsWith('https://')
-  const db = getDb()
 
   return betterAuth({
     baseURL,
@@ -78,6 +78,27 @@ export function getAuth() {
       'http://127.0.0.1:8787',
     ],
   })
+}
+
+export function getAuth() {
+  const baseURL = getEnvVar('BETTER_AUTH_URL') || getEnvVar('NEXT_PUBLIC_APP_URL') || 'https://markethustle.game'
+  const secret = getEnvVar('BETTER_AUTH_SECRET')
+  if (!secret) {
+    throw new Error('BETTER_AUTH_SECRET is required')
+  }
+  const db = getDb()
+  const cacheKey = `${secret}:${baseURL}`
+  let byKey = authCache.get(db)
+  if (!byKey) {
+    byKey = new Map()
+    authCache.set(db, byKey)
+  }
+  let cached = byKey.get(cacheKey)
+  if (!cached) {
+    cached = createAuthInstance(db, secret, baseURL)
+    byKey.set(cacheKey, cached)
+  }
+  return cached
 }
 
 export async function getSessionUser(request?: Request): Promise<SessionUser | null> {

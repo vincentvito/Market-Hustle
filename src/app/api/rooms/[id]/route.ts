@@ -19,11 +19,11 @@ export async function GET(
 
     const { id } = await params
 
-    const roomResult = await db
-      .select()
-      .from(rooms)
-      .where(eq(rooms.id, id))
-      .limit(1)
+    const [roomResult, players, results] = await db.batch([
+      db.select().from(rooms).where(eq(rooms.id, id)).limit(1),
+      db.select().from(roomPlayers).where(eq(roomPlayers.roomId, id)),
+      db.select().from(roomResults).where(eq(roomResults.roomId, id)),
+    ])
 
     if (roomResult.length === 0) {
       return NextResponse.json({ error: 'Room not found' }, { status: 404 })
@@ -31,20 +31,19 @@ export async function GET(
 
     const room = roomResult[0]
 
-    const players = await db
-      .select()
-      .from(roomPlayers)
-      .where(eq(roomPlayers.roomId, id))
-
     const isMember = players.some(p => p.userId === user.id)
     if (!isMember) {
+      if (room.status === 'lobby') {
+        return NextResponse.json({
+          room: {
+            id: room.id,
+            code: room.code,
+            status: room.status,
+          },
+        })
+      }
       return NextResponse.json({ error: 'Not a member of this room' }, { status: 403 })
     }
-
-    const results = await db
-      .select()
-      .from(roomResults)
-      .where(eq(roomResults.roomId, id))
 
     let startingCash = 50_000
     let startingDebt = 50_000

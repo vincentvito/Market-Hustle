@@ -1,5 +1,7 @@
 'use client'
 
+import { useState, useEffect, useRef } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useGame } from '@/hooks/useGame'
 import { ASSETS } from '@/lib/game/assets'
 import type { LuxuryAssetId } from '@/lib/game/types'
@@ -24,7 +26,6 @@ import { ActionsModal } from '../ui/ActionsModal'
 import { GiftsModal } from '../ui/GiftsModal'
 import { TransferDialog } from '../ui/TransferDialog'
 import { RoomProgressBar } from '../rooms/RoomProgressBar'
-import { useState, useEffect } from 'react'
 
 export function GameScreen() {
   const {
@@ -39,16 +40,34 @@ export function GameScreen() {
     prices,
     setPendingLifestyleAsset,
     setPendingLuxuryAsset,
-    showActionsModal,
+    setActiveActionsTab,
     setShowActionsModal,
-    showGiftsModal,
-    setShowGiftsModal,
     pendingGameOver,
     day,
     gameDuration,
-  } = useGame()
+  } = useGame(useShallow(state => ({
+    triggerNextDay: state.triggerNextDay,
+    selectAsset: state.selectAsset,
+    setShowPortfolio: state.setShowPortfolio,
+    selectedAsset: state.selectedAsset,
+    selectedTheme: state.selectedTheme,
+    getNetWorth: state.getNetWorth,
+    leveragedPositions: state.leveragedPositions,
+    shortPositions: state.shortPositions,
+    prices: state.prices,
+    setPendingLifestyleAsset: state.setPendingLifestyleAsset,
+    setPendingLuxuryAsset: state.setPendingLuxuryAsset,
+    setActiveActionsTab: state.setActiveActionsTab,
+    setShowActionsModal: state.setShowActionsModal,
+    pendingGameOver: state.pendingGameOver,
+    day: state.day,
+    gameDuration: state.gameDuration,
+  })))
   const [showHelp, setShowHelp] = useState(false)
   const [showTutorial, setShowTutorial] = useState(false)
+  const [showOffshoreTrust, setShowOffshoreTrust] = useState(false)
+  const [showCreditCards, setShowCreditCards] = useState(false)
+  const lastAdvanceTapRef = useRef(0)
 
   // DEV: Shift+E to skip to end screen
   useEffect(() => {
@@ -61,12 +80,32 @@ export function GameScreen() {
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [])
-  const [showOffshoreTrust, setShowOffshoreTrust] = useState(false)
-  const [showCreditCards, setShowCreditCards] = useState(false)
-  // Show interactive tutorial on first game only
+
+  // Show interactive tutorial on first game only + preload modal artwork during idle time
   useEffect(() => {
     if (!isTutorialSeen()) {
       setShowTutorial(true)
+    }
+    const preload = () => {
+      for (const src of [
+        '/arcade/milestones.png',
+        '/arcade/wings.svg',
+        '/arcade/finance.webp',
+        '/arcade/catalog.webp',
+        '/arcade/ventures.webp',
+        '/arcade/events.webp',
+        '/arcade/ending.webp?v=2',
+      ]) {
+        const img = new Image()
+        img.src = src
+      }
+    }
+    const timer = typeof requestIdleCallback === 'function'
+      ? requestIdleCallback(preload, { timeout: 2500 })
+      : window.setTimeout(preload, 1000)
+    return () => {
+      if (typeof cancelIdleCallback === 'function' && typeof timer === 'number') cancelIdleCallback(timer)
+      else window.clearTimeout(timer)
     }
   }, [])
 
@@ -76,12 +115,8 @@ export function GameScreen() {
   const isBloomberg = selectedTheme === 'bloomberg'
 
   const netWorth = getNetWorth()
-  const leveragedExposure = leveragedPositions.reduce((sum, pos) => {
-    return sum + pos.debtAmount
-  }, 0)
-  const shortExposure = shortPositions.reduce((sum, pos) => {
-    return sum + pos.qty * (prices[pos.assetId] || 0)
-  }, 0)
+  const leveragedExposure = leveragedPositions.reduce((sum, pos) => sum + pos.debtAmount, 0)
+  const shortExposure = shortPositions.reduce((sum, pos) => sum + pos.qty * (prices[pos.assetId] || 0), 0)
   const totalExposure = leveragedExposure + shortExposure
 
   const hasExposure = totalExposure > 0
@@ -101,6 +136,18 @@ export function GameScreen() {
   const handlePortfolioLuxurySelect = (assetId: LuxuryAssetId) => {
     setShowPortfolio(false)
     setPendingLuxuryAsset(assetId)
+    setActiveActionsTab('buy')
+    setShowActionsModal(true)
+  }
+
+  const handleNextDayClick = () => {
+    const now = Date.now()
+    // Prevent an accidental double-tap on day N-1 from immediately pressing FINISH on day N.
+    if (day >= gameDuration && !pendingGameOver && now - lastAdvanceTapRef.current < 350) {
+      return
+    }
+    lastAdvanceTapRef.current = now
+    triggerNextDay()
   }
 
   const selectedAsset = selectedAssetId
@@ -108,7 +155,13 @@ export function GameScreen() {
     : null
 
   return (
-    <div className={`bg-mh-bg flex flex-col h-dvh relative ${isArcade ? 'arcade-game' : ''}`}>
+    <div
+      className={`bg-mh-bg flex flex-col h-full relative ${isArcade ? 'arcade-game' : ''}`}
+      style={isArcade ? undefined : {
+        paddingTop: 'env(safe-area-inset-top)',
+        paddingBottom: 'env(safe-area-inset-bottom)',
+      }}
+    >
       <TradeFeedback />
       {showHelp && <HowToPlayModal onClose={() => setShowHelp(false)} />}
       {showTutorial && <InteractiveTutorial onClose={() => setShowTutorial(false)} />}
@@ -135,7 +188,6 @@ export function GameScreen() {
         <AssetGrid />
       </div>
 
-
       {(isHighRisk || isCritical) && (
         <div
           className={`px-4 py-2 text-center text-sm font-bold ${
@@ -154,6 +206,9 @@ export function GameScreen() {
         style={isModern3 ? { boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.3)' } : undefined}
       >
         <button
+          type="button"
+          aria-label="How to Play"
+          aria-haspopup="dialog"
           onClick={() => setShowHelp(true)}
           className="flex w-10 sm:w-12 h-12 items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded text-base font-mono flex-shrink-0"
           title="How to Play"
@@ -162,6 +217,9 @@ export function GameScreen() {
         </button>
 
         <button
+          type="button"
+          aria-label="Offshore Trust"
+          aria-haspopup="dialog"
           onClick={() => setShowOffshoreTrust(true)}
           className="h-12 w-10 sm:w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
           title="Offshore Trust"
@@ -170,6 +228,9 @@ export function GameScreen() {
         </button>
 
         <button
+          type="button"
+          aria-label="Credit Cards"
+          aria-haspopup="dialog"
           onClick={() => setShowCreditCards(true)}
           className="h-12 w-10 sm:w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
           title="Credit Cards"
@@ -178,6 +239,9 @@ export function GameScreen() {
         </button>
 
         <button
+          type="button"
+          aria-label="Actions"
+          aria-haspopup="dialog"
           onClick={() => setShowActionsModal(true)}
           className="h-12 w-10 sm:w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
           title="Actions"
@@ -187,7 +251,7 @@ export function GameScreen() {
 
         <button
           id="tutorial-next-day"
-          onClick={triggerNextDay}
+          onClick={handleNextDayClick}
           className={isArcade ? 'arcade-key' : `h-12 font-bold cursor-pointer rounded flex-1 ${
             isModern3
               ? 'text-[#0a0e14] text-sm'

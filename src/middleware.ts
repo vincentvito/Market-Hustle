@@ -9,11 +9,11 @@ const RATE_LIMITS = {
 const STRICT_PREFIXES = [
   '/api/profile/record-game',
   '/api/profile/migrate',
-  '/api/profile/use-trial',
   '/api/profile/increment-played',
   '/api/profile/settings',
   '/api/username/',
   '/api/stripe/',
+  '/api/game/guest-start',
   '/api/game-plays',
   '/api/rooms/create',
   '/api/rooms/join',
@@ -39,16 +39,11 @@ export async function middleware(request: NextRequest) {
     !pathname.startsWith('/api/webhooks/') &&
     pathname !== '/api/auth/get-session'
   ) {
-    const sessionCookie =
-      request.cookies.get('__Secure-mh.session_token')?.value ||
-      request.cookies.get('mh.session_token')?.value
-
     const key =
-      (sessionCookie ? `s:${sessionCookie.slice(0, 24)}` : null) ??
-      (request.headers.get('cf-connecting-ip')?.trim() ||
-        request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-        request.headers.get('x-real-ip') ||
-        'unknown')
+      request.headers.get('cf-connecting-ip')?.trim() ||
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      request.headers.get('x-real-ip')?.trim() ||
+      'unknown'
 
     const tier = getTier(pathname)
     const { limit, windowMs } = RATE_LIMITS[tier]
@@ -73,7 +68,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
-  ],
+  matcher: ['/api/:path*'],
 }

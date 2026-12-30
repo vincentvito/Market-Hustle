@@ -202,6 +202,8 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
     }
   }, [waitingForTradeClose, selectedAsset, holdings])
 
+  const lastRectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null)
+
   const updatePosition = useCallback(() => {
     if (!step) return
 
@@ -214,7 +216,7 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
     const containerWidth = containerRect?.width ?? window.innerWidth
     const containerHeight = containerRect?.height ?? window.innerHeight
 
-    // Find visible element (handles duplicate IDs from responsive mobile/desktop grids)
+    // Find visible element
     let target: HTMLElement | null = null
     const candidates = Array.from(document.querySelectorAll<HTMLElement>(`[id="${step.targetId}"]`))
     for (let i = 0; i < candidates.length; i++) {
@@ -227,13 +229,22 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
     if (!target) target = document.getElementById(step.targetId)
     if (target) {
       const viewportRect = target.getBoundingClientRect()
-      // Convert viewport-relative coords to container-relative coords
-      const rect = new DOMRect(
-        viewportRect.left - offsetLeft,
-        viewportRect.top - offsetTop,
-        viewportRect.width,
-        viewportRect.height
-      )
+      const left = viewportRect.left - offsetLeft
+      const top = viewportRect.top - offsetTop
+      const width = viewportRect.width
+      const height = viewportRect.height
+      const prev = lastRectRef.current
+      if (
+        prev &&
+        Math.abs(prev.left - left) < 0.5 &&
+        Math.abs(prev.top - top) < 0.5 &&
+        Math.abs(prev.width - width) < 0.5 &&
+        Math.abs(prev.height - height) < 0.5
+      ) {
+        return
+      }
+      lastRectRef.current = { left, top, width, height }
+      const rect = new DOMRect(left, top, width, height)
       setTargetRect(rect)
 
       const tooltipWidth = Math.min(280, containerWidth - 32)
@@ -244,21 +255,35 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
   }, [step])
 
   useEffect(() => {
+    lastRectRef.current = null
+    let rafId = 0
+    const schedule = () => {
+      cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(updatePosition)
+    }
     updatePosition()
 
-    // Update on resize/scroll
-    window.addEventListener('resize', updatePosition)
-    window.addEventListener('scroll', updatePosition, true)
+    window.addEventListener('resize', schedule)
+    window.addEventListener('scroll', schedule, true)
 
-    // Also update periodically for dynamic content
-    const interval = setInterval(updatePosition, 100)
+    let ro: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(schedule)
+      const container = document.querySelector('.phone-container')
+      if (container) ro.observe(container)
+      if (step) {
+        const target = document.getElementById(step.targetId)
+        if (target) ro.observe(target)
+      }
+    }
 
     return () => {
-      window.removeEventListener('resize', updatePosition)
-      window.removeEventListener('scroll', updatePosition, true)
-      clearInterval(interval)
+      cancelAnimationFrame(rafId)
+      window.removeEventListener('resize', schedule)
+      window.removeEventListener('scroll', schedule, true)
+      ro?.disconnect()
     }
-  }, [updatePosition])
+  }, [updatePosition, step])
 
   const handleNext = () => {
     // Don't allow manual advance during trade step if waiting

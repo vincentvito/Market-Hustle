@@ -81,6 +81,7 @@ const payments: Record<string, [string, string]> = {
   'ART INSURANCE': ['Art insurance', 'Insuring your art collection costs money every day. Today’s bill has already come out of your cash.'],
   'F1 TEAM COSTS': ['Formula 1 team costs', 'You pay to run your racing team each day. Today’s cost has already come out of your cash.'],
   'GREENLAND ADMIN': ['Greenland expenses', 'Running Greenland costs money every day. Today’s bill has already come out of your cash.'],
+  'STAR WARS FRANCHISE INCOME': ['Star Wars franchise income', 'Your movie franchise earned royalties today. The payout has already been added to your cash balance.'],
 }
 
 function fallbackSummary(item: NewsItem) {
@@ -133,6 +134,28 @@ export function newsCopy(item: NewsItem) {
     title: `You sold your meme coin for a profit of ${coinProfit[1]}`,
     summary: 'You found buyers willing to pay more than you invested. The profit is already in your cash balance.',
   }
+  const prepOrder = item.headline.match(/^🏛️ PRESIDENT PREPARING TO SIGN (.+)$/)
+  if (prepOrder) {
+    const name = prepOrder[1].toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
+    return {
+      title: `President prepares to sign ${name}`,
+      summary: 'The policy hasn’t taken effect yet. Prices are expected to react when it is signed tomorrow.',
+    }
+  }
+  const signedOrder = item.headline.match(/^🏛️ PRESIDENT SIGNS (.+) INTO LAW$/)
+  if (signedOrder) {
+    const name = signedOrder[1].toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
+    return {
+      title: `President signs ${name} into law`,
+      summary: 'The executive order is now official. Markets are reacting to the new policy today.',
+    }
+  }
+  if (item.headline.includes('HYPERINFLATION FEARS CRASH MARKETS')) {
+    return {
+      title: 'Inflation fears rattle markets after central bank misstep',
+      summary: 'Traders worry rising prices will squeeze spending and profits. Stocks and risky bets reacted sharply today.',
+    }
+  }
 
   if (item.baseHeadline && item.headline.startsWith(key)) {
     const payout = item.headline.slice(key.length)
@@ -145,9 +168,10 @@ export function newsCopy(item: NewsItem) {
       summary: 'New investors paid for a stake in the company. The amount raised goes to the startup, while your result depends on the share you bought.',
     }
   }
-  const title = content?.title && item.headline.startsWith(key)
-    ? content.title + item.headline.slice(key.length)
-    : item.headline.replace(/^(?:🎯|⚠️|📰|🕵️)?\s*(?:BREAKING|DEVELOPING|JUST IN|NEWS|STUDY|REPORT|RUMOR):\s*/, '')
+  const normalizedHeadline = item.headline.replace(/^🕵️\s*/, '')
+  const title = content?.title && normalizedHeadline.startsWith(key)
+    ? content.title + normalizedHeadline.slice(key.length)
+    : normalizedHeadline.replace(/^(?:🎯|⚠️|📰)?\s*(?:BREAKING|DEVELOPING|JUST IN|NEWS|STUDY|REPORT|RUMOR):\s*/, '')
       .replace('JUST GOT LIQUIDATED. LOST', 'was forced to sell and lost')
   const summary = content?.summary ?? content?.blurb
     ?? (Object.hasOwn(NEWS_EXPLANATIONS, key) ? NEWS_EXPLANATIONS[key] : fallbackSummary(item))

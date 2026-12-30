@@ -1,12 +1,22 @@
 'use client'
 
+import { useShallow } from 'zustand/react/shallow'
 import { useGame } from '@/hooks/useGame'
 import { ASSETS } from '@/lib/game/assets'
 import { formatTradePrice } from '@/lib/utils/formatMoney'
 import { AssetSprite } from '../ui/AssetSprite'
 
 export function ArcadeMarket() {
-  const { selectAsset, prices, holdings, getPriceChange, shortPositions, leveragedPositions } = useGame()
+  const { selectAsset, prices, holdings, getPriceChange, shortPositions, leveragedPositions } = useGame(
+    useShallow(state => ({
+      selectAsset: state.selectAsset,
+      prices: state.prices,
+      holdings: state.holdings,
+      getPriceChange: state.getPriceChange,
+      shortPositions: state.shortPositions,
+      leveragedPositions: state.leveragedPositions,
+    }))
+  )
 
   return (
     <div className="arcade-grid">
@@ -19,6 +29,7 @@ export function ArcadeMarket() {
         return (
           <button key={id}
             id={index === 0 ? 'tutorial-price-movement' : undefined}
+            aria-haspopup="dialog"
             className="arcade-tile arcade-frame"
             onClick={() => selectAsset(id)}
           >

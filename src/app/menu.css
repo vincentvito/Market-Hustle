@@ -26,6 +26,14 @@
   background: #010819cb;
   backdrop-filter: blur(7px);
 }
+/* Avoid double-blurring the viewport when a second modal opens above another dialog. */
+.menu-dialog[open] ~ .menu-dialog[open]::backdrop {
+  backdrop-filter: none;
+  background: #01081999;
+}
+.menu-dialog:has(input:not([type="checkbox"]):not([type="radio"])):focus-within {
+  margin-top: max(12px, env(safe-area-inset-top));
+}
 .menu-panel {
   --panel: linear-gradient(#082a40, #04182c 58%, #031225);
   --line: #58eac6;
@@ -76,12 +84,12 @@
 }
 .menu-close {
   position: absolute;
-  right: 9px;
-  top: 9px;
+  right: 7px;
+  top: 7px;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   --panel: #04152aec;
   --line: #d8fff8;
 }

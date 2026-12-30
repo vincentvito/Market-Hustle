@@ -11,8 +11,14 @@ import { TitleScreen } from './screens/TitleScreen'
 import type { LeaderboardEntry } from '@/lib/game/leaderboard'
 
 // Lazy-load heavy screens not needed on initial page load
-const IntroScreen = dynamic(() => import('./screens/IntroScreen').then(m => ({ default: m.IntroScreen })))
-const GameScreen = dynamic(() => import('./screens/GameScreen').then(m => ({ default: m.GameScreen })))
+const IntroScreen = dynamic(
+  () => import('./screens/IntroScreen').then(m => ({ default: m.IntroScreen })),
+  { loading: () => <div className="h-full w-full bg-[#030d21]" aria-hidden="true" /> }
+)
+const GameScreen = dynamic(
+  () => import('./screens/GameScreen').then(m => ({ default: m.GameScreen })),
+  { loading: () => <div className="h-full w-full bg-[#030d21]" aria-hidden="true" /> }
+)
 const EndGameCoordinator = dynamic(() => import('./screens/EndGameCoordinator').then(m => ({ default: m.EndGameCoordinator })))
 const SettingsPanel = dynamic(() => import('./ui/SettingsPanel').then(m => ({ default: m.SettingsPanel })))
 const AchievementToast = dynamic(() => import('./ui/AchievementToast').then(m => ({ default: m.AchievementToast })))

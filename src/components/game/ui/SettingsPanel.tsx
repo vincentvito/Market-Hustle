@@ -1,24 +1,23 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useGame } from '@/hooks/useGame'
 import { useAuth } from '@/contexts/AuthContext'
+import { useStripeCheckout } from '@/hooks/useStripeCheckout'
 import { loadUserState } from '@/lib/game/persistence'
 import type { GameTheme, UserState } from '@/lib/game/userState'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { ArcadeDialog } from './ArcadePanel'
+import { ProUpgradeDialog } from './ProUpgradeDialog'
 
 function formatCurrency(value: number): string {
-  if (value >= 1_000_000_000) {
-    return `$${(value / 1_000_000_000).toFixed(1)}B`
-  }
-  if (value >= 1_000_000) {
-    return `$${(value / 1_000_000).toFixed(1)}M`
-  }
-  if (value >= 1_000) {
-    return `$${(value / 1_000).toFixed(1)}K`
-  }
-  return `$${value.toFixed(0)}`
+  const abs = Math.abs(value)
+  const sign = value < 0 ? '-' : ''
+  if (abs >= 1_000_000_000) return `${sign}$${(abs / 1_000_000_000).toFixed(1)}B`
+  if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(1)}M`
+  if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(1)}K`
+  return `${sign}$${abs.toFixed(0)}`
 }
 
 const THEMES = [
@@ -31,10 +30,48 @@ const THEMES = [
 const TABS = ['Play', 'Career', 'Account'] as const
 
 export function SettingsPanel() {
-  const { showSettings, setShowSettings, userTier, selectedDuration, setSelectedDuration, selectedTheme, setSelectedTheme, showPortfolioBeforeAdvance, setShowPortfolioBeforeAdvance } = useGame()
+  const showSettings = useGame(state => state.showSettings)
+  if (!showSettings) return null
+  return <SettingsDialog />
+}
+
+function SettingsDialog() {
+  const {
+    setShowSettings,
+    userTier,
+    selectedDuration,
+    setSelectedDuration,
+    selectedTheme,
+    setSelectedTheme,
+    showPortfolioBeforeAdvance,
+    setShowPortfolioBeforeAdvance,
+  } = useGame(useShallow(state => ({
+    setShowSettings: state.setShowSettings,
+    userTier: state.userTier,
+    selectedDuration: state.selectedDuration,
+    setSelectedDuration: state.setSelectedDuration,
+    selectedTheme: state.selectedTheme,
+    setSelectedTheme: state.setSelectedTheme,
+    showPortfolioBeforeAdvance: state.showPortfolioBeforeAdvance,
+    setShowPortfolioBeforeAdvance: state.setShowPortfolioBeforeAdvance,
+  })))
   const { user, profile, signOut, loading: authLoading, updateSettings } = useAuth()
+  const { checkout, loading: checkoutLoading, error: checkoutError } = useStripeCheckout()
+  const [tab, setTab] = useState<typeof TABS[number]>('Play')
+  const [userStats, setUserStats] = useState<UserState | null>(null)
+  const [authReason, setAuthReason] = useState<'login' | 'upgrade' | null>(null)
+  const [showUpgrade, setShowUpgrade] = useState(false)
+
+  useEffect(() => {
+    setTab('Play')
+    setUserStats(loadUserState())
+  }, [])
 
   const handleDurationChange = (duration: 30 | 45 | 60) => {
+    if (duration > 30 && userTier !== 'pro') {
+      setShowUpgrade(true)
+      return
+    }
     setSelectedDuration(duration)
     if (user) {
       updateSettings({ duration })
@@ -47,27 +84,15 @@ export function SettingsPanel() {
       updateSettings({ theme })
     }
   }
-  const [tab, setTab] = useState<typeof TABS[number]>('Play')
-  const [userStats, setUserStats] = useState<UserState | null>(null)
-  const [showAuthModal, setShowAuthModal] = useState(false)
 
-  useEffect(() => {
-    if (showSettings) {
-      setTab('Play')
-      setUserStats(loadUserState())
-    }
-  }, [showSettings])
-
-  const gamesPlayed = userStats?.totalGamesPlayed ?? 0
-  const bestNetWorth = userStats?.bestNetWorth ?? 0
-  const totalProfit = userStats?.totalEarnings ?? 0
-  const winCount = userStats?.winCount ?? 0
+  const useServerStats = Boolean(user && profile)
+  const gamesPlayed = useServerStats ? (profile?.total_games_played ?? 0) : (userStats?.totalGamesPlayed ?? 0)
+  const bestNetWorth = useServerStats ? (profile?.best_net_worth ?? 0) : (userStats?.bestNetWorth ?? 0)
+  const totalProfit = useServerStats ? (profile?.total_earnings ?? 0) : (userStats?.totalEarnings ?? 0)
+  const winCount = useServerStats ? (profile?.win_count ?? 0) : (userStats?.winCount ?? 0)
   const winRate = gamesPlayed > 0 ? Math.round((winCount / gamesPlayed) * 100) : 0
-  const winStreak = userStats?.winStreak ?? 0
-
+  const winStreak = useServerStats ? (profile?.win_streak ?? 0) : (userStats?.winStreak ?? 0)
   const gameHistory = userStats?.gameHistory ?? []
-
-  if (!showSettings) return null
 
   return (
     <>
@@ -83,9 +108,16 @@ export function SettingsPanel() {
               <legend className="menu-label">Career length</legend>
               <div className="menu-options">
                 {([30, 45, 60] as const).map((days, i) => (
-                  <button key={days} aria-pressed={selectedDuration === days} onClick={() => handleDurationChange(days)}>
+                  <button
+                    key={days}
+                    aria-pressed={selectedDuration === days}
+                    onClick={() => handleDurationChange(days)}
+                  >
                     {days} days
-                    <small>{['Standard', 'Extended', 'Marathon'][i]}</small>
+                    <small>
+                      {['Standard', 'Extended', 'Marathon'][i]}
+                      {days > 30 && userTier !== 'pro' ? ' · Pro' : ''}
+                    </small>
                   </button>
                 ))}
               </div>
@@ -150,23 +182,47 @@ export function SettingsPanel() {
                 <li>Great Financial Crisis (2007–2009)</li>
               </ul>
             </details>
+            <button className="arcade-key" onClick={() => setShowSettings(false)}>Done</button>
           </div>
         )}
         {tab === 'Account' && (
-          authLoading ? <p className="menu-empty">Loading account…</p> : user ? (
-            <div className="menu-stack">
-              <p className="menu-lead"><strong>{profile?.username} · {userTier === 'pro' ? 'Pro' : 'Free'}</strong><br />{user.email}</p>
-              <button className="arcade-frame menu-secondary" onClick={() => signOut()}>Sign out</button>
-            </div>
-          ) : (
-            <div className="menu-stack">
-              <p className="menu-lead">Sign in to sync your stats across devices, join rooms and appear on the leaderboards.</p>
-              <button className="arcade-key" onClick={() => setShowAuthModal(true)}>Sign in / Sign up</button>
-            </div>
-          )
+          <div className="menu-stack">
+            {authLoading ? (
+              <p className="menu-empty">Loading account…</p>
+            ) : user ? (
+              <>
+                <p className="menu-lead"><strong>{profile?.username} · {userTier === 'pro' ? 'Pro' : 'Free'}</strong><br />{user.email}</p>
+                <button className="arcade-frame menu-secondary" onClick={() => signOut()}>Sign out</button>
+              </>
+            ) : (
+              <>
+                <p className="menu-lead">Sign in to sync your stats across devices, join rooms and appear on the leaderboards.</p>
+                <button className="arcade-key" onClick={() => setAuthReason('login')}>Sign in / Sign up</button>
+              </>
+            )}
+            <button className={user || authLoading ? 'arcade-key' : 'arcade-frame menu-secondary'} onClick={() => setShowSettings(false)}>Done</button>
+          </div>
         )}
       </ArcadeDialog>
-      <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
+      {showUpgrade && (
+        <ProUpgradeDialog
+          isOpen={showUpgrade}
+          onClose={() => setShowUpgrade(false)}
+          onCheckout={user ? checkout : () => {
+            setShowUpgrade(false)
+            setAuthReason('upgrade')
+          }}
+          requiresLogin={!user}
+          isWin={false}
+          loading={checkoutLoading}
+          error={checkoutError}
+        />
+      )}
+      <AuthModal
+        isOpen={!!authReason}
+        onClose={() => setAuthReason(null)}
+        onVerified={authReason === 'upgrade' ? checkout : undefined}
+      />
     </>
   )
 }

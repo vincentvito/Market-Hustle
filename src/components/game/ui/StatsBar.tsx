@@ -1,5 +1,6 @@
 'use client'
 
+import { useShallow } from 'zustand/react/shallow'
 import { useGame } from '@/hooks/useGame'
 import { formatCompact } from '@/lib/utils/formatMoney'
 
@@ -14,7 +15,15 @@ export function StatsBar({ onDebtClick }: StatsBarProps) {
     getPortfolioValue,
     setShowPortfolio,
     selectedTheme,
-  } = useGame()
+  } = useGame(
+    useShallow(s => ({
+      cash: s.cash,
+      creditCardDebt: s.creditCardDebt,
+      getPortfolioValue: s.getPortfolioValue,
+      setShowPortfolio: s.setShowPortfolio,
+      selectedTheme: s.selectedTheme,
+    }))
+  )
   const portfolioValue = getPortfolioValue()
   const isBloomberg = selectedTheme === 'bloomberg'
   const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
@@ -28,18 +37,26 @@ export function StatsBar({ onDebtClick }: StatsBarProps) {
               {formatCompact(cash)}
             </div>
           </div>
-          {creditCardDebt > 0 && (
-            <div
-              id="tutorial-debt"
-              onClick={onDebtClick}
-              className={onDebtClick ? 'cursor-pointer hover:opacity-80' : ''}
+          <button
+            type="button"
+            id="tutorial-debt"
+            aria-haspopup="dialog"
+            onClick={onDebtClick}
+            className={`text-center ${onDebtClick ? 'cursor-pointer hover:opacity-80' : ''}`}
+          >
+            <span className={`block text-xs ${isBloomberg ? 'text-white font-bold' : 'text-mh-text-dim'}`}>DEBT</span>
+            <span
+              className={`block text-lg md:text-xl lg:text-2xl font-bold ${
+                creditCardDebt > 0
+                  ? 'text-mh-loss-red glow-red'
+                  : isBloomberg
+                    ? 'text-white'
+                    : 'text-mh-text-dim'
+              }`}
             >
-              <div className={`text-xs ${isBloomberg ? 'text-white font-bold' : 'text-mh-text-dim'}`}>DEBT</div>
-              <div className="text-lg md:text-xl lg:text-2xl font-bold text-mh-loss-red glow-red">
-                {formatCompact(creditCardDebt)}
-              </div>
-            </div>
-          )}
+              {formatCompact(creditCardDebt)}
+            </span>
+          </button>
           <button type="button" aria-haspopup="dialog" className="text-right" onClick={() => setShowPortfolio(true)}>
             <span className={`block text-xs ${isBloomberg ? 'text-white font-bold' : 'text-mh-text-dim'}`}>PORTFOLIO</span>
             <span className={`block text-lg md:text-xl lg:text-2xl font-bold text-mh-text-bright ${isBloomberg ? 'text-white' : 'glow-text'}`}>

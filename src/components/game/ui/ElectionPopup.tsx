@@ -12,6 +12,14 @@ function VoteCountingPhase({ onComplete }: { onComplete: () => void }) {
   const [tick, setTick] = useState(0)
 
   useEffect(() => {
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      const timeout = setTimeout(() => {
+        onComplete()
+      }, 400)
+      return () => clearTimeout(timeout)
+    }
+
     const interval = setInterval(() => {
       setDemVotes(Math.floor(Math.random() * 150_000_000))
       setRepVotes(Math.floor(Math.random() * 150_000_000))

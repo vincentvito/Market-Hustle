@@ -113,11 +113,12 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
   const [buyTicks, setBuyTicks] = useState(1)
   const [sellTicks, setSellTicks] = useState(1)
   const committed = shortPositions.reduce((sum, pos) => sum + pos.cashReceived, 0)
+  const availableCash = Math.max(0, cash - committed)
   const affordable = (budget: number) => price > 0
-    ? Math.max(0, Math.floor(Math.round(budget * 100) * scale / Math.round(price * 100)))
+    ? Math.max(0, Math.floor(Math.floor(Math.max(0, budget) * 100 + 1e-6) * scale / Math.round(price * 100)))
     : 0
-  const maxBuy = affordable(cash * effectiveLeverage)
-  const maxSell = short ? affordable(cash - committed) : Math.round(owned * scale)
+  const maxBuy = affordable(availableCash * effectiveLeverage)
+  const maxSell = short ? affordable(availableCash) : Math.round(owned * scale)
   const buyQty = Math.min(maxBuy, buyTicks) / scale
   const sellQty = Math.min(maxSell, sellTicks) / scale
   const canBuy = buyQty > 0

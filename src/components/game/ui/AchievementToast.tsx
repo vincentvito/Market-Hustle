@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react'
 import { useGame } from '@/hooks/useGame'
 import { getAchievement } from '@/lib/game/achievements'
+import { TopLayerHost } from '@/components/ui/TopLayerHost'
 
 export function AchievementToast() {
-  const { pendingAchievement, clearPendingAchievement } = useGame()
+  const pendingAchievement = useGame(state => state.pendingAchievement)
+  const clearPendingAchievement = useGame(state => state.clearPendingAchievement)
   const [isVisible, setIsVisible] = useState(false)
   const [isExiting, setIsExiting] = useState(false)
 
@@ -32,6 +34,7 @@ export function AchievementToast() {
   if (!achievement) return null
 
   return (
+    <TopLayerHost>
     <div
       className={`
         fixed top-4 left-1/2 -translate-x-1/2 z-[400]
@@ -75,5 +78,6 @@ export function AchievementToast() {
         }
       `}</style>
     </div>
+    </TopLayerHost>
   )
 }

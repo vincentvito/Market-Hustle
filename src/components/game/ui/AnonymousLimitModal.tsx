@@ -8,11 +8,15 @@ import { ArcadeDialog } from './ArcadePanel'
 import { GUEST_TOTAL_LIMIT, REGISTERED_FREE_DAILY_LIMIT } from '@/lib/game/userState'
 
 export function AnonymousLimitModal() {
-  const { showAnonymousLimitModal, setShowAnonymousLimitModal } = useGame()
+  const showAnonymousLimitModal = useGame(state => state.showAnonymousLimitModal)
+  if (!showAnonymousLimitModal) return null
+  return <AnonymousLimitDialog />
+}
+
+function AnonymousLimitDialog() {
+  const setShowAnonymousLimitModal = useGame(state => state.setShowAnonymousLimitModal)
   const { checkout, loading: checkoutLoading } = useStripeCheckout()
   const [authReason, setAuthReason] = useState<'register' | 'upgrade' | null>(null)
-
-  if (!showAnonymousLimitModal) return null
 
   return (
     <>

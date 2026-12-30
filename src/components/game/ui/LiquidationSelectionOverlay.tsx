@@ -6,6 +6,7 @@ import { GameDialog } from './ArcadePanel'
 import { useGame } from '@/hooks/useGame'
 import { LIFESTYLE_ASSETS, LUXURY_ASSETS } from '@/lib/game/lifestyleAssets'
 import { ASSETS } from '@/lib/game/assets'
+import { getOwnedLifestyleValue } from '@/lib/game/portfolio'
 
 interface SelectableAsset {
   type: 'luxury' | 'lifestyle' | 'leveraged' | 'short' | 'trading'
@@ -81,7 +82,7 @@ export function LiquidationSelectionOverlay() {
         type: 'lifestyle' as const,
         id: owned.assetId,
         name: asset?.name || 'Unknown Asset',
-        currentValue: lifestylePrices[owned.assetId] || 0,
+        currentValue: getOwnedLifestyleValue(owned, lifestylePrices, asset?.basePrice ?? 0),
         quantity: 1,
       }
     }),
@@ -140,7 +141,8 @@ export function LiquidationSelectionOverlay() {
     return sum + entry.asset.currentValue
   }, 0)
   const remaining = Math.max(0, shortfall - selectedValue)
-  const canConfirm = remaining <= 0
+  const allSelected = selectableAssets.length > 0 && selectedEntries.length === selectableAssets.length
+  const canConfirm = remaining <= 0 || (reason !== 'startup_investment' && (selectableAssets.length === 0 || allSelected))
   const progress = shortfall > 0 ? Math.min((selectedValue / shortfall) * 100, 100) : 100
 
   const isPartialEligible = (asset: SelectableAsset) => {

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { gameResults, profiles, tradeLogs } from '@/db/schema'
 import { getSessionUser } from '@/lib/auth'
+import { getWorkerContext } from '@/lib/cf-env'
+import { validateUsername } from '@/lib/usernames'
 
 const VALID_DURATIONS = new Set([30, 45, 60])
 const VALID_OUTCOMES = new Set([
@@ -15,7 +17,9 @@ const VALID_OUTCOMES = new Set([
   'short_squeezed',
   'margin_called',
 ])
-const USERNAME_RE = /^[a-z0-9_]{3,15}$/
+const MAX_NET_WORTH = 1e16
+const MAX_TRADE_LOGS = 500
+const MAX_OFFLINE_AGE_MS = 7 * 86_400_000
 
 export async function POST(request: NextRequest) {
   try {
@@ -34,6 +38,7 @@ export async function POST(request: NextRequest) {
         profitPercent?: unknown
         daysSurvived?: unknown
         outcome?: unknown
+        playedAt?: unknown
       }
       tradeLogs?: Array<{
         assetId: string
@@ -49,7 +54,11 @@ export async function POST(request: NextRequest) {
       }>
     }
 
-    if (typeof finalNetWorth !== 'number' || !Number.isFinite(finalNetWorth)) {
+    if (
+      typeof finalNetWorth !== 'number' ||
+      !Number.isFinite(finalNetWorth) ||
+      Math.abs(finalNetWorth) > MAX_NET_WORTH
+    ) {
       return NextResponse.json({ error: 'Invalid finalNetWorth' }, { status: 400 })
     }
 
@@ -65,21 +74,27 @@ export async function POST(request: NextRequest) {
       profile = found ?? null
     }
 
-    const normalizedBodyUsername =
-      typeof bodyUsername === 'string' ? bodyUsername.trim().toLowerCase() : null
-
     let username: string | null = null
     if (user) {
-      username = profile?.username ?? normalizedBodyUsername
+      if (profile?.username) {
+        username = profile.username
+      } else if (typeof bodyUsername === 'string' && bodyUsername.trim()) {
+        const check = validateUsername(bodyUsername)
+        if (!check.valid) {
+          return NextResponse.json({ error: check.reason }, { status: 400 })
+        }
+        username = check.normalized
+      }
     } else {
-      if (!normalizedBodyUsername || !USERNAME_RE.test(normalizedBodyUsername)) {
-        return NextResponse.json({ error: 'Invalid username' }, { status: 400 })
+      const check = validateUsername(bodyUsername)
+      if (!check.valid) {
+        return NextResponse.json({ error: check.reason }, { status: 400 })
       }
       // Prevent anonymous guests from impersonating a registered user's leaderboard name.
       const [registeredOwner] = await db
         .select({ id: profiles.id })
         .from(profiles)
-        .where(eq(profiles.username, normalizedBodyUsername))
+        .where(eq(profiles.username, check.normalized))
         .limit(1)
       if (registeredOwner) {
         return NextResponse.json(
@@ -87,11 +102,7 @@ export async function POST(request: NextRequest) {
           { status: 403 }
         )
       }
-      username = normalizedBodyUsername
-    }
-
-    if (username && !USERNAME_RE.test(username)) {
-      return NextResponse.json({ error: 'Invalid username' }, { status: 400 })
+      username = check.normalized
     }
 
     const roundedNetWorth = Math.round(finalNetWorth)
@@ -102,6 +113,11 @@ export async function POST(request: NextRequest) {
       const daysSurvived = Math.trunc(Number(gameData.daysSurvived))
       const profitPercent = Number(gameData.profitPercent ?? 0)
       const outcome = typeof gameData.outcome === 'string' ? gameData.outcome : ''
+      const rawPlayedAt = Number(gameData.playedAt)
+      const now = Date.now()
+      const createdAt = Number.isFinite(rawPlayedAt)
+        ? new Date(Math.min(now, Math.max(now - MAX_OFFLINE_AGE_MS, rawPlayedAt)))
+        : new Date(now)
 
       if (!gameId || gameId.length > 100) {
         return NextResponse.json({ error: 'Invalid gameId' }, { status: 400 })
@@ -109,7 +125,7 @@ export async function POST(request: NextRequest) {
       if (!VALID_DURATIONS.has(duration)) {
         return NextResponse.json({ error: 'Invalid duration' }, { status: 400 })
       }
-      if (!Number.isFinite(daysSurvived) || daysSurvived < 0 || daysSurvived > 60) {
+      if (!Number.isFinite(daysSurvived) || daysSurvived < 0 || daysSurvived > duration) {
         return NextResponse.json({ error: 'Invalid daysSurvived' }, { status: 400 })
       }
       if (!VALID_OUTCOMES.has(outcome)) {
@@ -130,53 +146,69 @@ export async function POST(request: NextRequest) {
           profitPercent: String(profitPercent),
           daysSurvived,
           outcome,
+          createdAt,
         })
         .onConflictDoNothing()
         .returning({ id: gameResults.id })
 
-      // Update authenticated user's career stats only on the first insert for this gameId.
-      if (user && profile && inserted.length > 0) {
-        const isWin = outcome === 'win'
-        const earned = Math.max(0, roundedNetWorth)
-        const nextCurrentStreak = isWin ? (profile.currentStreak ?? 0) + 1 : 0
-        const nextWinStreak = isWin
-          ? Math.max(profile.winStreak ?? 0, nextCurrentStreak)
-          : (profile.winStreak ?? 0)
+      // Update authenticated user's career stats and trade logs only on the first insert for this gameId.
+      if (inserted.length > 0) {
+        if (user && profile) {
+          const isWin = outcome === 'win'
+          const earned = Math.max(0, roundedNetWorth)
+          const nextCurrentStreakSql = isWin
+            ? sql`${profiles.currentStreak} + 1`
+            : sql`0`
+          const nextWinStreakSql = isWin
+            ? sql`MAX(${profiles.winStreak}, ${profiles.currentStreak} + 1)`
+            : profiles.winStreak
 
-        await db
-          .update(profiles)
-          .set({
-            totalEarnings: Number(profile.totalEarnings ?? 0) + earned,
-            bestNetWorth: Math.max(Number(profile.bestNetWorth ?? 0), roundedNetWorth),
-            winCount: isWin ? (profile.winCount ?? 0) + 1 : (profile.winCount ?? 0),
-            currentStreak: nextCurrentStreak,
-            winStreak: nextWinStreak,
-          })
-          .where(eq(profiles.id, user.id))
-      }
+          await db
+            .update(profiles)
+            .set({
+              totalEarnings: sql`${profiles.totalEarnings} + ${earned}`,
+              bestNetWorth: sql`MAX(${profiles.bestNetWorth}, ${roundedNetWorth})`,
+              winCount: isWin ? sql`${profiles.winCount} + 1` : profiles.winCount,
+              currentStreak: nextCurrentStreakSql,
+              winStreak: nextWinStreakSql,
+            })
+            .where(eq(profiles.id, user.id))
+        }
 
-      // Bulk insert trade logs (fire-and-forget style, don't fail the whole request)
-      if (username && Array.isArray(tradeLogEntries) && tradeLogEntries.length > 0) {
-        try {
-          const rows = tradeLogEntries.map((t) => ({
-            username: username!,
-            gameId,
-            assetId: t.assetId,
-            assetName: t.assetName,
-            action: t.action,
-            category: t.category,
-            quantity: t.quantity != null ? String(t.quantity) : null,
-            price: t.price != null ? String(t.price) : null,
-            totalValue: t.totalValue != null ? String(t.totalValue) : null,
-            leverage: t.leverage ?? null,
-            profitLoss: t.profitLoss != null ? String(t.profitLoss) : null,
-            day: t.day,
-          }))
-          for (let i = 0; i < rows.length; i += 5) {
-            await db.insert(tradeLogs).values(rows.slice(i, i + 5))
+        if (username && Array.isArray(tradeLogEntries) && tradeLogEntries.length > 0) {
+          const rows = tradeLogEntries
+            .slice(0, MAX_TRADE_LOGS)
+            .filter((t) => t && typeof t.assetId === 'string' && typeof t.action === 'string')
+            .map((t) => ({
+              username: username!,
+              gameId,
+              assetId: String(t.assetId).slice(0, 64),
+              assetName: String(t.assetName || t.assetId).slice(0, 64),
+              action: String(t.action).slice(0, 32),
+              category: String(t.category || 'stock').slice(0, 32),
+              quantity: t.quantity != null ? String(t.quantity) : null,
+              price: t.price != null ? String(t.price) : null,
+              totalValue: t.totalValue != null ? String(t.totalValue) : null,
+              leverage: t.leverage ?? null,
+              profitLoss: t.profitLoss != null ? String(t.profitLoss) : null,
+              day: Number.isFinite(t.day) ? Math.max(0, Math.min(duration, Math.trunc(t.day))) : 0,
+            }))
+
+          if (rows.length > 0) {
+            const inserts = []
+            for (let i = 0; i < rows.length; i += 8) {
+              inserts.push(db.insert(tradeLogs).values(rows.slice(i, i + 8)))
+            }
+            const writePromise = db
+              .batch(inserts as [typeof inserts[0], ...typeof inserts])
+              .catch((err) => console.error('Error inserting trade logs:', err))
+            const ctx = getWorkerContext()?.ctx
+            if (ctx?.waitUntil) {
+              ctx.waitUntil(writePromise)
+            } else {
+              await writePromise
+            }
           }
-        } catch (err) {
-          console.error('Error inserting trade logs:', err)
         }
       }
     }
@@ -185,6 +217,6 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     console.error('Error recording game:', message, error)
-    return NextResponse.json({ error: `Failed to record game: ${message}` }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to record game' }, { status: 500 })
   }
 }

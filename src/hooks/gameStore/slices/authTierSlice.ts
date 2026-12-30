@@ -54,9 +54,11 @@ export const createAuthTierSlice: AuthTierSliceCreator = (set, get) => ({
   },
 
   setUsername: (username: string) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('mh_username', username)
-    }
+    try {
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('mh_username', username)
+      }
+    } catch { /* silent */ }
     set({ username })
   },
 
@@ -101,10 +103,13 @@ export const createAuthTierSlice: AuthTierSliceCreator = (set, get) => ({
     const remaining = getRemainingGames(userState, isLoggedIn)
     const limitType = getLimitType(userState, isLoggedIn)
 
-    const savedUsername = typeof window !== 'undefined' ? localStorage.getItem('mh_username') : null
+    let savedUsername: string | null = null
+    try {
+      if (typeof window !== 'undefined') savedUsername = localStorage.getItem('mh_username')
+    } catch { /* silent */ }
 
     set({
-      userTier: userState.tier,
+      ...(isLoggedIn ? {} : { userTier: 'free' as const }),
       username: savedUsername,
       selectedDuration: userState.selectedDuration ?? 30,
       selectedTheme: validTheme,

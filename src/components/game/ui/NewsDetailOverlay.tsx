@@ -68,6 +68,10 @@ export function NewsDetailOverlay() {
 
   const gainers = sortedEffects.filter(e => e.effect > 0)
   const losers = sortedEffects.filter(e => e.effect < 0)
+  const hasOppositeMove = Object.entries(effects).some(([id, effect]) => {
+    const dayMove = moves[id] ?? 0
+    return (effect > 0 && dayMove < 0) || (effect < 0 && dayMove > 0)
+  })
 
   return (
     <GameDialog art="news" title={selectedNews.labelType === 'none' ? 'News' : selectedNews.labelType || 'News'} onClose={() => setSelectedNews(null)}>
@@ -96,6 +100,9 @@ export function NewsDetailOverlay() {
             </ul>
           </section>
         ))}
+        {hasOppositeMove && (
+          <p className="menu-muted">Other news or market swings moved prices the opposite way today.</p>
+        )}
         <button className="arcade-key" onClick={() => setSelectedNews(null)}>Back to news</button>
       </div>
     </GameDialog>

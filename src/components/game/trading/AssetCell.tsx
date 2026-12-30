@@ -11,18 +11,23 @@ interface AssetCellProps {
   priceId?: string
 }
 
+function formatQty(n: number): string {
+  if (Number.isInteger(n)) return n.toLocaleString('en-US')
+  return Number(n.toFixed(3)).toString()
+}
+
 export function AssetCell({ asset, onSelect, id, priceId }: AssetCellProps) {
-  const { prices, holdings, getPriceChange, selectedTheme, leveragedPositions, shortPositions } = useGame()
-  const price = prices[asset.id] || 0
-  const owned = holdings[asset.id] || 0
-  const change = getPriceChange(asset.id)
+  const price = useGame(state => state.prices[asset.id] || 0)
+  const owned = useGame(state => state.holdings[asset.id] || 0)
+  const prevPrice = useGame(state => state.prevPrices[asset.id] || 0)
+  const selectedTheme = useGame(state => state.selectedTheme)
+  const hasLeveraged = useGame(state => state.leveragedPositions.some(p => p.assetId === asset.id))
+  const hasShort = useGame(state => state.shortPositions.some(p => p.assetId === asset.id))
+  const change = prevPrice > 0 ? ((price - prevPrice) / prevPrice) * 100 : 0
   const isOwned = owned > 0
   const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
   const isRetro2 = selectedTheme === 'retro2'
   const isBloomberg = selectedTheme === 'bloomberg'
-
-  const hasLeveraged = leveragedPositions.some(p => p.assetId === asset.id)
-  const hasShort = shortPositions.some(p => p.assetId === asset.id)
   const hasPosition = isOwned || hasLeveraged || hasShort
 
   const getBackgroundClass = () => {
@@ -36,9 +41,8 @@ export function AssetCell({ asset, onSelect, id, priceId }: AssetCellProps) {
     if (!isModern3 || !hasPosition) return {}
     if (change >= 0) {
       return { boxShadow: '0 0 25px rgba(0, 212, 170, 0.5), 0 0 40px rgba(0, 212, 170, 0.25)' }
-    } else {
-      return { boxShadow: '0 0 25px rgba(255, 71, 87, 0.5), 0 0 40px rgba(255, 71, 87, 0.25)' }
     }
+    return { boxShadow: '0 0 25px rgba(255, 71, 87, 0.5), 0 0 40px rgba(255, 71, 87, 0.25)' }
   }
 
   const getModern3CardShadow = (): React.CSSProperties => {
@@ -48,7 +52,7 @@ export function AssetCell({ asset, onSelect, id, priceId }: AssetCellProps) {
 
   const getModern3AccentStyle = (): React.CSSProperties => {
     if (!isModern3) return {}
-    const opacity = Math.min(Math.abs(change) * 0.15, 0.99)
+    const opacity = Math.min(Math.max(Math.abs(change) * 0.15, 0.35), 0.99)
     const opacityHex = Math.floor(opacity * 255).toString(16).padStart(2, '0')
     const color = change >= 0 ? '#00d4aa' : '#ff4757'
     return {
@@ -59,11 +63,7 @@ export function AssetCell({ asset, onSelect, id, priceId }: AssetCellProps) {
   const getRetro2CardStyle = (): React.CSSProperties => {
     if (!isRetro2) return {}
     if (hasPosition) {
-      if (change >= 0) {
-        return { boxShadow: '0 0 15px rgba(0, 255, 136, 0.35)' }
-      } else {
-        return { boxShadow: '0 0 15px rgba(255, 82, 82, 0.35)' }
-      }
+      return { boxShadow: change >= 0 ? '0 0 15px rgba(0, 255, 136, 0.35)' : '0 0 15px rgba(255, 82, 82, 0.35)' }
     }
     return { boxShadow: '0 0 8px rgba(255, 255, 255, 0.1)' }
   }
@@ -77,30 +77,28 @@ export function AssetCell({ asset, onSelect, id, priceId }: AssetCellProps) {
     return { backgroundColor: '#0a0800', borderColor: '#333333' }
   }
 
-  const getCombinedStyle = (): React.CSSProperties => {
-    return {
-      ...getModern3OwnedGlow(),
-      ...getModern3CardShadow(),
-      ...getRetro2CardStyle(),
-      ...getBloombergCellStyle()
-    }
-  }
+  const getCombinedStyle = (): React.CSSProperties => ({
+    ...getModern3OwnedGlow(),
+    ...getModern3CardShadow(),
+    ...getRetro2CardStyle(),
+    ...getBloombergCellStyle()
+  })
 
   return (
     <button
       id={id}
+      aria-haspopup="dialog"
       onClick={() => onSelect(asset.id)}
       className={`
         flex flex-col items-center justify-center border border-mh-border
         cursor-pointer text-center relative overflow-hidden px-1 py-1 md:px-2
-        ${hasShort || hasLeveraged ? 'min-h-[84px]' : 'min-h-[64px] md:min-h-[78px]'}
+        ${hasPosition ? 'min-h-[84px]' : 'min-h-[64px] md:min-h-[78px]'}
         ${isModern3 ? 'rounded-lg' : ''}
         ${isRetro2 ? 'rounded' : ''}
         ${getBackgroundClass()}
       `}
       style={getCombinedStyle()}
     >
-      {/* Modern 3 top accent line - only show for owned assets */}
       {isModern3 && hasPosition && (
         <div
           className="absolute top-0 left-0 right-0 h-0.5"
@@ -127,8 +125,13 @@ export function AssetCell({ asset, onSelect, id, priceId }: AssetCellProps) {
           {change.toFixed(1)}%
         </div>
       </div>
-      {(hasShort || hasLeveraged) && (
-        <div className="flex gap-0.5 mt-0.5">
+      {hasPosition && (
+        <div className="flex gap-0.5 mt-0.5 flex-wrap justify-center">
+          {isOwned && (
+            <span className="text-[8px] md:text-xs font-bold px-1 py-0 rounded bg-mh-accent-blue/20 text-mh-accent-blue border border-mh-accent-blue/40">
+              ×{formatQty(owned)}
+            </span>
+          )}
           {hasShort && (
             <span className="text-[8px] md:text-xs font-bold px-1 py-0 rounded bg-red-500/20 text-red-400 border border-red-500/40">
               SHORT

@@ -120,6 +120,8 @@ export const gameResults = sqliteTable('game_results', {
   index('idx_game_results_user_id').on(table.userId),
   index('idx_game_results_created_at').on(table.createdAt),
   index('idx_game_results_username').on(table.username),
+  index('idx_game_results_dur_score_user').on(table.duration, table.finalNetWorth, table.username),
+  index('idx_game_results_dur_created_score_user').on(table.duration, table.createdAt, table.finalNetWorth, table.username),
   uniqueIndex('idx_game_results_unique_game').on(table.username, table.gameId),
 ])
 
@@ -144,6 +146,7 @@ export const tradeLogs = sqliteTable('trade_logs', {
   index('idx_trade_logs_asset_id').on(table.assetId),
   index('idx_trade_logs_action').on(table.action),
   index('idx_trade_logs_category').on(table.category),
+  index('idx_trade_logs_created_at').on(table.createdAt),
 ])
 
 export const gamePlays = sqliteTable('game_plays', {
@@ -167,6 +170,8 @@ export const scenarios = sqliteTable('scenarios', {
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).$defaultFn(() => new Date()),
 }, (table) => [
   index('idx_scenarios_status').on(table.status),
+  index('idx_scenarios_status_duration').on(table.status, table.duration),
+  index('idx_scenarios_status_updated').on(table.status, table.updatedAt),
 ])
 
 export const guestDailyPlays = sqliteTable('guest_daily_plays', {

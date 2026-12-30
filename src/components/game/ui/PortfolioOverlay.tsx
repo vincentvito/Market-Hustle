@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useGame } from '@/hooks/useGame'
 import { ASSETS } from '@/lib/game/assets'
 import { getLifestyleAsset, getLuxuryAsset, getPEAbilities } from '@/lib/game/lifestyleAssets'
-import { getBalances, hasPositions } from '@/lib/game/portfolio'
+import { getBalances, getOwnedLifestyleValue, hasPositions } from '@/lib/game/portfolio'
 import type { LuxuryAssetId } from '@/lib/game/types'
 import { GameDialog } from './ArcadePanel'
 import { AssetSprite } from './AssetSprite'
@@ -120,7 +120,7 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
   const marketGain = market.reduce((sum, item) => sum + item.gain, 0)
   const lifestyle = ownedLifestyle.flatMap(owned => {
     const asset = getLifestyleAsset(owned.assetId)
-    return asset ? [{ ...owned, asset, value: lifestylePrices[asset.id] ?? 0 }] : []
+    return asset ? [{ ...owned, asset, value: getOwnedLifestyleValue(owned, lifestylePrices, asset.basePrice) }] : []
   }).sort((a, b) => b.value - a.value)
 
   return (

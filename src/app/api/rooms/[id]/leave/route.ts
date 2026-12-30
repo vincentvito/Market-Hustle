@@ -45,19 +45,11 @@ export async function POST(
       if (remainingPlayers.length > 0) {
         // Transfer host to the next player
         const newHost = remainingPlayers[0]
-        await db
-          .update(rooms)
-          .set({ hostId: newHost.userId })
-          .where(eq(rooms.id, id))
-        await db
-          .update(roomPlayers)
-          .set({ isHost: true })
-          .where(eq(roomPlayers.id, newHost.id))
-        // Remove host flag from leaving player
-        await db
-          .update(roomPlayers)
-          .set({ isHost: false })
-          .where(and(eq(roomPlayers.roomId, id), eq(roomPlayers.userId, user.id)))
+        await db.batch([
+          db.update(rooms).set({ hostId: newHost.userId }).where(eq(rooms.id, id)),
+          db.update(roomPlayers).set({ isHost: true }).where(eq(roomPlayers.id, newHost.id)),
+          db.update(roomPlayers).set({ isHost: false }).where(and(eq(roomPlayers.roomId, id), eq(roomPlayers.userId, user.id))),
+        ])
       } else {
         // No players remain: mark room as finished
         await db

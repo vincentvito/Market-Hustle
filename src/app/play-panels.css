@@ -215,7 +215,7 @@
 .play-forecast .menu-label span, .play-surprise dt {
   margin-left: auto;
   color: var(--mh-text-dim);
-  font: 600 11px/1.2 var(--font-mono, monospace);
+  font: 600 11px/1.2 var(--font-jetbrains-mono, monospace);
   letter-spacing: .04em;
   text-transform: uppercase;
 }

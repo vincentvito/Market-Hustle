@@ -65,6 +65,7 @@ export function mapGameOverReasonToOutcome(reason: string): GameOutcome {
     case 'BANKRUPT':
       return 'bankrupt'
     case 'IMPRISONED':
+    case 'FBI_INVESTIGATION':
       return 'imprisoned'
     case 'DECEASED':
       return 'deceased'

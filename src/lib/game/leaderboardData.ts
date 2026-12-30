@@ -1,8 +1,8 @@
 import { db } from '@/db'
 import { gameResults } from '@/db/schema'
-import { desc, asc, gte, eq, and } from 'drizzle-orm'
+import { desc, asc, gte, eq, and, isNotNull, lt, sql } from 'drizzle-orm'
 
-const BILLIONAIRE_ENTRIES = [
+export const BILLIONAIRE_ENTRIES = [
   { username: 'Elon Musk', score: 852_500_000_000 },
   { username: 'Larry Page', score: 277_900_000_000 },
   { username: 'Sergey Brin', score: 256_300_000_000 },
@@ -13,43 +13,39 @@ const BILLIONAIRE_ENTRIES = [
 export async function getLeaderboard(period: 'daily' | 'all' | 'worst', duration?: number) {
   const isWorst = period === 'worst'
 
-  const conditions = []
+  const conditions = [isNotNull(gameResults.username)]
   if (period === 'daily') {
     const today = new Date()
     today.setUTCHours(0, 0, 0, 0)
     conditions.push(gte(gameResults.createdAt, today))
   }
+  if (isWorst) {
+    conditions.push(lt(gameResults.finalNetWorth, 0))
+  }
   if (duration) {
     conditions.push(eq(gameResults.duration, duration))
   }
 
-  const whereClause = conditions.length > 1
-    ? and(...conditions)
-    : conditions.length === 1
-      ? conditions[0]
-      : undefined
+  const whereClause = conditions.length > 1 ? and(...conditions) : conditions[0]
+  const scoreExpr = isWorst
+    ? sql<number>`min(${gameResults.finalNetWorth})`
+    : sql<number>`max(${gameResults.finalNetWorth})`
 
   const data = await db
     .select({
       username: gameResults.username,
-      finalNetWorth: gameResults.finalNetWorth,
-      createdAt: gameResults.createdAt,
+      score: scoreExpr,
     })
     .from(gameResults)
     .where(whereClause)
-    .orderBy(isWorst ? asc(gameResults.finalNetWorth) : desc(gameResults.finalNetWorth))
-    .limit(500)
+    .groupBy(gameResults.username)
+    .orderBy(isWorst ? asc(scoreExpr) : desc(scoreExpr))
+    .limit(100)
 
   const bestByUser = new Map<string, { username: string; score: number }>()
   for (const row of data) {
-    const username = row.username
-    if (!username) continue
-    const score = row.finalNetWorth
-
-    const existing = bestByUser.get(username)
-    if (!existing || (isWorst ? score < existing.score : score > existing.score)) {
-      bestByUser.set(username, { username, score })
-    }
+    if (!row.username) continue
+    bestByUser.set(row.username, { username: row.username, score: Number(row.score) })
   }
 
   // Merge billionaire entries into all-time leaderboard only

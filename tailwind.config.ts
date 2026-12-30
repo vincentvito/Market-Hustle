@@ -19,7 +19,7 @@ const config: Config = {
         'mh-rumor': '#b8860b',
       },
       fontFamily: {
-        mono: ['"Courier New"', '"Lucida Console"', 'monospace'],
+        mono: ['var(--font-jetbrains-mono)', '"Courier New"', '"Lucida Console"', 'monospace'],
       },
     },
   },

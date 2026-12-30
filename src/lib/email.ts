@@ -1,4 +1,5 @@
 import { getWorkerContext } from './cf-env'
+import { isDev } from './env'
 
 const FROM_NAME = 'Market Hustle'
 const FROM_EMAIL = 'noreply@markethustle.game'
@@ -68,6 +69,9 @@ async function sendEmail({
   const { env } = getWorkerContext()
 
   if (!env.EMAIL) {
+    if (!isDev && process.env.NODE_ENV === 'production') {
+      throw new Error('EMAIL binding is not configured in production')
+    }
     console.log(JSON.stringify({ event: 'email_dev_log', kind, to, subject }))
     if (process.env.NODE_ENV === 'development') {
       console.log(`[email:${kind}] to=${to}\n${text}`)

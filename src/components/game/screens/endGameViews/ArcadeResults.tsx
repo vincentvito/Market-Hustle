@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toCanvas } from 'html-to-image'
 import { formatCompact } from '@/lib/utils/formatMoney'
 import { InlineUsernameInput } from './InlineUsernameInput'
@@ -11,7 +11,12 @@ type ResultsProps = EndGameProps & { tier: 'guest' | 'free' | 'pro' }
 const captions = { win: 'Victory', draw: 'Even', loss: 'Game over' }
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2, minimumFractionDigits: 0 })
 
-async function captureScorecard(card: HTMLElement) {
+interface PreparedCard {
+  dataUrl: string
+  blob: Blob
+}
+
+async function captureScorecard(card: HTMLElement): Promise<PreparedCard> {
   // WebKit can paint the text before decoding the scene on the first export.
   // A solid row through the middle of the artwork means it hasn't painted yet.
   const scene = card.querySelector('.result-art')
@@ -21,7 +26,12 @@ async function captureScorecard(card: HTMLElement) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const canvas = await toCanvas(card, { pixelRatio })
     const row = canvas.getContext('2d')!.getImageData(0, y, canvas.width, 1).data
-    if (row.some((channel, i) => channel !== row[i % 4])) return canvas.toDataURL()
+    if (row.some((channel, i) => channel !== row[i % 4])) {
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((b) => b ? resolve(b) : reject(new Error('toBlob failed')), 'image/png')
+      })
+      return { dataUrl: canvas.toDataURL('image/png'), blob }
+    }
   }
   throw new Error('Ending scene did not render')
 }
@@ -32,22 +42,53 @@ export function ArcadeResults({
   leaderboardRank: rank, leaderboardLoading, lossBreakdown, roomStandings, onBackToRoom, roomCode,
 }: ResultsProps) {
   const scoreRef = useRef<HTMLDivElement>(null)
+  const preparedRef = useRef<{ key: string; promise: Promise<PreparedCard> } | null>(null)
   const [sharing, setSharing] = useState(false)
   const [shareError, setShareError] = useState(false)
   const score = dollars.format(netWorth)
   const percent = `${profitPercent > 0 ? '+' : ''}${profitPercent.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
   const guest = tier === 'guest'
+  const cardKey = `${outcome}:${netWorth}:${daysSurvived}:${rank?.allTimeRank ?? ''}:${rank?.dailyRank ?? ''}`
+
+  useEffect(() => {
+    const card = scoreRef.current
+    if (!card || leaderboardLoading) return
+    let cancelled = false
+    const img = new Image()
+    img.src = '/arcade/ending.webp?v=2'
+    const run = async () => {
+      try { await img.decode() } catch { /* fall through */ }
+      if (cancelled || !scoreRef.current) return
+      return captureScorecard(scoreRef.current)
+    }
+    const timer = setTimeout(() => {
+      if (cancelled) return
+      const promise = run().then((res) => {
+        if (!res) throw new Error('Cancelled')
+        return res
+      })
+      preparedRef.current = { key: cardKey, promise }
+      promise.catch(() => {
+        if (preparedRef.current?.key === cardKey) preparedRef.current = null
+      })
+    }, 150)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [cardKey, leaderboardLoading])
 
   async function share() {
     if (!scoreRef.current || sharing) return
     setSharing(true)
     setShareError(false)
     try {
-      const dataUrl = await captureScorecard(scoreRef.current)
+      const prepared = preparedRef.current?.key === cardKey
+        ? await preparedRef.current.promise
+        : await captureScorecard(scoreRef.current)
       const filename = 'market-hustle-results.png'
       if (navigator.share && navigator.canShare) {
-        const blob = await (await fetch(dataUrl)).blob()
-        const file = new File([blob], filename, { type: 'image/png' })
+        const file = new File([prepared.blob], filename, { type: 'image/png' })
         const summary = outcome === 'loss' && netWorth < 0
           ? `I turned ${dollars.format(startingCash)} into ${score} in ${daysSurvived} ${daysSurvived === 1 ? 'day' : 'days'}. 📉\nThink you can do worse?`
           : `${score} after ${daysSurvived}/${gameDuration} days\nCan you beat my score?`
@@ -63,7 +104,7 @@ export function ArcadeResults({
         }
       }
       const link = document.createElement('a')
-      link.href = dataUrl
+      link.href = prepared.dataUrl
       link.download = filename
       link.click()
     } catch {

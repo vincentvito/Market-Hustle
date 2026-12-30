@@ -53,17 +53,13 @@ export async function GET(request: NextRequest) {
       return buildComposedResponse()
     }
 
-    const rows = await db
-      .select({
-        id: scenarios.id,
-        title: scenarios.title,
-        days: scenarios.days,
-        initialPrices: scenarios.initialPrices,
-      })
+    // Fetch only scenario IDs first so we never transfer unused days JSON blobs.
+    const idRows = await db
+      .select({ id: scenarios.id })
       .from(scenarios)
       .where(and(eq(scenarios.status, 'published'), eq(scenarios.duration, duration)))
 
-    if (rows.length === 0) {
+    if (idRows.length === 0) {
       if (mode !== 'curated' && duration === 30) {
         return buildComposedResponse()
       }
@@ -73,11 +69,8 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const eligible = rows.filter((row) => !excluded.has(row.id))
+    const eligible = idRows.filter((row) => !excluded.has(row.id))
 
-    // Blended infinite progression for default 30-day random runs:
-    // - While player still has unseen curated flagships: 50% curated / 50% freshly composed
-    // - After all curated flagships seen: 85% freshly composed / 15% curated replay
     if (mode !== 'curated' && duration === 30) {
       const composedChance = eligible.length > 0 ? 0.5 : 0.85
       if (Math.random() < composedChance) {
@@ -91,21 +84,49 @@ export async function GET(request: NextRequest) {
     if (eligible.length === 0) {
       poolReset = true
       const lastPlayedId = excludeList[excludeList.length - 1]
-      const nonImmediateRepeat = rows.length > 1 && lastPlayedId
-        ? rows.filter((row) => row.id !== lastPlayedId)
-        : rows
-      pool = nonImmediateRepeat.length > 0 ? nonImmediateRepeat : rows
+      const nonImmediateRepeat = idRows.length > 1 && lastPlayedId
+        ? idRows.filter((row) => row.id !== lastPlayedId)
+        : idRows
+      pool = nonImmediateRepeat.length > 0 ? nonImmediateRepeat : idRows
     }
 
-    const picked = pool[Math.floor(Math.random() * pool.length)]
+    const pickedId = pool[Math.floor(Math.random() * pool.length)].id
+    const [picked] = await db
+      .select({
+        id: scenarios.id,
+        title: scenarios.title,
+        days: scenarios.days,
+        initialPrices: scenarios.initialPrices,
+      })
+      .from(scenarios)
+      .where(eq(scenarios.id, pickedId))
+      .limit(1)
+
+    if (!picked) {
+      return duration === 30 && mode !== 'curated'
+        ? buildComposedResponse()
+        : NextResponse.json({ scenario: null, poolReset: false, source: 'curated' }, { headers: { 'Cache-Control': 'no-store' } })
+    }
+
+    let days: unknown
+    let initialPrices: unknown
+    try {
+      days = JSON.parse(picked.days)
+      initialPrices = picked.initialPrices ? JSON.parse(picked.initialPrices) : undefined
+    } catch {
+      if (duration === 30 && mode !== 'curated') {
+        return buildComposedResponse()
+      }
+      return NextResponse.json({ scenario: null, poolReset: false, source: 'curated' }, { headers: { 'Cache-Control': 'no-store' } })
+    }
 
     return NextResponse.json(
       {
         scenario: {
           id: picked.id,
           title: picked.title,
-          days: JSON.parse(picked.days),
-          initialPrices: picked.initialPrices ? JSON.parse(picked.initialPrices) : undefined,
+          days,
+          initialPrices,
         },
         poolReset,
         source: 'curated',

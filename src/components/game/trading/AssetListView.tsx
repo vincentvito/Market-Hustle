@@ -1,5 +1,6 @@
 'use client'
 
+import { useShallow } from 'zustand/react/shallow'
 import { ASSETS } from '@/lib/game/assets'
 import { formatPrice } from '@/lib/utils/formatMoney'
 import { useGame } from '@/hooks/useGame'
@@ -18,7 +19,15 @@ export function AssetListView() {
     selectAsset,
     leveragedPositions,
     shortPositions,
-  } = useGame()
+  } = useGame(useShallow(state => ({
+    prices: state.prices,
+    holdings: state.holdings,
+    getPriceChange: state.getPriceChange,
+    getAvgCost: state.getAvgCost,
+    selectAsset: state.selectAsset,
+    leveragedPositions: state.leveragedPositions,
+    shortPositions: state.shortPositions,
+  })))
 
   return (
     <div className="flex-1 min-h-0 overflow-auto">
@@ -45,16 +54,17 @@ export function AssetListView() {
           if (!hasPosition) return {}
           if (change >= 0) {
             return { boxShadow: 'inset 3px 0 0 #00d4aa, 0 0 15px rgba(0, 212, 170, 0.15)' }
-          } else {
-            return { boxShadow: 'inset 3px 0 0 #ff4757, 0 0 15px rgba(255, 71, 87, 0.15)' }
           }
+          return { boxShadow: 'inset 3px 0 0 #ff4757, 0 0 15px rgba(255, 71, 87, 0.15)' }
         }
 
         return (
-          <div
+          <button
+            type="button"
             key={asset.id}
             id={index === 0 ? 'tutorial-price-movement' : undefined}
-            className={`grid grid-cols-[2fr_1fr_1fr_0.8fr_1fr] md:grid-cols-[3fr_1fr_1fr_1fr_1fr] gap-x-2 md:gap-x-3 px-3 md:px-4 py-2.5 md:py-3 items-center border-b border-[#1a2230]/50 transition-colors cursor-pointer ${
+            aria-haspopup="dialog"
+            className={`w-full text-left grid grid-cols-[2fr_1fr_1fr_0.8fr_1fr] md:grid-cols-[3fr_1fr_1fr_1fr_1fr] gap-x-2 md:gap-x-3 px-3 md:px-4 py-2.5 md:py-3 items-center border-b border-[#1a2230]/50 transition-colors cursor-pointer ${
               hasPosition ? 'bg-[#0f1419]' : 'hover:bg-[#0f1419]/50'
             }`}
             style={getRowStyle()}
@@ -93,7 +103,7 @@ export function AssetListView() {
             <span className="text-sm md:text-base text-[#8892a0] text-right tabular-nums">
               {avgCost > 0 ? `$${formatPrice(avgCost)}` : '-'}
             </span>
-          </div>
+          </button>
         )
       })}
     </div>

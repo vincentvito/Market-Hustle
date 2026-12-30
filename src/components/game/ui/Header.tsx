@@ -1,14 +1,27 @@
 'use client'
 
+import { useShallow } from 'zustand/react/shallow'
 import { useGame } from '@/hooks/useGame'
 import { useRoom } from '@/hooks/useRoom'
-import { formatNetWorth } from '@/lib/utils/formatMoney'
+import { formatCompact, formatNetWorth } from '@/lib/utils/formatMoney'
 
 export function Header() {
-  const { day, gameDuration, getNetWorth, selectedTheme, setShowPortfolio } = useGame()
+  const { day, gameDuration, getNetWorth, previousDayNetWorth, selectedTheme, setShowPortfolio } = useGame(
+    useShallow(state => ({
+      day: state.day,
+      gameDuration: state.gameDuration,
+      getNetWorth: state.getNetWorth,
+      previousDayNetWorth: state.previousDayNetWorth,
+      selectedTheme: state.selectedTheme,
+      setShowPortfolio: state.setShowPortfolio,
+    }))
+  )
   const roomCode = useRoom(state => state.roomCode)
   const netWorth = getNetWorth()
   const { text: netWorthText, sizeClass: netWorthSize } = formatNetWorth(netWorth)
+  const dailyChange = previousDayNetWorth !== null
+    ? Math.round((netWorth - previousDayNetWorth) * 100) / 100 || 0
+    : null
   const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
   const isBloomberg = selectedTheme === 'bloomberg'
 
@@ -51,21 +64,32 @@ export function Header() {
         </div>
       )}
 
-      <div
+      <button
+        type="button"
         id="tutorial-net-worth"
-        className="text-right cursor-pointer"
+        aria-haspopup="dialog"
+        className="text-right cursor-pointer bg-transparent border-0 p-0"
         onClick={() => setShowPortfolio(true)}
       >
-        <div className={`text-xs ${isBloomberg ? 'text-white font-bold' : 'text-mh-text-dim'}`}>NET WORTH</div>
-        <div
-          className={`${netWorthSize} font-bold ${
+        <span className={`block text-xs ${isBloomberg ? 'text-white font-bold' : 'text-mh-text-dim'}`}>NET WORTH</span>
+        <span
+          className={`block ${netWorthSize} font-bold ${
             isBloomberg ? '' : netWorth === 0 ? 'text-mh-text-bright' : netWorth > 0 ? 'text-mh-profit-green glow-green' : 'text-mh-loss-red glow-red'
           }`}
           style={isBloomberg ? getBloombergNetWorthStyle() : getNetWorthStyle()}
         >
           {netWorthText}
-        </div>
-      </div>
+        </span>
+        {dailyChange !== null && (
+          <span
+            className={`block text-[11px] font-bold ${
+              dailyChange > 0 ? 'text-mh-profit-green' : dailyChange < 0 ? 'text-mh-loss-red' : 'text-mh-text-dim'
+            }`}
+          >
+            TODAY {dailyChange > 0 ? '+' : ''}{formatCompact(dailyChange)}
+          </span>
+        )}
+      </button>
     </div>
   )
 }

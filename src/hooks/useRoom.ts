@@ -200,10 +200,15 @@ export const useRoom = create<RoomState>()((set, get) => ({
       const duration = data.settings?.game_duration ?? roomSettings?.duration ?? 30
       const startingCash = data.settings?.starting_cash ?? roomSettings?.startingCash ?? 50_000
       const startingDebt = data.settings?.starting_debt ?? roomSettings?.startingDebt ?? 50_000
+      const seed = typeof data.settings?.seed === 'number' ? data.settings.seed : undefined
 
       set({ showRoomHub: false, roomStatus: 'playing' })
 
       const { useGame } = await import('@/hooks/useGame')
+      if (seed !== undefined && duration === 30) {
+        const { composeVerifiedScenario } = await import('@/lib/game/composer')
+        useGame.getState().setPreloadedScenario(composeVerifiedScenario(seed).scenario)
+      }
       useGame.getState().startGame(
         duration as 30 | 45 | 60,
         { cash: startingCash, debt: startingDebt, skipLimits: true },
@@ -230,6 +235,9 @@ export const useRoom = create<RoomState>()((set, get) => ({
         const data = await res.json()
         if (data.results?.length > 0) {
           set({ results: parseResults(data.results) })
+        }
+        if (data.roomStatus === 'finished') {
+          set({ roomStatus: 'finished' })
         }
         get().fetchResults()
       }

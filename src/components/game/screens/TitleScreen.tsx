@@ -1,11 +1,11 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useGame } from '@/hooks/useGame'
 import { useAuth } from '@/contexts/AuthContext'
-import { generateLeaderboard, type LeaderboardEntry } from '@/lib/game/leaderboard'
-import { loadUserState, resetDailyGamesIfNewDay, saveUserState } from '@/lib/game/persistence'
+import type { LeaderboardEntry } from '@/lib/game/leaderboard'
+import { canPlayAnonymous, loadUserState, resetDailyGamesIfNewDay, saveUserState } from '@/lib/game/persistence'
 import { isDev } from '@/lib/env'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ArcadeDialog } from '../ui/ArcadePanel'
@@ -19,7 +19,8 @@ import { getActiveRoom } from '@/hooks/useRoom'
 const SHOW_ROOMS_IN_MAIN_MENU = false
 
 function formatScore(value: number): string {
-  return `$${value.toLocaleString('en-US')}`
+  const abs = Math.abs(value).toLocaleString('en-US')
+  return value < 0 ? `-$${abs}` : `$${abs}`
 }
 
 function LeaderboardSkeleton({ rows = 5 }: { rows?: number }) {
@@ -55,11 +56,13 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
   const startGame = useGame(state => state.startGame)
   const starting = useGame(state => state.startingGame)
   const setShowSettings = useGame(state => state.setShowSettings)
+  const setShowAnonymousLimitModal = useGame(state => state.setShowAnonymousLimitModal)
+  const setShowDailyLimitModal = useGame(state => state.setShowDailyLimitModal)
   const initializeFromStorage = useGame(state => state.initializeFromStorage)
   const localUsername = useGame(state => state.username)
   const setUsername = useGame(state => state.setUsername)
-  const setSelectedDuration = useGame(state => state.setSelectedDuration)
-  const { user, profile, updateSettings } = useAuth()
+  const gamesRemaining = useGame(state => state.gamesRemaining)
+  const { user, profile } = useAuth()
   const username = profile?.username || localUsername
   const router = useRouter()
 
@@ -67,12 +70,12 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
   const [allTimeLeaderboard, setAllTimeLeaderboard] = useState<LeaderboardEntry[]>(initialLeaderboards?.allTime ?? [])
   const [worstLeaderboard, setWorstLeaderboard] = useState<LeaderboardEntry[]>(initialLeaderboards?.worst ?? [])
   const [leaderboardDuration, setLeaderboardDuration] = useState<30 | 45 | 60>(30)
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false)
   const [authReason, setAuthReason] = useState<'login' | 'upgrade' | null>(null)
   const [showHowToPlay, setShowHowToPlay] = useState(false)
   const [showUpgrade, setShowUpgrade] = useState(false)
   const { checkout, loading: checkoutLoading, error: checkoutError } = useStripeCheckout()
   const userTier = useGame(state => state.userTier)
-  const hasInitialData = useRef(!!initialLeaderboards)
 
   const [activeSection, setActiveSection] = useState<ActiveSection>(null)
   const [leaderboardTab, setLeaderboardTab] = useState<LeaderboardTab>('allTime')
@@ -86,48 +89,68 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
     }
     // Sync store with localStorage
     initializeFromStorage()
+
+    // Warm up lazy chunks and gameplay artwork during idle time.
+    const preload = () => {
+      void import('./GameScreen')
+      if (!isIntroSeen()) {
+        void import('./IntroScreen')
+        for (const src of ['/arcade/before.webp', '/arcade/after.webp']) {
+          const img = new Image()
+          img.src = src
+        }
+      }
+      for (const src of ['/arcade/sprites.webp', '/arcade/news.webp', '/arcade/menu.webp']) {
+        const img = new Image()
+        img.src = src
+      }
+    }
+    const timer = typeof requestIdleCallback === 'function'
+      ? requestIdleCallback(preload, { timeout: 2000 })
+      : window.setTimeout(preload, 800)
+    return () => {
+      if (typeof cancelIdleCallback === 'function' && typeof timer === 'number') cancelIdleCallback(timer)
+      else window.clearTimeout(timer)
+    }
   }, [initializeFromStorage])
 
-  // Skip on first mount if we have SSR data (already filtered by duration=30);
-  // always fetch on subsequent mounts (returning from game) or when duration changes.
-  const isFirstMount = useRef(true)
-
   useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false
-      if (hasInitialData.current) return
-    }
+    if (activeSection !== 'leaderboards') return
 
     let cancelled = false
+    const controller = new AbortController()
+    setLeaderboardLoading(true)
+
     async function fetchLeaderboards() {
       try {
-        const cacheBust = `&_t=${Date.now()}`
         const durationParam = `&duration=${leaderboardDuration}`
         const [dailyRes, allTimeRes, worstRes] = await Promise.all([
-          fetch(`/api/leaderboard?period=daily${durationParam}${cacheBust}`, { cache: 'no-store' }),
-          fetch(`/api/leaderboard?period=all${durationParam}${cacheBust}`, { cache: 'no-store' }),
-          fetch(`/api/leaderboard?period=worst${durationParam}${cacheBust}`, { cache: 'no-store' }),
+          fetch(`/api/leaderboard?period=daily${durationParam}`, { signal: controller.signal }),
+          fetch(`/api/leaderboard?period=all${durationParam}`, { signal: controller.signal }),
+          fetch(`/api/leaderboard?period=worst${durationParam}`, { signal: controller.signal }),
         ])
         const [daily, allTime, worst] = await Promise.all([dailyRes.json(), allTimeRes.json(), worstRes.json()])
         if (!cancelled) {
-          setDailyLeaderboard(daily.entries ?? [])
-          setAllTimeLeaderboard(
-            allTime.entries?.length > 0 ? allTime.entries : generateLeaderboard(100)
-          )
-          setWorstLeaderboard(worst.entries ?? [])
+          setDailyLeaderboard(Array.isArray(daily.entries) ? daily.entries : [])
+          setAllTimeLeaderboard(Array.isArray(allTime.entries) ? allTime.entries : [])
+          setWorstLeaderboard(Array.isArray(worst.entries) ? worst.entries : [])
         }
-      } catch {
-        if (!cancelled) {
+      } catch (error) {
+        if (!cancelled && !(error instanceof DOMException && error.name === 'AbortError')) {
           setDailyLeaderboard([])
-          setAllTimeLeaderboard(generateLeaderboard(100))
+          setAllTimeLeaderboard([])
+          setWorstLeaderboard([])
         }
+      } finally {
+        if (!cancelled) setLeaderboardLoading(false)
       }
     }
-    fetchLeaderboards()
-    return () => { cancelled = true }
-  }, [leaderboardDuration])
-
-  const showAllTimeSkeleton = allTimeLeaderboard.length === 0 && !hasInitialData.current
+    void fetchLeaderboards()
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [activeSection, leaderboardDuration])
 
   const activeRoom = activeSection === 'rooms' && username ? getActiveRoom() : null
 
@@ -135,6 +158,44 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
     leaderboardTab === 'daily' ? dailyLeaderboard
     : leaderboardTab === 'allTime' ? allTimeLeaderboard
     : worstLeaderboard
+
+  const handlePlay = async () => {
+    if (savedDay) {
+      onResume()
+      return
+    }
+    if (isIntroSeen()) {
+      startGame()
+      return
+    }
+    // Check quota before walking a new visitor through all 6 prologue slides.
+    if (!isDev) {
+      if (user) {
+        if (userTier !== 'pro' && gamesRemaining <= 0) {
+          setShowDailyLimitModal(true)
+          return
+        }
+      } else {
+        if (!canPlayAnonymous(loadUserState())) {
+          setShowAnonymousLimitModal(true)
+          return
+        }
+        try {
+          const res = await fetch('/api/game/guest-start')
+          if (res.ok) {
+            const data = await res.json()
+            if (data.allowed === false) {
+              setShowAnonymousLimitModal(true)
+              return
+            }
+          }
+        } catch {
+          // Fail open on network error.
+        }
+      }
+    }
+    setScreen('intro')
+  }
 
   return (
     <>
@@ -149,22 +210,18 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
           </header>
 
           <nav aria-label="Main menu" className="arcade-menu">
-            <button disabled={!ready || starting} onClick={() => {
-              if (savedDay) onResume()
-              else if (isIntroSeen()) startGame()
-              else setScreen('intro')
-            }}>
+            <button disabled={!ready || starting} onClick={() => void handlePlay()}>
               {starting ? 'STARTING…' : savedDay ? `RESUME · DAY ${savedDay}` : 'PLAY'}
             </button>
             {SHOW_ROOMS_IN_MAIN_MENU && (
-              <button onClick={() => setActiveSection('rooms')}>ROOMS</button>
+              <button aria-haspopup="dialog" onClick={() => setActiveSection('rooms')}>ROOMS</button>
             )}
-            <button onClick={() => setActiveSection('leaderboards')}>LEADERBOARDS</button>
-            <button onClick={() => setShowHowToPlay(true)}>HOW TO PLAY</button>
+            <button aria-haspopup="dialog" onClick={() => setActiveSection('leaderboards')}>LEADERBOARDS</button>
+            <button aria-haspopup="dialog" onClick={() => setShowHowToPlay(true)}>HOW TO PLAY</button>
             {userTier !== 'pro' && (
-              <button disabled={!ready || starting} onClick={() => setShowUpgrade(true)}>UPGRADE</button>
+              <button aria-haspopup="dialog" disabled={!ready || starting} onClick={() => setShowUpgrade(true)}>UPGRADE</button>
             )}
-            <button disabled={!ready || starting} onClick={() => setShowSettings(true)}>SETTINGS</button>
+            <button aria-haspopup="dialog" disabled={!ready || starting} onClick={() => setShowSettings(true)}>SETTINGS</button>
           </nav>
 
           <div className="arcade-account flex flex-col items-center gap-2 w-full max-w-[280px]">
@@ -185,7 +242,7 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
             <div className="flex items-center" data-saved-run={!!savedDay}>
               {savedDay && (
                 <>
-                  <button className="arcade-signin" disabled={starting} onClick={() => setActiveSection('restart')}>NEW GAME</button>
+                  <button className="arcade-signin" aria-haspopup="dialog" disabled={starting} onClick={() => setActiveSection('restart')}>NEW GAME</button>
                   <span aria-hidden="true" className="text-teal-300">•</span>
                 </>
               )}
@@ -193,7 +250,7 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
               {!user && (
                 <>
                   <span aria-hidden="true" className="text-teal-300">•</span>
-                  <button className="arcade-signin" disabled={!ready || starting} onClick={() => setAuthReason('login')}>SIGN IN</button>
+                  <button className="arcade-signin" aria-haspopup="dialog" disabled={!ready || starting} onClick={() => setAuthReason('login')}>SIGN IN</button>
                 </>
               )}
             </div>
@@ -250,18 +307,14 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
             {([30, 45, 60] as const).map(d => (
               <button
                 key={d}
-                onClick={() => {
-                  setLeaderboardDuration(d)
-                  setSelectedDuration(d)
-                  if (user) updateSettings({ duration: d })
-                }}
+                onClick={() => setLeaderboardDuration(d)}
                 aria-pressed={leaderboardDuration === d}
               >
                 {d} days
               </button>
             ))}
           </div>
-          {leaderboardTab === 'allTime' && showAllTimeSkeleton ? (
+          {leaderboardLoading ? (
             <LeaderboardSkeleton />
           ) : currentLeaderboard.length === 0 ? (
             <p className="menu-empty">

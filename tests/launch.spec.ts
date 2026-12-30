@@ -395,3 +395,33 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(news.locator('.milestone, .milestone-badge')).toHaveCount(0)
   })
 }
+
+test('leaderboards formats negative scores cleanly and keeps career length independent', async ({ page }) => {
+  await setup(page, true, 'pro')
+  await page.route('**/api/leaderboard?*', async route => {
+    const reqUrl = new URL(route.request().url())
+    const period = reqUrl.searchParams.get('period')
+    if (period === 'worst') {
+      return route.fulfill({
+        json: { entries: [{ username: 'rekt_trader', score: -28743, duration: Number(reqUrl.searchParams.get('duration') || 30) }] },
+      })
+    }
+    return route.fulfill({
+      json: { entries: [{ username: 'top_trader', score: 125000, duration: Number(reqUrl.searchParams.get('duration') || 30) }] },
+    })
+  })
+
+  await page.getByRole('button', { name: 'LEADERBOARDS' }).click()
+  const lbDialog = page.getByRole('dialog', { name: /Leaderboards/i })
+  await expect(lbDialog).toBeVisible()
+  await lbDialog.getByRole('button', { name: '60 days' }).click()
+  await lbDialog.getByRole('button', { name: 'Shame' }).click()
+  await expect(lbDialog.locator('output').first()).toHaveText('-$28,743')
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'SETTINGS' }).click()
+  const settingsDialog = page.getByRole('dialog', { name: /Settings/i })
+  await expect(settingsDialog).toBeVisible()
+  await expect(settingsDialog.getByRole('button', { name: '30 days' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(settingsDialog.getByRole('button', { name: '60 days' })).toHaveAttribute('aria-pressed', 'false')
+})

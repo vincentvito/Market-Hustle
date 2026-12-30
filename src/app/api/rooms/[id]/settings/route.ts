@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic'
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth'
 import { db } from '@/db'
-import { rooms, roomPlayers } from '@/db/schema'
+import { rooms, roomPlayers, profiles } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 
 export async function PUT(
@@ -49,6 +49,16 @@ export async function PUT(
 
     const duration = typeof body.duration === 'number' && [30, 45, 60].includes(body.duration)
       ? body.duration : room.gameDuration
+    if (duration > 30) {
+      const [profile] = await db
+        .select({ tier: profiles.tier })
+        .from(profiles)
+        .where(eq(profiles.id, user.id))
+        .limit(1)
+      if (profile?.tier !== 'pro') {
+        return NextResponse.json({ error: 'Pro required for 45 and 60-day rooms' }, { status: 403 })
+      }
+    }
     const startingCash = typeof body.startingCash === 'number' && body.startingCash > 0
       ? body.startingCash : 50_000
     const startingDebt = typeof body.startingDebt === 'number' && body.startingDebt >= 0

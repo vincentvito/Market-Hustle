@@ -46,13 +46,19 @@ export function GameDialog({ className = '', ...props }: PanelProps) {
 
 export function ArcadeDialog(props: PanelProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const unmountingRef = useRef(false)
   const id = useId()
 
   // Close before React detaches the dialog so the browser restores focus to its opener.
   useLayoutEffect(() => {
     const node = dialog.current!
+    unmountingRef.current = false
     node.showModal()
-    return () => node.close()
+    window.dispatchEvent(new Event('mh:dialog-open'))
+    return () => {
+      unmountingRef.current = true
+      if (node.open) node.close()
+    }
   }, [])
 
   return (
@@ -63,6 +69,15 @@ export function ArcadeDialog(props: PanelProps) {
       onCancel={event => {
         event.preventDefault()
         props.onClose?.()
+      }}
+      onClose={event => {
+        // Prevent Chromium's double-Escape Close Watcher bypass on mandatory dialogs.
+        if (unmountingRef.current) return
+        if (props.onClose) {
+          props.onClose()
+        } else if (!event.currentTarget.open) {
+          event.currentTarget.showModal()
+        }
       }}
       onClick={event => {
         if (event.target === event.currentTarget) props.onClose?.()

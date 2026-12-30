@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { useGame } from '@/hooks/useGame'
 import { TIER_COLORS, type MilestoneDefinition } from '@/lib/game/milestones'
 
@@ -16,10 +16,9 @@ function Prize({ id }: { id: string }) {
 
 export function MilestoneBadge({ milestone }: { milestone: MilestoneDefinition }) {
   return (
-    <span className="milestone-badge" role="status" style={{ color: TIER_COLORS[milestone.tier] }}>
+    <span className="milestone-badge" style={{ color: TIER_COLORS[milestone.tier] }}>
       <Prize id={milestone.id} />
       <span>
-        <span className="sr-only">{dollars.format(milestone.threshold)} milestone reached. </span>
         {milestone.title} <span className="milestone-rank">· {milestone.scarcityMessage}</span>
       </span>
     </span>
@@ -34,25 +33,61 @@ const particles = Array.from({ length: 20 }, (_, i) => ({
   '--lift': `${10 + (i * 13) % 31}cqh`,
 } as CSSProperties))
 
-export function MilestoneBanner({ milestone }: { milestone: MilestoneDefinition }) {
+export function MilestoneBanner({ milestone, isArcade = true }: { milestone: MilestoneDefinition; isArcade?: boolean }) {
   const { id, title, tier, threshold, scarcityMessage } = milestone
+  const blocked = useGame(state => !!(
+    state.activeCelebration ||
+    state.pendingStartupOffer ||
+    state.activePEExitOffer ||
+    state.pendingEncounter ||
+    state.pendingElection ||
+    state.pendingLiquidation ||
+    state.showPortfolio
+  ))
+  const remainingRef = useRef(duration)
+  const startedAtRef = useRef<number | null>(null)
 
   useEffect(() => {
-    const timer = setTimeout(() => useGame.setState({ milestonePhase: 'persist' }), duration)
-    return () => clearTimeout(timer)
+    remainingRef.current = duration
+    startedAtRef.current = null
   }, [id])
+
+  useEffect(() => {
+    if (blocked) {
+      if (startedAtRef.current !== null) {
+        remainingRef.current = Math.max(0, remainingRef.current - (Date.now() - startedAtRef.current))
+        startedAtRef.current = null
+      }
+      return
+    }
+    startedAtRef.current = Date.now()
+    const timer = setTimeout(() => {
+      useGame.setState({ milestonePhase: 'persist' })
+    }, remainingRef.current)
+    return () => {
+      clearTimeout(timer)
+      if (startedAtRef.current !== null) {
+        remainingRef.current = Math.max(0, remainingRef.current - (Date.now() - startedAtRef.current))
+        startedAtRef.current = null
+      }
+    }
+  }, [id, blocked])
 
   return (
     <span
-      className="milestone arcade-frame"
+      className={isArcade ? 'milestone arcade-frame' : 'milestone'}
       data-tier={tier}
       data-prize={id}
-      style={{ '--line': TIER_COLORS[tier], '--duration': `${duration}ms` } as CSSProperties}
+      style={{
+        '--line': TIER_COLORS[tier],
+        '--duration': `${duration}ms`,
+        animationPlayState: blocked ? 'paused' : 'running',
+      } as CSSProperties}
       aria-hidden="true"
     >
       <span className="milestone-sky" />
       <span className="milestone-burst">
-        {particles.map((style, i) => <span key={i} style={style} />)}
+        {particles.map((style, i) => <span key={i} style={{ ...style, animationPlayState: blocked ? 'paused' : 'running' }} />)}
       </span>
       <span className="milestone-emblem">
         <span className="milestone-wings" />

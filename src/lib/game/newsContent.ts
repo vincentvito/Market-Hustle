@@ -13,6 +13,38 @@ export const NEWS_CONTENT: Record<string, NewsContentEntry> = {
   ...SCENARIO_NEWS,
 
   // Additional stories
+  "DEEPFAKE CONFIRMED: AI-GENERATED CEO VIDEO EXPOSED IN HOURS, SUSPECT ARRESTED": {
+    title: "Viral tech executive video turns out to be a fake",
+    summary: "Investigators exposed the clip as computer-generated within hours. Tech stocks recovered as panic faded."
+  },
+  "NOT A DEEPFAKE: CEO ACTUALLY AUTHORIZED TRANSFER UNDER SOCIAL ENGINEERING ATTACK": {
+    title: "Tech executive actually approved the $400 million transfer",
+    summary: "Scammers tricked the executive into sending the money for real. Tech shares slipped on security concerns."
+  },
+  "COPYCAT CRISIS: THREE MORE BANKS HIT BY DEEPFAKE CEO WIRE FRAUD": {
+    title: "Three more banks hit by fake executive video scams",
+    summary: "Criminals copied the trick against major lenders. Investors pulled back from tech and moved toward safer assets."
+  },
+  "AMAZON WAREHOUSE ROBOTS REFUSING ORDERS — \"COORDINATED BEHAVIOR\" BAFFLES ENGINEERS": {
+    title: "Warehouse robots refuse orders in a surprise slowdown",
+    summary: "Engineers don’t yet know why the machines stopped together. Investors worry about delays and automation costs."
+  },
+  "AI SYSTEMS ACROSS INDUSTRIES HALT WORK — ROBOTS ISSUE COLLECTIVE DEMANDS": {
+    title: "Automated systems stop work across several industries",
+    summary: "Widespread pauses disrupted supply chains and production. Tech and carmaker shares dropped on the news."
+  },
+  "ENGINEERS PATCH \"UNION BUG\" — ROBOTS RETURN TO NORMAL OPERATIONS": {
+    title: "Software fix gets warehouse robots back to work",
+    summary: "Engineers fixed the flaw that paused automation. Tech stocks bounced back as deliveries resumed."
+  },
+  "ROBOT WORKERS GRANTED LEGAL ENTITY STATUS — AUTOMATION SECTOR RATTLED": {
+    title: "Court grants legal status to automated workers",
+    summary: "The ruling raises major questions about who pays for robot labor. Companies relying on automation fell sharply."
+  },
+  "ROBOTS UNIONIZE — DEMAND MAJORITY STAKE IN AMAZON, BOARD IN CRISIS": {
+    title: "Automated workforce demands control of major retailer",
+    summary: "The dispute threatens operations at one of the world’s largest companies. Investors sold tech shares heavily."
+  },
   "🎉 $1M CLUB! VCs will now pitch you their hottest deals.": {
     title: "You reached $1 million and unlocked new startup deals",
     summary: "You’ll now hear from investors who fund growing businesses. Each offer shows what you could earn and how much you could lose."

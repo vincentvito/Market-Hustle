@@ -77,7 +77,7 @@ export class RoomHub extends DurableObject<WorkerEnv> {
   }
 
   async webSocketMessage(ws: CfWebSocket, message: string | ArrayBuffer): Promise<void> {
-    if (typeof message !== 'string') return
+    if (typeof message !== 'string' || message.length > 4096) return
     const att = ws.deserializeAttachment() as RoomPresenceAttachment | null
     if (!att?.userId) return
 
@@ -198,6 +198,26 @@ const worker = {
   async fetch(request: Request, env: WorkerEnv, ctx: CfExecutionContext): Promise<Response> {
     const url = new URL(request.url)
 
+    // Canonicalize www and workers.dev to apex (exempt Stripe webhooks, which don't follow 308s).
+    if (
+      (url.hostname === 'www.markethustle.game' || url.hostname.endsWith('.workers.dev')) &&
+      !url.pathname.startsWith('/api/webhooks/')
+    ) {
+      return Response.redirect(`https://markethustle.game${url.pathname}${url.search}`, 308)
+    }
+
+    // Proxy PostHog directly at the edge, bypassing OpenNext and trailing-slash 308 redirects.
+    if (url.pathname === '/ingest' || url.pathname.startsWith('/ingest/')) {
+      const targetUrl = url.pathname.startsWith('/ingest/static/')
+        ? `https://us-assets.i.posthog.com/static/${url.pathname.slice('/ingest/static/'.length)}${url.search}`
+        : `https://us.i.posthog.com/${url.pathname.slice('/ingest/'.length)}${url.search}`
+      const headers = new Headers(request.headers)
+      headers.delete('cookie')
+      headers.delete('host')
+      const body = request.method !== 'GET' && request.method !== 'HEAD' ? request.body : undefined
+      return fetch(targetUrl, { method: request.method, headers, body, redirect: 'manual' })
+    }
+
     const wsMatch = url.pathname.match(/^\/ws\/rooms\/([^/]+)$/)
     if (wsMatch && request.headers.get('upgrade')?.toLowerCase() === 'websocket') {
       const roomId = decodeURIComponent(wsMatch[1])
@@ -216,7 +236,10 @@ const worker = {
         `SELECT s.user_id, s.expires_at, rp.username
          FROM "session" s
          INNER JOIN "room_players" rp ON rp.user_id = s.user_id AND rp.room_id = ?
+         INNER JOIN "rooms" r ON r.id = rp.room_id
          WHERE s.token = ?
+           AND rp.status != 'left'
+           AND r.status != 'finished'
          LIMIT 1`
       )
         .bind(roomId, token)

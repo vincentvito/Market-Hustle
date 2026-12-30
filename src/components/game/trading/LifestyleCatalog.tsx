@@ -106,18 +106,16 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
   }, [pendingLifestyleAssetId, ownedIds, setPendingLifestyleAsset])
 
   useEffect(() => {
-    if (pendingLuxuryAssetId) {
+    if (pendingLuxuryAssetId && !filterCategory) {
       const asset = LUXURY_ASSETS.find(a => a.id === pendingLuxuryAssetId)
       if (asset) {
         const isOwned = ownedLuxury.includes(asset.id)
-
         setActiveCategory('luxury')
-
         isOwned ? setSellConfirmLuxury(asset) : setSelectedLuxuryAsset(asset)
       }
       setPendingLuxuryAsset(null)
     }
-  }, [pendingLuxuryAssetId, ownedLuxury, setPendingLuxuryAsset])
+  }, [pendingLuxuryAssetId, filterCategory, ownedLuxury, setPendingLuxuryAsset])
 
   const handleBuy = (asset: LifestyleAsset) => {
     const price = lifestylePrices[asset.id] || asset.basePrice

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useGame } from '@/hooks/useGame'
 import { LUXURY_ASSETS } from '@/lib/game/lifestyleAssets'
 import { GameDialog } from './ArcadePanel'
@@ -21,9 +21,20 @@ function formatPrice(value: number): string {
 }
 
 export function ActionsTabBuy() {
-  const { cash, ownedLuxury, buyLuxuryAsset, sellLuxuryAsset, selectedTheme } = useGame()
+  const { cash, ownedLuxury, buyLuxuryAsset, sellLuxuryAsset, selectedTheme, setShowGiftsModal, wifeSuspicion, pendingLuxuryAssetId, setPendingLuxuryAsset } = useGame()
   const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
-  const [sellConfirmAsset, setSellConfirmAsset] = useState<LuxuryAsset | null>(null)
+  const [sellConfirmAsset, setSellConfirmAsset] = useState<LuxuryAsset | null>(() => {
+    if (pendingLuxuryAssetId && ownedLuxury.includes(pendingLuxuryAssetId)) {
+      return LUXURY_ASSETS.find(a => a.id === pendingLuxuryAssetId) ?? null
+    }
+    return null
+  })
+
+  useEffect(() => {
+    if (pendingLuxuryAssetId) {
+      setPendingLuxuryAsset(null)
+    }
+  }, [pendingLuxuryAssetId, setPendingLuxuryAsset])
 
   const handleClick = (asset: LuxuryAsset) => {
     const isOwned = ownedLuxury.includes(asset.id)
@@ -41,6 +52,18 @@ export function ActionsTabBuy() {
 
   return (
     <div className={`flex-1 overflow-auto ${isModern3 ? 'p-2 space-y-2' : ''}`}>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setShowGiftsModal(true)}
+        className="w-full p-3 text-left transition-colors border-b border-mh-border bg-[#131d2c] hover:bg-[#1a283d] flex items-center justify-between gap-3"
+      >
+        <div>
+          <div className="text-sm font-bold text-mh-text-bright">Buy a Gift</div>
+          <div className="text-xs text-mh-text-dim">Lower spouse suspicion ({Math.round(wifeSuspicion)}%) to reduce divorce risk</div>
+        </div>
+        <span className="text-xs font-bold text-mh-accent-blue shrink-0">OPEN →</span>
+      </button>
       {LUXURY_ASSETS.map(asset => {
         const isOwned = ownedLuxury.includes(asset.id)
         const canAfford = cash >= asset.basePrice

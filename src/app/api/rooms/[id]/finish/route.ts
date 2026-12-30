@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth'
 import { db } from '@/db'
 import { rooms, roomPlayers, roomResults } from '@/db/schema'
-import { eq, and } from 'drizzle-orm'
+import { eq, and, ne } from 'drizzle-orm'
 
 export async function POST(
   request: Request,
@@ -83,11 +83,10 @@ export async function POST(
       })
       .where(and(eq(roomPlayers.roomId, id), eq(roomPlayers.userId, user.id)))
 
-    // Recompute ranks after every submission
-    const allResults = await db
-      .select()
-      .from(roomResults)
-      .where(eq(roomResults.roomId, id))
+    const [allResults, activePlayers] = await db.batch([
+      db.select().from(roomResults).where(eq(roomResults.roomId, id)),
+      db.select({ status: roomPlayers.status }).from(roomPlayers).where(and(eq(roomPlayers.roomId, id), ne(roomPlayers.status, 'left'))),
+    ])
 
     const sorted = [...allResults].sort((a, b) => {
       if (b.finalNetWorth !== a.finalNetWorth) return b.finalNetWorth - a.finalNetWorth
@@ -96,35 +95,44 @@ export async function POST(
     })
 
     let currentRank = 1
+    const rankMap = new Map<string, number>()
+    const updates = []
     for (let i = 0; i < sorted.length; i++) {
       if (i > 0 && (
         sorted[i].finalNetWorth !== sorted[i - 1].finalNetWorth ||
         (sorted[i].daysSurvived ?? 0) !== (sorted[i - 1].daysSurvived ?? 0) ||
         Number(sorted[i].profitPercent ?? 0) !== Number(sorted[i - 1].profitPercent ?? 0)
       )) {
-        currentRank++
+        currentRank = i + 1
       }
-      await db
-        .update(roomResults)
-        .set({ rank: currentRank })
-        .where(eq(roomResults.id, sorted[i].id))
+      rankMap.set(sorted[i].id, currentRank)
+      updates.push(
+        db.update(roomResults).set({ rank: currentRank }).where(eq(roomResults.id, sorted[i].id))
+      )
     }
 
-    const updatedResults = await db
-      .select()
-      .from(roomResults)
-      .where(eq(roomResults.roomId, id))
+    const allFinished = activePlayers.length > 0 && activePlayers.every(p => p.status === 'finished')
+    if (allFinished) {
+      updates.push(
+        db.update(rooms).set({ status: 'finished', finishedAt: new Date() }).where(eq(rooms.id, id))
+      )
+    }
+
+    if (updates.length > 0) {
+      await db.batch(updates as [typeof updates[0], ...typeof updates])
+    }
 
     return NextResponse.json({
       success: true,
-      results: updatedResults.map(r => ({
+      roomStatus: allFinished ? 'finished' : undefined,
+      results: sorted.map(r => ({
         user_id: r.userId,
         username: r.username,
         final_net_worth: r.finalNetWorth,
         profit_percent: r.profitPercent,
         days_survived: r.daysSurvived,
         outcome: r.outcome,
-        rank: r.rank,
+        rank: rankMap.get(r.id) ?? r.rank,
       })),
     })
   } catch (error) {

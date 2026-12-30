@@ -1,12 +1,15 @@
 'use client'
 
 import { useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { GameDialog } from './ArcadePanel'
 import { useGame } from '@/hooks/useGame'
 import type { NewsItem, NewsLabelType } from '@/lib/game/types'
 import { newsCopy } from '@/lib/game/newsCopy'
 import { MILESTONES } from '@/lib/game/milestones'
 import { MilestoneBadge, MilestoneBanner } from './Milestone'
+
+const compactDollars = new Intl.NumberFormat('en-US', { notation: 'compact', style: 'currency', currency: 'USD' })
 
 const LABEL_PRIORITY: Record<NewsLabelType | 'undefined', number> = {
   breaking: 0,
@@ -88,7 +91,14 @@ export function NewsPanel() {
     activeMilestone,
     milestonePhase,
     selectedTheme,
-  } = useGame()
+  } = useGame(useShallow(state => ({
+    day: state.day,
+    todayNews: state.todayNews,
+    rumors: state.rumors,
+    activeMilestone: state.activeMilestone,
+    milestonePhase: state.milestonePhase,
+    selectedTheme: state.selectedTheme,
+  })))
   const isArcade = selectedTheme === 'arcade'
   const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
   const isRetro2 = selectedTheme === 'retro2'
@@ -137,14 +147,19 @@ export function NewsPanel() {
 
   const panelTheme = isArcade ? 'arcade-news arcade-frame' : `text-[13px] md:text-[15px] leading-snug px-3 py-2 md:px-4 relative h-[clamp(137px,17dvh,158px)] ${
     isBloomberg
-      ? 'bg-black border-b md:border-b-0 border-[#333333] border-l-[3px] border-l-[#ff8c00]'
+      ? 'bg-black border-b border-[#333333] border-l-[3px] border-l-[#ff8c00]'
       : isModern3
-        ? 'border-l-[3px] border-l-[#00d4aa] bg-gradient-to-r from-[rgba(0,212,170,0.08)] to-[#0a0d10] rounded-r mx-2 md:mx-0 md:rounded-none md:border-l-0'
-        : 'border-b md:border-b-0 border-mh-border border-l-[3px] border-l-mh-accent-blue bg-[#0a0d10]'
+        ? 'border-l-[3px] border-l-[#00d4aa] bg-gradient-to-r from-[rgba(0,212,170,0.08)] to-[#0a0d10] rounded-r mx-2'
+        : 'border-b border-mh-border border-l-[3px] border-l-mh-accent-blue bg-[#0a0d10]'
   }`
 
   return (
     <>
+      {milestone && (
+        <div role="status" aria-live="polite" className="sr-only">
+          {compactDollars.format(milestone.threshold)} milestone reached. {milestone.title} · {milestone.scarcityMessage}
+        </div>
+      )}
       <button
         type="button"
         id="tutorial-news"
@@ -159,7 +174,7 @@ export function NewsPanel() {
           key={day}
           className="news-feed min-h-0 w-full space-y-1 overflow-y-auto overflow-x-hidden overscroll-y-contain touch-pan-y break-words"
         >
-          {milestone && <MilestoneBadge milestone={milestone} />}
+          {milestone && milestonePhase !== 'idle' && <MilestoneBadge milestone={milestone} />}
           {ordered.map(renderNews)}
           {ordered.length === 0 && milestonePhase === 'idle' && (
             <span className="block text-mh-text-dim italic">
@@ -176,7 +191,7 @@ export function NewsPanel() {
           </span>
         )}
         {milestone && milestonePhase === 'takeover' && (
-          <MilestoneBanner key={milestone.id} milestone={milestone} />
+          <MilestoneBanner key={milestone.id} milestone={milestone} isArcade={isArcade} />
         )}
       </button>
       {reading && <NewsReader day={day} items={ordered} onClose={() => setReading(false)} />}

@@ -5,6 +5,7 @@ import { getSessionUser } from '@/lib/auth'
 import { db } from '@/db'
 import { rooms, roomPlayers, roomResults, profiles } from '@/db/schema'
 import { eq, and, count, ne } from 'drizzle-orm'
+import { validateUsername } from '@/lib/usernames'
 
 export async function POST(request: Request) {
   try {
@@ -32,23 +33,27 @@ export async function POST(request: Request) {
     let username = profileResult[0]?.username
 
     // If profile has no username but one was sent in the request, verify availability before syncing it
-    if (!username && normalizedRequestUsername && /^[a-z0-9_]{3,15}$/.test(normalizedRequestUsername)) {
+    if (!username && normalizedRequestUsername) {
+      const check = validateUsername(normalizedRequestUsername)
+      if (!check.valid) {
+        return NextResponse.json({ error: check.reason }, { status: 400 })
+      }
       const existingOwner = await db
         .select({ id: profiles.id })
         .from(profiles)
-        .where(eq(profiles.username, normalizedRequestUsername))
+        .where(eq(profiles.username, check.normalized))
         .limit(1)
       if (existingOwner.length > 0 && existingOwner[0].id !== user.id) {
         return NextResponse.json({ error: 'Username already taken' }, { status: 409 })
       }
       await db
         .insert(profiles)
-        .values({ id: user.id, username: normalizedRequestUsername })
+        .values({ id: user.id, username: check.normalized })
         .onConflictDoUpdate({
           target: profiles.id,
-          set: { username: normalizedRequestUsername },
+          set: { username: check.normalized },
         })
-      username = normalizedRequestUsername
+      username = check.normalized
     }
 
     if (!username) {

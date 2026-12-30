@@ -5,6 +5,7 @@ import { getSessionUser } from '@/lib/auth'
 import { db } from '@/db'
 import { rooms, roomPlayers, profiles } from '@/db/schema'
 import { eq } from 'drizzle-orm'
+import { validateUsername } from '@/lib/usernames'
 
 const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // no I, O, 0, 1
 
@@ -29,31 +30,48 @@ export async function POST(request: Request) {
     const startingDebt = typeof body.startingDebt === 'number' && body.startingDebt >= 0 ? body.startingDebt : 50_000
 
     const profileResult = await db
-      .select({ username: profiles.username })
+      .select({ username: profiles.username, tier: profiles.tier, gamesPlayedToday: profiles.gamesPlayedToday, lastPlayedDate: profiles.lastPlayedDate })
       .from(profiles)
       .where(eq(profiles.id, user.id))
       .limit(1)
 
-    let username = profileResult[0]?.username
+    const userProfile = profileResult[0]
+    let username = userProfile?.username
+
+    if (duration > 30 && userProfile?.tier !== 'pro') {
+      return NextResponse.json({ error: 'Pro required for 45 and 60-day rooms' }, { status: 403 })
+    }
+
+    if (userProfile?.tier !== 'pro') {
+      const today = new Date().toISOString().split('T')[0]
+      const lastPlayed = userProfile?.lastPlayedDate?.split('T')[0] ?? ''
+      if (lastPlayed === today && (userProfile?.gamesPlayedToday ?? 0) >= 1) {
+        return NextResponse.json({ error: 'Daily game limit reached' }, { status: 429 })
+      }
+    }
 
     // If profile has no username but one was sent in the request, verify availability before syncing it
-    if (!username && requestUsername && /^[a-z0-9_]{3,15}$/.test(requestUsername)) {
+    if (!username && requestUsername) {
+      const check = validateUsername(requestUsername)
+      if (!check.valid) {
+        return NextResponse.json({ error: check.reason }, { status: 400 })
+      }
       const existingOwner = await db
         .select({ id: profiles.id })
         .from(profiles)
-        .where(eq(profiles.username, requestUsername))
+        .where(eq(profiles.username, check.normalized))
         .limit(1)
       if (existingOwner.length > 0 && existingOwner[0].id !== user.id) {
         return NextResponse.json({ error: 'Username already taken' }, { status: 409 })
       }
       await db
         .insert(profiles)
-        .values({ id: user.id, username: requestUsername })
+        .values({ id: user.id, username: check.normalized })
         .onConflictDoUpdate({
           target: profiles.id,
-          set: { username: requestUsername },
+          set: { username: check.normalized },
         })
-      username = requestUsername
+      username = check.normalized
     }
 
     if (!username) {

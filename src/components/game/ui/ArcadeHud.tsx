@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useGame } from '@/hooks/useGame'
 import { useRoom } from '@/hooks/useRoom'
 import { getBalances } from '@/lib/game/portfolio'
@@ -17,7 +18,23 @@ function balance(value: number) {
 }
 
 export function ArcadeHud({ onDebtClick }: { onDebtClick: () => void }) {
-  const game = useGame()
+  const game = useGame(useShallow(state => ({
+    day: state.day,
+    gameDuration: state.gameDuration,
+    cash: state.cash,
+    creditCardDebt: state.creditCardDebt,
+    previousDayNetWorth: state.previousDayNetWorth,
+    setShowPortfolio: state.setShowPortfolio,
+    prices: state.prices,
+    lifestylePrices: state.lifestylePrices,
+    trustFundBalance: state.trustFundBalance,
+    holdings: state.holdings,
+    leveragedPositions: state.leveragedPositions,
+    shortPositions: state.shortPositions,
+    activeInvestments: state.activeInvestments,
+    ownedLifestyle: state.ownedLifestyle,
+    ownedLuxury: state.ownedLuxury,
+  })))
   const { day, gameDuration, cash, creditCardDebt, previousDayNetWorth, setShowPortfolio } = game
   const roomCode = useRoom(state => state.roomCode)
   const { netWorth, portfolio } = getBalances(game)
@@ -64,7 +81,7 @@ export function ArcadeHud({ onDebtClick }: { onDebtClick: () => void }) {
       </header>
       <div className="arcade-stats">
         <div className="arcade-frame" id="tutorial-cash">CASH<span>{balance(cash)}</span></div>
-        <button className="arcade-frame" id="tutorial-debt" onClick={onDebtClick}>
+        <button className="arcade-frame" id="tutorial-debt" aria-haspopup="dialog" onClick={onDebtClick}>
           DEBT<span>{balance(creditCardDebt)}</span>
         </button>
         <button className="arcade-frame" aria-haspopup="dialog" onClick={() => setShowPortfolio(true)}>

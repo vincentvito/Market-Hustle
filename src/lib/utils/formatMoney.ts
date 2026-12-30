@@ -20,7 +20,7 @@ export function formatNetWorth(value: number): { text: string; sizeClass: string
   // Normalize -0 to 0
   const v = Object.is(value, -0) ? 0 : value
   const text = `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-US')}`
-  const digits = Math.abs(value).toString().length
+  const digits = Math.floor(Math.abs(v)).toString().length
 
   // Dynamic sizing based on digit count
   if (digits >= 13) return { text, sizeClass: 'text-lg' }      // Trillions

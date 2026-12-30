@@ -41,11 +41,15 @@ export function EndGameCoordinator() {
 
   const roomId = useRoom(state => state.roomId)
   const roomStartingCash = useRoom(state => state.roomSettings?.startingCash)
+  const roomStartingDebt = useRoom(state => state.roomSettings?.startingDebt)
   const roomCode = useRoom(state => state.roomCode)
   const roomStatus = useRoom(state => state.roomStatus)
   const submitRoomResult = useRoom(state => state.submitResult)
   const returnToHub = useRoom(state => state.returnToHub)
   const roomSubmittedRef = useRef(false)
+  const baseCapital = roomId && roomStartingCash !== undefined
+    ? (roomStartingCash - (roomStartingDebt ?? 0)) || STARTING_CAPITAL
+    : STARTING_CAPITAL
 
   const [showAuthModal, setShowAuthModal] = useState(false)
   const [showProDialog, setShowProDialog] = useState(false)
@@ -82,16 +86,16 @@ export function EndGameCoordinator() {
     const nw = getNetWorth()
     submitRoomResult({
       finalNetWorth: Math.round(nw),
-      profitPercent: (nw / STARTING_CAPITAL * 100) || 0,
+      profitPercent: (nw / baseCapital * 100) || 0,
       daysSurvived: screen === 'win' ? gameDuration : day,
       outcome: screen === 'win' ? 'win' : gameOverReason,
       username: username || 'unknown',
     })
-  }, [roomId, submitRoomResult, getNetWorth, screen, gameDuration, day, gameOverReason, username])
+  }, [roomId, submitRoomResult, getNetWorth, screen, gameDuration, day, gameOverReason, username, baseCapital])
 
   const outcome = screen === 'win' ? 'win' : gameOverReason === 'BREAK_EVEN' ? 'draw' : 'loss'
   const netWorth = getNetWorth()
-  const profitPercent = (netWorth / STARTING_CAPITAL * 100) || 0
+  const profitPercent = (netWorth / baseCapital * 100) || 0
   const daysSurvived = outcome === 'win' ? gameDuration : day
   const reason = outcome === 'win' ? 'WIN' : gameOverReason
   const canPlayAgain = gamesRemaining > 0

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { AssetSprite } from '../ui/AssetSprite'
 import { useGame } from '@/hooks/useGame'
+import { getAvailableCash } from '@/lib/game/portfolio'
 import { capture } from '@/lib/posthog'
 import { resolveRoulette } from '@/lib/game/encounters'
 import type { EncounterResult } from '@/lib/game/encounters'
@@ -37,8 +38,20 @@ function RouletteSpinner({
     resultRef.current = result
     const targetNumber = result.spinResult ?? 0
 
-    let intervalId: NodeJS.Timeout
-    let timeoutId: NodeJS.Timeout
+    const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reducedMotion) {
+      setDisplayNumber(targetNumber)
+      setPhase('done')
+      const doneTimer = setTimeout(() => {
+        if (resultRef.current) onSpinComplete(resultRef.current)
+      }, 250)
+      return () => clearTimeout(doneTimer)
+    }
+
+    let intervalId: ReturnType<typeof setInterval> | undefined
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
+    let stepTimer: ReturnType<typeof setTimeout> | undefined
+    let disposed = false
     const currentSpeed = 50
 
     const tick = () => {
@@ -48,23 +61,25 @@ function RouletteSpinner({
     intervalId = setInterval(tick, currentSpeed)
 
     timeoutId = setTimeout(() => {
+      if (disposed) return
       setPhase('slowing')
-      clearInterval(intervalId)
+      if (intervalId) clearInterval(intervalId)
 
       let slowTicks = 0
       const maxSlowTicks = 12
       const speeds = [80, 100, 130, 170, 220, 280, 350, 430, 520, 620, 730, 850]
 
       const slowTick = () => {
+        if (disposed) return
         if (slowTicks < maxSlowTicks - 1) {
           setDisplayNumber(Math.floor(Math.random() * 37))
           slowTicks++
-          setTimeout(slowTick, speeds[slowTicks] || 500)
+          stepTimer = setTimeout(slowTick, speeds[slowTicks] || 500)
         } else {
           setDisplayNumber(targetNumber)
           setPhase('done')
-          setTimeout(() => {
-            if (resultRef.current) {
+          stepTimer = setTimeout(() => {
+            if (!disposed && resultRef.current) {
               onSpinComplete(resultRef.current)
             }
           }, 800)
@@ -75,8 +90,10 @@ function RouletteSpinner({
     }, 1000)
 
     return () => {
-      clearInterval(intervalId)
-      clearTimeout(timeoutId)
+      disposed = true
+      if (intervalId) clearInterval(intervalId)
+      if (timeoutId) clearTimeout(timeoutId)
+      if (stepTimer) clearTimeout(stepTimer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [betAmount, selectedColor, onSpinComplete])
@@ -118,32 +135,52 @@ interface CasinoRouletteProps {
 }
 
 export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
-  const { cash, applyCasinoResult, selectedTheme } = useGame()
+  const { cash, shortPositions, applyCasinoResult, selectedTheme } = useGame()
+  const availableCash = getAvailableCash({ cash, shortPositions })
   const isRetro2 = selectedTheme === 'retro2'
 
   const [step, setStep] = useState<'bet' | 'color' | 'spinning' | 'result'>('bet')
   const [bet, setBet] = useState(0)
   const [color, setColor] = useState<RouletteColor | null>(null)
   const [result, setResult] = useState<EncounterResult | null>(null)
+  const committedBetRef = useRef(0)
+
+  useEffect(() => {
+    return () => {
+      if (committedBetRef.current > 0) {
+        const lostBet = committedBetRef.current
+        committedBetRef.current = 0
+        // Already deducted upfront; nothing to refund when leaving mid-spin.
+        void lostBet
+      }
+    }
+  }, [])
 
   const handleBet = (amount: number) => {
+    if (amount <= 0 || amount > availableCash) return
     setBet(amount)
     setStep('color')
   }
 
   const handleColor = (c: RouletteColor) => {
+    if (bet <= 0 || bet > availableCash) return
+    applyCasinoResult(-bet)
+    committedBetRef.current = bet
     setColor(c)
     setStep('spinning')
   }
 
   const handleSpinComplete = useCallback((r: EncounterResult) => {
+    const wager = committedBetRef.current || bet
+    committedBetRef.current = 0
     setResult(r)
-    applyCasinoResult(r.cashChange ?? 0)
-    capture('casino_game_played', { game: 'roulette', bet, cash_delta: r.cashChange ?? 0 })
+    applyCasinoResult((r.cashChange ?? 0) + wager)
+    capture('casino_game_played', { game: 'roulette', bet: wager, cash_delta: r.cashChange ?? 0 })
     setStep('result')
   }, [applyCasinoResult, bet])
 
   const handlePlayAgain = () => {
+    committedBetRef.current = 0
     setStep('bet')
     setBet(0)
     setColor(null)
@@ -156,7 +193,7 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
     { label: '$100K', value: 100000 },
     { label: '$500K', value: 500000 },
     { label: '$1M', value: 1000000 },
-    { label: 'ALL IN', value: Math.floor(cash) },
+    { label: 'ALL IN', value: Math.floor(availableCash) },
   ]
 
   if (step === 'spinning' && color) {
@@ -254,7 +291,7 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
               className="w-full py-4 rounded-lg font-bold text-lg bg-green-700 hover:bg-green-600 text-white cursor-pointer transition-all border-2 border-green-500"
             >
               🟢 ZERO
-              <div className="text-xs font-normal opacity-80">2.7% — 35x payout</div>
+              <div className="text-xs font-normal opacity-80">2.7% — 35:1 payout</div>
             </button>
           </div>
 

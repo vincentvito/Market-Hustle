@@ -511,6 +511,9 @@ export interface PendingEncounter {
   rouletteBet?: number
   // If true, don't call nextDay() after resolving (encounter was triggered mid-day from story arc)
   skipNextDayOnResolve?: boolean
+  // Persist rolled outcome immediately so reloading cannot save-scum encounters.
+  resolvedResult?: EncounterResult
+  resolvedShitcoin?: { outcome: 'moon' | 'rug'; profit: number } | null
 }
 
 // Pending liquidation (forced asset sale for SEC/Divorce/Tax, or voluntary for startup investment)
@@ -522,6 +525,7 @@ export interface PendingLiquidation {
   encounterState?: EncounterState  // Pre-computed updated state
   startupInvestmentAmount?: number  // Amount to invest after liquidation (startup_investment only)
   startupOffer?: Startup  // The startup offer to invest in after liquidation
+  skipNextDayOnResolve?: boolean
 }
 
 // Encounter resolution result
@@ -654,6 +658,8 @@ export interface OwnedLifestyleItem {
   assetId: string
   purchasePrice: number
   purchaseDay: number
+  // Discount multiplier applied at purchase (e.g., 0.8 when Mega Yacht is owned).
+  discountMultiplier?: number
 }
 
 // PE Exit Offer (Acquisition or IPO opportunity)

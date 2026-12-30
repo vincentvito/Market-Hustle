@@ -49,13 +49,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true, deduplicated: true })
   }
 
+  const obj = event.data.object as { id?: string } | undefined
   await db
     .insert(webhookEvents)
     .values({
       id: event.id,
       eventType: event.type,
       status: 'received',
-      payload: body,
+      payload: JSON.stringify({ id: event.id, type: event.type, objectId: obj?.id ?? null }),
     })
     .onConflictDoNothing()
 
@@ -161,20 +162,9 @@ export async function POST(request: NextRequest) {
       .set({ status: 'failed', error: message })
       .where(eq(webhookEvents.id, event.id))
 
-    const isTransient =
-      message.includes('ECONNREFUSED') ||
-      message.includes('timeout') ||
-      message.includes('ENOTFOUND') ||
-      message.includes('database') ||
-      message.includes('connection')
-
-    if (isTransient) {
-      return NextResponse.json(
-        { error: `Webhook handler failed: ${message}` },
-        { status: 500 }
-      )
-    }
-
-    return NextResponse.json({ received: true, error: message })
+    return NextResponse.json(
+      { error: `Webhook handler failed: ${message}` },
+      { status: 500 }
+    )
   }
 }

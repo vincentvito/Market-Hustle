@@ -4,6 +4,7 @@ import Stripe from 'stripe'
 import { isMarketHustleSession } from '../src/lib/stripe/fulfill'
 import { stripeCryptoProvider } from '../src/lib/stripe/server'
 import { rateLimit } from '../src/lib/rate-limit'
+import { validateUsername } from '../src/lib/usernames'
 
 function sanitizeReturnPath(rawNext: string | null | undefined): string {
   const value = rawNext || '/'
@@ -117,5 +118,36 @@ describe('rateLimit', () => {
     await new Promise((r) => setTimeout(r, 150))
     const afterExpiry = rateLimit(key, { limit: 2, windowMs: 120, tier: 'unit' })
     assert.equal(afterExpiry.allowed, true)
+  })
+
+  it('caps tracked keys at 5,000 via eviction without breaking fresh keys', () => {
+    const prefix = `evict-${Date.now()}`
+    for (let i = 0; i < 5_200; i++) {
+      const res = rateLimit(`${prefix}-${i}`, { limit: 5, windowMs: 60_000, tier: 'evict' })
+      assert.equal(res.allowed, true)
+    }
+    // Oldest key should have been evicted and start a fresh window
+    const oldest = rateLimit(`${prefix}-0`, { limit: 5, windowMs: 60_000, tier: 'evict' })
+    assert.equal(oldest.allowed, true)
+    assert.equal(oldest.remaining, 4)
+  })
+})
+
+describe('validateUsername', () => {
+  it('accepts valid usernames and normalizes case/whitespace', () => {
+    assert.deepEqual(validateUsername('  Trader_42  '), { valid: true, normalized: 'trader_42' })
+    assert.deepEqual(validateUsername('abc'), { valid: true, normalized: 'abc' })
+    assert.deepEqual(validateUsername('a12345678901234'), { valid: true, normalized: 'a12345678901234' })
+  })
+
+  it('rejects reserved names, invalid characters, and out-of-range lengths', () => {
+    assert.equal(validateUsername('admin').valid, false)
+    assert.equal(validateUsername('Official').valid, false)
+    assert.equal(validateUsername('ab').valid, false)
+    assert.equal(validateUsername('this_username_is_way_too_long').valid, false)
+    assert.equal(validateUsername('bad-name').valid, false)
+    assert.equal(validateUsername('bad name').valid, false)
+    assert.equal(validateUsername('').valid, false)
+    assert.equal(validateUsername(null).valid, false)
   })
 })

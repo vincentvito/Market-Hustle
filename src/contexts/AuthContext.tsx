@@ -39,7 +39,7 @@ interface AuthContextType {
   sendOtp: (email: string) => Promise<{ error: Error | null }>
   verifyOtp: (email: string, token: string) => Promise<{ error: Error | null }>
   signOut: () => Promise<void>
-  refreshProfile: () => Promise<void>
+  refreshProfile: () => Promise<Profile | null>
   updateSettings: (settings: { theme?: string; duration?: number }) => Promise<void>
   migrateLocalStats: () => Promise<void>
   incrementGamesPlayed: () => Promise<void>
@@ -149,12 +149,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!cancelledRef.current) setProfileLoading(false)
   }, [fetchProfile, migrateLocalStats])
 
-  const refreshProfile = useCallback(async () => {
-    if (!user) return
+  const refreshProfile = useCallback(async (): Promise<Profile | null> => {
+    if (!user) return null
     const profileData = await fetchProfile()
     if (profileData) {
       setProfile(profileData)
     }
+    return profileData
   }, [user, fetchProfile])
 
   useEffect(() => {

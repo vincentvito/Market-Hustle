@@ -442,7 +442,7 @@ export const LUXURY_ASSETS: LuxuryAsset[] = [
     basePrice: 80_000_000,
     dailyCost: 800_000,
     description: '85m custom build. Helicopter pad. Submarine bay.',
-    passiveBenefit: '-15% PE prices',
+    passiveBenefit: '-20% PE prices',
   },
   {
     id: 'ferrari_f1_team',

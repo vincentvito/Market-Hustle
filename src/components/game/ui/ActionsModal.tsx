@@ -13,8 +13,15 @@ const TABS = [
 ] as const
 
 export function ActionsModal() {
-  const { showActionsModal, activeActionsTab, setShowActionsModal, setActiveActionsTab } = useGame()
+  const showActionsModal = useGame(state => state.showActionsModal)
   if (!showActionsModal) return null
+  return <ActionsDialog />
+}
+
+function ActionsDialog() {
+  const activeActionsTab = useGame(state => state.activeActionsTab)
+  const setShowActionsModal = useGame(state => state.setShowActionsModal)
+  const setActiveActionsTab = useGame(state => state.setActiveActionsTab)
   const { art, Content } = TABS.find(tab => tab.id === activeActionsTab) ?? TABS[0]
 
   return (

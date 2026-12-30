@@ -20,7 +20,8 @@ export function calculateMomentum(
   peakNetWorth: number,
   recentPerformance: number[]
 ): PlayerMomentum {
-  const overallReturn = (currentNetWorth - initialNetWorth) / initialNetWorth
+  const returnDenominator = Math.max(50_000, Math.abs(initialNetWorth))
+  const overallReturn = (currentNetWorth - initialNetWorth) / returnDenominator
   const distanceFromPeak = peakNetWorth > 0
     ? (peakNetWorth - currentNetWorth) / peakNetWorth
     : 0

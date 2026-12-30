@@ -23,7 +23,7 @@
 
 [data-theme="arcade"] .scanlines { opacity: .24; }
 :root {
-  --pixel: "Jersey 10", monospace;
+  --pixel: var(--font-jersey-10), "Jersey 10", monospace;
   --mint: #5fffc9;
   --ink: #030d21;
   --cream: #fff7da;
@@ -141,7 +141,9 @@
 .arcade-menu button:active { transform: translateY(2px); }
 .arcade-account { margin-top: clamp(10px, 2.5dvh, 24px); }
 .arcade-signin {
-  min-height: 36px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   padding: 0 20px;
   font: 400 21px/1 var(--pixel);
   letter-spacing: .08em;

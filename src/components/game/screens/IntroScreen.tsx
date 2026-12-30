@@ -63,6 +63,14 @@ export function IntroScreen({ onResume }: { onResume?: () => void }) {
   const scene = SCENES[index]
   const last = index === SCENES.length - 1
 
+  useEffect(() => {
+    for (const src of ['/arcade/after.webp', '/arcade/sprites.webp', '/arcade/news.webp']) {
+      const img = new Image()
+      img.src = src
+    }
+    void import('./GameScreen')
+  }, [])
+
   const play = useCallback(() => {
     try { localStorage.setItem(INTRO_SEEN_KEY, INTRO_VERSION) } catch {}
     if (onResume) onResume()

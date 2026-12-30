@@ -85,7 +85,7 @@ export const ENCOUNTERS: Record<EncounterType, EncounterDefinition> = {
     description: "A 'medical professional' approaches you in a dark alley. Business has been slow and they're paying top dollar for organs.",
     flavor: '"You have two kidneys, you only need one... probably."',
     choices: [
-      { label: 'SELL IT', description: '$12K cash, 25% chance of dying on the table' },
+      { label: 'SELL IT', description: '$22K cash, 25% chance of dying on the table' },
       { label: 'KEEP IT', description: 'Stay intact, stay broke' },
     ],
     maxPerGame: 1,
@@ -228,6 +228,14 @@ export function rollForEncounter(
   const lateGameThreshold = Math.floor(gameLength * 0.67)
   if (state.encounterCount === 0 && day > midGameThreshold) triggerChance = 0.15
   if (state.encounterCount === 0 && day > lateGameThreshold) triggerChance = 0.25
+
+  // High spouse suspicion elevates divorce odds independently of the random pool.
+  if (available.includes('divorce') && wifeSuspicion >= 40) {
+    const divorceProb = 0.25 * Math.pow(wifeSuspicion / 100, 2)
+    if (Math.random() < divorceProb) {
+      return 'divorce'
+    }
+  }
 
   if (Math.random() >= triggerChance) return null
 

@@ -7,9 +7,13 @@ import { GIFTS } from '@/lib/game/gifts'
 import { formatCompact } from '@/lib/utils/formatMoney'
 
 export function GiftsModal() {
-  const { showGiftsModal, setShowGiftsModal, wifeSuspicion, wifeSuspicionFrozenUntilDay, day, cash, buyGift } = useGame()
-
+  const showGiftsModal = useGame(state => state.showGiftsModal)
   if (!showGiftsModal) return null
+  return <GiftsDialog />
+}
+
+function GiftsDialog() {
+  const { setShowGiftsModal, wifeSuspicion, wifeSuspicionFrozenUntilDay, day, cash, buyGift } = useGame()
 
   // Color-coded warnings based on suspicion level
   const getSuspicionColor = (suspicion: number) => {

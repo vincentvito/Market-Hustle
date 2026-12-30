@@ -52,27 +52,39 @@ export async function POST(
       return NextResponse.json({ error: 'Already playing' }, { status: 400 })
     }
 
-    await db
-      .update(roomPlayers)
-      .set({ status: 'playing', currentDay: 0, currentNetWorth: 50_000 })
-      .where(eq(roomPlayers.id, player.id))
-
-    // If room is still in lobby (first player to start), transition to playing
-    if (room.status === 'lobby') {
-      await db
-        .update(rooms)
-        .set({ status: 'playing', startedAt: new Date() })
-        .where(eq(rooms.id, id))
-    }
-
     let startingCash = 50_000
     let startingDebt = 50_000
+    let seed: number | undefined
     if (room.scenarioData) {
       try {
         const sd = JSON.parse(room.scenarioData)
         if (typeof sd.startingCash === 'number') startingCash = sd.startingCash
         if (typeof sd.startingDebt === 'number') startingDebt = sd.startingDebt
+        if (typeof sd.seed === 'number' && Number.isInteger(sd.seed)) seed = sd.seed
       } catch { /* ignore */ }
+    }
+
+    // Generate one shared scenario seed when the room starts so every player trades the same market.
+    const updates: Partial<{ status: string; startedAt: Date; scenarioData: string }> = {}
+    if (room.status === 'lobby') {
+      updates.status = 'playing'
+      updates.startedAt = new Date()
+    }
+    if (seed === undefined && room.gameDuration === 30) {
+      seed = Math.floor(Math.random() * 0x7fffffff) + 1
+      updates.scenarioData = JSON.stringify({ startingCash, startingDebt, seed })
+    }
+
+    await db
+      .update(roomPlayers)
+      .set({ status: 'playing', currentDay: 0, currentNetWorth: startingCash - startingDebt })
+      .where(eq(roomPlayers.id, player.id))
+
+    if (Object.keys(updates).length > 0) {
+      await db
+        .update(rooms)
+        .set(updates)
+        .where(eq(rooms.id, id))
     }
 
     return NextResponse.json({
@@ -81,6 +93,7 @@ export async function POST(
         game_duration: room.gameDuration,
         starting_cash: startingCash,
         starting_debt: startingDebt,
+        seed,
       },
     })
   } catch (error) {

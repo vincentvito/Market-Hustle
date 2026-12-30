@@ -71,46 +71,52 @@ function RouletteSpinner({
     resultRef.current = result
     const targetNumber = result.spinResult ?? 0
 
-    let intervalId: NodeJS.Timeout
-    let timeoutId: NodeJS.Timeout
-    let currentSpeed = 50 // Start fast (50ms per number)
+    const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reducedMotion) {
+      setDisplayNumber(targetNumber)
+      setPhase('done')
+      const doneTimer = setTimeout(() => {
+        if (resultRef.current) onSpinComplete(resultRef.current)
+      }, 250)
+      return () => clearTimeout(doneTimer)
+    }
+
+    let intervalId: ReturnType<typeof setInterval> | undefined
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
+    let stepTimer: ReturnType<typeof setTimeout> | undefined
+    let disposed = false
+    const currentSpeed = 50
     let tickCount = 0
 
     const tick = () => {
-      // Generate random number during spin
       if (phase === 'fast' || tickCount < 30) {
         setDisplayNumber(Math.floor(Math.random() * 37))
       }
       tickCount++
     }
 
-    // Fast phase: ~1 second of rapid cycling
     intervalId = setInterval(tick, currentSpeed)
 
-    // After 1 second, start slowing down
     timeoutId = setTimeout(() => {
+      if (disposed) return
       setPhase('slowing')
-      clearInterval(intervalId)
+      if (intervalId) clearInterval(intervalId)
 
-      // Slowing phase: progressively slower intervals
       let slowTicks = 0
       const maxSlowTicks = 12
       const speeds = [80, 100, 130, 170, 220, 280, 350, 430, 520, 620, 730, 850]
 
       const slowTick = () => {
+        if (disposed) return
         if (slowTicks < maxSlowTicks - 1) {
-          // Show random numbers while slowing
           setDisplayNumber(Math.floor(Math.random() * 37))
           slowTicks++
-          setTimeout(slowTick, speeds[slowTicks] || 500)
+          stepTimer = setTimeout(slowTick, speeds[slowTicks] || 500)
         } else {
-          // Final tick: land on the actual result
           setDisplayNumber(targetNumber)
           setPhase('done')
-
-          // Brief pause then show result
-          setTimeout(() => {
-            if (resultRef.current) {
+          stepTimer = setTimeout(() => {
+            if (!disposed && resultRef.current) {
               onSpinComplete(resultRef.current)
             }
           }, 800)
@@ -121,8 +127,10 @@ function RouletteSpinner({
     }, 1000)
 
     return () => {
-      clearInterval(intervalId)
-      clearTimeout(timeoutId)
+      disposed = true
+      if (intervalId) clearInterval(intervalId)
+      if (timeoutId) clearTimeout(timeoutId)
+      if (stepTimer) clearTimeout(stepTimer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [betAmount, selectedColor, onSpinComplete])
@@ -195,9 +203,25 @@ export function EncounterPopup() {
     ? getDivorceDescription(encounterState.divorceCount)
     : encounter.description
 
+  const activeResult = encounterResult ?? pendingEncounter?.resolvedResult ?? null
+  const activeShitcoin = pendingShitcoinData ?? pendingEncounter?.resolvedShitcoin ?? null
+
+  const persistResult = (result: EncounterResult, shitcoin?: { outcome: 'moon' | 'rug'; profit: number } | null) => {
+    setEncounterResult(result)
+    if (shitcoin !== undefined) setPendingShitcoinData(shitcoin)
+    if (pendingEncounter) {
+      useGame.setState({
+        pendingEncounter: {
+          ...pendingEncounter,
+          resolvedResult: result,
+          ...(shitcoin !== undefined ? { resolvedShitcoin: shitcoin } : {}),
+        },
+      })
+    }
+  }
+
   const handleChoice = (choiceIndex: 0 | 1) => {
     if (pendingEncounter.type === 'roulette' && choiceIndex === 0) {
-      // Start roulette flow
       setRouletteStep('bet')
       return
     }
@@ -233,13 +257,15 @@ export function EncounterPopup() {
         result = { headline: 'Encounter resolved' }
     }
 
-    setEncounterResult(result)
+    persistResult(result)
   }
 
   const handleRouletteBet = (amount: number) => {
     setRouletteBet(amount)
-    setRouletteStep('color')
+    setStepRoulette('color')
   }
+
+  const setStepRoulette = setRouletteStep
 
   const handleRouletteColor = (color: RouletteColor) => {
     setRouletteColor(color)
@@ -248,16 +274,16 @@ export function EncounterPopup() {
 
   const handleRouletteDecline = () => {
     const result = resolveRoulette('decline', null, 0)
-    setEncounterResult(result)
+    persistResult(result)
   }
 
   const handleSpinComplete = (result: EncounterResult) => {
-    setEncounterResult(result)
+    persistResult(result)
   }
 
   const handleConfirm = () => {
-    if (encounterResult) {
-      confirmEncounterResult(encounterResult, pendingEncounter.type, pendingShitcoinData)
+    if (activeResult) {
+      confirmEncounterResult(activeResult, pendingEncounter.type, activeShitcoin)
       setEncounterResult(null)
       setPendingShitcoinData(null)
       setRouletteStep('choose')
@@ -266,12 +292,12 @@ export function EncounterPopup() {
     }
   }
 
-  const isWin = encounterResult ? (encounterResult.cashChange ?? 0) >= 0 && !encounterResult.gameOver && !encounterResult.liquidationRequired : false
+  const isWin = activeResult ? (activeResult.cashChange ?? 0) >= 0 && !activeResult.gameOver && !activeResult.liquidationRequired : false
 
-  if (encounterResult) {
+  if (activeResult) {
     return (
       <ResultScreen
-        result={encounterResult}
+        result={activeResult}
         encounterType={pendingEncounter.type}
         isWin={isWin}
         onConfirm={handleConfirm}
@@ -321,7 +347,7 @@ export function EncounterPopup() {
           {(['red', 'black', 'zero'] as const).map(color => (
             <button className="arcade-frame play-choice" key={color} data-bet={color} onClick={() => handleRouletteColor(color)}>
               <strong>{color}</strong>
-              {color === 'zero' ? '2.7% · 35× payout' : '48.6% · 2× payout'}
+              {color === 'zero' ? '2.7% · 35:1 payout' : '48.6% · 2× payout'}
             </button>
           ))}
           <button className="menu-link" onClick={() => setRouletteStep('bet')}>Change bet</button>

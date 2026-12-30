@@ -6,10 +6,12 @@ import {
   SECTOR_COOLOFF_BEATS, SECTOR_REBOUND_BEATS,
 } from '../src/lib/game/composer/fillers'
 import { EVENTS, QUIET_NEWS } from '../src/lib/game/events'
+import { EVENT_CHAINS } from '../src/lib/game/eventChains'
 import { newsCopy, outcomeTitle } from '../src/lib/game/newsCopy'
 import { SCHEDULED_EVENTS } from '../src/lib/game/scheduledEvents'
 import { getScriptedGame } from '../src/lib/game/scriptedGames'
 import { THEMED_SCENARIOS } from '../src/lib/game/scriptedGames/themedScenarios'
+import { STORIES } from '../src/lib/game/stories'
 
 test('opening games, scheduled releases and generated scenarios have short explanations', () => {
   const games = [...THEMED_SCENARIOS, ...[1, 2, 3].map(n => getScriptedGame(n)!)]
@@ -66,4 +68,53 @@ test('offers and account updates are distinct from market movements', () => {
   const sale = update('$YOURCOIN TO THE MOON: Your coin rose — +$78,000 profit')
   assert.match(sale.title, /profit of \$78,000/)
   assert.match(sale.summary, /cash balance/)
+})
+
+test('PE franchise income, presidential orders, story-arc prefixes, and chain/story updates format cleanly', () => {
+  const starWars = newsCopy({ headline: 'STAR WARS FRANCHISE INCOME: +$650,000,000', effects: {} })
+  assert.match(starWars.title, /\$650,000,000/)
+  assert.doesNotMatch(starWars.title, /^[A-Z\s:$+0-9,]+$/)
+  assert.match(starWars.summary, /your cash/i)
+
+  const pres = newsCopy({
+    headline: '🏛️ PRESIDENT PREPARING TO SIGN STRATEGIC BITCOIN RESERVE',
+    effects: {},
+    labelType: 'breaking',
+  })
+  assert.match(pres.title, /[a-z]/)
+  assert.match(pres.title, /Strategic Bitcoin Reserve/i)
+  assert.match(pres.summary, /[.?] .+\.$/)
+
+  const baseHeadline = 'WHISPERS: K STREET LOBBYISTS SCHEDULING URGENT MEETINGS WITH SENATE ARMED SERVICES COMMITTEE'
+  const peStoryArc = newsCopy({
+    headline: `🕵️ ${baseHeadline}`,
+    baseHeadline,
+    effects: {},
+    labelType: 'rumor',
+  })
+  assert.doesNotMatch(peStoryArc.title, /🕵️/)
+  assert.match(peStoryArc.summary, /K Street sources report/)
+  assert.ok(peStoryArc.analysis)
+
+  const deepfake = EVENT_CHAINS.find(c => c.id === 'chain_deepfake_ceo')!
+  assert.equal(deepfake.outcomes.length, 3)
+  for (const outcome of deepfake.outcomes) {
+    const copy = newsCopy({ headline: outcome.headline, effects: outcome.effects })
+    assert.match(copy.title, /[a-z]/, outcome.headline)
+    assert.match(copy.summary, /[.?] .+\.$/, outcome.headline)
+  }
+
+  const robotUnion = STORIES.find(s => s.id === 'story_robot_union')!
+  const robotHeadlines = [
+    robotUnion.stages[0].headline,
+    robotUnion.stages[1].branches!.positive.headline,
+    robotUnion.stages[1].branches!.negative.headline,
+    robotUnion.stages[2].branches!.positive.headline,
+    robotUnion.stages[2].branches!.negative.headline,
+  ]
+  for (const headline of robotHeadlines) {
+    const copy = newsCopy({ headline, effects: {} })
+    assert.match(copy.title, /[a-z]/, headline)
+    assert.match(copy.summary, /[.?] .+\.$/, headline)
+  }
 })

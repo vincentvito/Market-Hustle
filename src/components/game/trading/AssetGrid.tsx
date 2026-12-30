@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { ASSETS } from '@/lib/game/assets'
 import { LIFESTYLE_ASSETS } from '@/lib/game/lifestyleAssets'
 import { useGame } from '@/hooks/useGame'
@@ -12,7 +13,13 @@ import { LifestyleCatalog } from './LifestyleCatalog'
 type TabType = 'stocks' | 'properties' | 'private_equity'
 
 export function AssetGrid() {
-  const { selectAsset, selectedTheme, pendingLifestyleAssetId, pendingLuxuryAssetId } = useGame()
+  const { selectAsset, selectedTheme, pendingLifestyleAssetId } = useGame(
+    useShallow(state => ({
+      selectAsset: state.selectAsset,
+      selectedTheme: state.selectedTheme,
+      pendingLifestyleAssetId: state.pendingLifestyleAssetId,
+    }))
+  )
   const [activeTab, setActiveTab] = useState<TabType>('stocks')
 
   useEffect(() => {
@@ -24,10 +31,8 @@ export function AssetGrid() {
         setActiveTab('private_equity')
       }
     }
-    if (pendingLuxuryAssetId) {
-      setActiveTab('properties')
-    }
-  }, [pendingLifestyleAssetId, pendingLuxuryAssetId])
+  }, [pendingLifestyleAssetId])
+
   const isArcade = selectedTheme === 'arcade'
   const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
   const isModern3List = selectedTheme === 'modern3list'
@@ -96,48 +101,25 @@ export function AssetGrid() {
         ) : isModern3List ? (
           <AssetListView />
         ) : (
-          <>
-            <div className={`flex-1 min-h-0 lg:hidden overflow-auto grid grid-cols-3 ${
-              isBloomberg
-                ? 'gap-px bg-[#333333]'
-                : isRetro2
+          <div className={`flex-1 min-h-0 overflow-auto grid grid-cols-3 lg:grid-cols-4 ${
+            isBloomberg
+              ? 'gap-px bg-[#333333]'
+              : isRetro2
+                ? 'gap-1.5 p-1.5 bg-mh-bg'
+                : isModern3
                   ? 'gap-1.5 p-1.5 bg-mh-bg'
-                  : isModern3
-                    ? 'gap-1.5 p-1.5 bg-mh-bg'
-                    : 'gap-px bg-mh-border'
-            }`}>
-              {ASSETS.map((asset, index) => (
-                <AssetCell
-                  key={asset.id}
-                  asset={asset}
-                  onSelect={selectAsset}
-                  id={index === 0 ? 'tutorial-price-movement' : undefined}
-                  priceId={index === 0 ? 'tutorial-price-section' : undefined}
-                />
-              ))}
-            </div>
-            <div className={`hidden lg:flex flex-1 min-h-0 overflow-auto ${
-              isBloomberg
-                ? 'bg-[#333333]'
-                : isRetro2
-                  ? 'bg-mh-bg'
-                  : isModern3
-                    ? 'bg-mh-bg'
-                    : 'bg-mh-border'
-            }`}>
-              <div className={`grid lg:grid-cols-4 gap-2 p-2 w-full`}>
-                {ASSETS.map((asset, index) => (
-                  <AssetCell
-                    key={asset.id}
-                    asset={asset}
-                    onSelect={selectAsset}
-                    id={index === 0 ? 'tutorial-price-movement' : undefined}
-                    priceId={index === 0 ? 'tutorial-price-section' : undefined}
-                  />
-                ))}
-              </div>
-            </div>
-          </>
+                  : 'gap-px bg-mh-border'
+          }`}>
+            {ASSETS.map((asset, index) => (
+              <AssetCell
+                key={asset.id}
+                asset={asset}
+                onSelect={selectAsset}
+                id={index === 0 ? 'tutorial-price-movement' : undefined}
+                priceId={index === 0 ? 'tutorial-price-section' : undefined}
+              />
+            ))}
+          </div>
         )
       ) : activeTab === 'properties' ? (
         <LifestyleCatalog filterCategory="property" />

@@ -2,26 +2,30 @@
 
 import { useEffect } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { getPostHogClient } from '@/lib/posthog'
+import { loadPostHogClient } from '@/lib/posthog'
 
-export function PostHogProvider({ children }: { children: React.ReactNode }) {
+export function PostHogPageView() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
   useEffect(() => {
-    getPostHogClient()
-  }, [])
-
-  useEffect(() => {
-    const client = getPostHogClient()
-    if (client && pathname) {
-      let url = window.origin + pathname
-      if (searchParams?.toString()) {
-        url += '?' + searchParams.toString()
-      }
-      client.capture('$pageview', { $current_url: url })
-    }
+    if (!pathname) return
+    let url = window.origin + pathname
+    const qs = searchParams?.toString()
+    if (qs) url += '?' + qs
+    void loadPostHogClient().then((client) => {
+      client?.capture('$pageview', { $current_url: url })
+    })
   }, [pathname, searchParams])
 
-  return <>{children}</>
+  return null
+}
+
+export function PostHogProvider({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <PostHogPageView />
+      {children}
+    </>
+  )
 }

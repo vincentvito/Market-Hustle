@@ -5,11 +5,12 @@ interface RateLimitEntry {
 const store = new Map<string, RateLimitEntry>()
 
 const SWEEP_INTERVAL = 60_000
+const MAX_KEYS = 5_000
 let lastSweep = 0
 
-function sweep(windowMs: number) {
+function sweep(windowMs: number, force = false) {
   const now = Date.now()
-  if (now - lastSweep < SWEEP_INTERVAL) return
+  if (!force && now - lastSweep < SWEEP_INTERVAL) return
   lastSweep = now
   const cutoff = now - windowMs
   store.forEach((entry, key) => {
@@ -37,6 +38,13 @@ export function rateLimit(
   const bucketKey = `${tier}:${key}`
   let entry = store.get(bucketKey)
   if (!entry) {
+    if (store.size >= MAX_KEYS) {
+      sweep(windowMs, true)
+      if (store.size >= MAX_KEYS) {
+        const oldestKey = store.keys().next().value
+        if (oldestKey !== undefined) store.delete(oldestKey)
+      }
+    }
     entry = { timestamps: [] }
     store.set(bucketKey, entry)
   }

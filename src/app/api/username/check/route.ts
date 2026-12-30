@@ -2,54 +2,24 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { profiles } from '@/db/schema'
 import { eq } from 'drizzle-orm'
+import { validateUsername } from '@/lib/usernames'
 
 export async function POST(request: NextRequest) {
   try {
     const { username } = await request.json()
+    const check = validateUsername(username)
 
-    if (!username || typeof username !== 'string') {
+    if (!check.valid) {
       return NextResponse.json(
-        { available: false, reason: 'Username is required' },
-        { status: 400 }
+        { available: false, reason: check.reason },
+        { status: username ? 200 : 400 }
       )
-    }
-
-    const trimmedUsername = username.trim().toLowerCase()
-
-    if (trimmedUsername.length < 3) {
-      return NextResponse.json({
-        available: false,
-        reason: 'Username must be at least 3 characters',
-      })
-    }
-
-    if (trimmedUsername.length > 15) {
-      return NextResponse.json({
-        available: false,
-        reason: 'Username must be 15 characters or less',
-      })
-    }
-
-    const validFormat = /^[a-z0-9_]+$/.test(trimmedUsername)
-    if (!validFormat) {
-      return NextResponse.json({
-        available: false,
-        reason: 'Username can only contain letters, numbers, and underscores',
-      })
-    }
-
-    const reservedWords = ['admin', 'moderator', 'mod', 'system', 'support', 'help', 'official', 'staff']
-    if (reservedWords.includes(trimmedUsername)) {
-      return NextResponse.json({
-        available: false,
-        reason: 'This username is reserved',
-      })
     }
 
     const existing = await db
       .select({ id: profiles.id })
       .from(profiles)
-      .where(eq(profiles.username, trimmedUsername))
+      .where(eq(profiles.username, check.normalized))
       .limit(1)
 
     if (existing.length > 0) {
@@ -64,7 +34,7 @@ export async function POST(request: NextRequest) {
     const message = error instanceof Error ? error.message : String(error)
     console.error('Error checking username:', message, error)
     return NextResponse.json(
-      { available: false, reason: `Username check failed: ${message}` },
+      { available: false, reason: 'Username check failed' },
       { status: 500 }
     )
   }

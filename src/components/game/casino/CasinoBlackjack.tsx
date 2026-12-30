@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { AssetSprite } from '../ui/AssetSprite'
 import { useGame } from '@/hooks/useGame'
+import { getAvailableCash } from '@/lib/game/portfolio'
 import { capture } from '@/lib/posthog'
 import {
   createShuffledDeck,
@@ -64,7 +65,8 @@ interface CasinoBlackjackProps {
 }
 
 export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
-  const { cash, applyCasinoResult, selectedTheme } = useGame()
+  const { cash, shortPositions, applyCasinoResult, selectedTheme } = useGame()
+  const availableCash = getAvailableCash({ cash, shortPositions })
   const isRetro2 = selectedTheme === 'retro2'
 
   const [phase, setPhase] = useState<'betting' | 'playing' | 'dealer_turn' | 'result'>('betting')
@@ -75,11 +77,40 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
   const [result, setResult] = useState<{ type: BlackjackResult; cashDelta: number; headline: string } | null>(null)
   const [isDoubled, setIsDoubled] = useState(false)
   const dealerTurnRef = useRef(false)
+  const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([])
+  const pendingSettlementRef = useRef<{ pHand: Card[]; dHand: Card[]; bet: number } | null>(null)
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach(clearTimeout)
+    timersRef.current = []
+  }, [])
+
+  const schedule = useCallback((fn: () => void, ms: number) => {
+    const id = setTimeout(() => {
+      timersRef.current = timersRef.current.filter(t => t !== id)
+      fn()
+    }, ms)
+    timersRef.current.push(id)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      clearTimers()
+      if (pendingSettlementRef.current) {
+        const { pHand, dHand, bet: committedBet } = pendingSettlementRef.current
+        pendingSettlementRef.current = null
+        const resolved = resolveHand(pHand, dHand, committedBet)
+        useGame.getState().applyCasinoResult(resolved.cashDelta + committedBet)
+      }
+    }
+  }, [clearTimers])
 
   const finishRound = useCallback((pHand: Card[], dHand: Card[], currentBet: number) => {
+    pendingSettlementRef.current = null
     const resolved = resolveHand(pHand, dHand, currentBet)
     setResult({ type: resolved.result, cashDelta: resolved.cashDelta, headline: resolved.headline })
-    applyCasinoResult(resolved.cashDelta)
+    // Wager was deducted upfront on deal/double; credit gross payout on completion.
+    applyCasinoResult(resolved.cashDelta + currentBet)
     capture('casino_game_played', { game: 'blackjack', bet: currentBet, result: resolved.result, cash_delta: resolved.cashDelta })
     setPhase('result')
   }, [applyCasinoResult])
@@ -90,10 +121,11 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
     setPhase('dealer_turn')
 
     const { drawnCards, finalHand } = dealerPlay(dHand, currentDeck)
+    pendingSettlementRef.current = { pHand, dHand: finalHand, bet: currentBet }
 
     if (drawnCards.length === 0) {
       setDealerHand(finalHand)
-      setTimeout(() => {
+      schedule(() => {
         finishRound(pHand, finalHand, currentBet)
         dealerTurnRef.current = false
       }, 500)
@@ -108,19 +140,21 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
         currentHand = [...currentHand, drawnCards[cardIndex]]
         setDealerHand([...currentHand])
         cardIndex++
-        setTimeout(drawNext, 500)
+        schedule(drawNext, 500)
       } else {
-        setTimeout(() => {
+        schedule(() => {
           finishRound(pHand, currentHand, currentBet)
           dealerTurnRef.current = false
         }, 500)
       }
     }
 
-    setTimeout(drawNext, 500)
-  }, [finishRound])
+    schedule(drawNext, 500)
+  }, [finishRound, schedule])
 
   const handleBet = (amount: number) => {
+    if (amount <= 0 || amount > availableCash) return
+    applyCasinoResult(-amount)
     const newDeck = createShuffledDeck()
     const { playerHand: pHand, dealerHand: dHand, remainingDeck } = dealInitialHands(newDeck)
 
@@ -133,8 +167,9 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
     dealerTurnRef.current = false
 
     if (isBlackjack(pHand) || isBlackjack(dHand)) {
+      pendingSettlementRef.current = { pHand, dHand, bet: amount }
       setPhase('dealer_turn')
-      setTimeout(() => {
+      schedule(() => {
         finishRound(pHand, dHand, amount)
       }, 800)
     } else {
@@ -148,7 +183,8 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
     setDeck(remainingDeck)
 
     if (isBust(newHand)) {
-      setTimeout(() => {
+      pendingSettlementRef.current = { pHand: newHand, dHand: dealerHand, bet }
+      schedule(() => {
         finishRound(newHand, dealerHand, bet)
       }, 300)
     }
@@ -159,6 +195,8 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
   }
 
   const handleDoubleDown = () => {
+    if (availableCash < bet) return
+    applyCasinoResult(-bet)
     const doubleBet = bet * 2
     setBet(doubleBet)
     setIsDoubled(true)
@@ -168,17 +206,21 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
     setDeck(remainingDeck)
 
     if (isBust(newHand)) {
-      setTimeout(() => {
+      pendingSettlementRef.current = { pHand: newHand, dHand: dealerHand, bet: doubleBet }
+      schedule(() => {
         finishRound(newHand, dealerHand, doubleBet)
       }, 300)
     } else {
-      setTimeout(() => {
+      pendingSettlementRef.current = { pHand: newHand, dHand: dealerPlay(dealerHand, remainingDeck).finalHand, bet: doubleBet }
+      schedule(() => {
         runDealerTurn(remainingDeck, newHand, dealerHand, doubleBet)
       }, 300)
     }
   }
 
   const handlePlayAgain = () => {
+    clearTimers()
+    pendingSettlementRef.current = null
     setPhase('betting')
     setPlayerHand([])
     setDealerHand([])
@@ -195,13 +237,13 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
     { label: '$100K', value: 100000 },
     { label: '$500K', value: 500000 },
     { label: '$1M', value: 1000000 },
-    { label: 'ALL IN', value: Math.floor(cash) },
+    { label: 'ALL IN', value: Math.floor(availableCash) },
   ]
 
   const playerValue = playerHand.length > 0 ? getHandValue(playerHand) : 0
   const dealerValue = dealerHand.length > 0 ? getHandValue(dealerHand) : 0
   const showDealerCards = phase === 'dealer_turn' || phase === 'result'
-  const canDoubleDown = phase === 'playing' && playerHand.length === 2 && !isDoubled && cash >= bet * 2
+  const canDoubleDown = phase === 'playing' && playerHand.length === 2 && !isDoubled && availableCash >= bet
 
   if (phase === 'betting') {
     return (

@@ -1,5 +1,5 @@
 import type Stripe from 'stripe'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { profiles, subscriptions, users } from '@/db/schema'
 import { getAuth } from '@/lib/auth'
@@ -212,7 +212,7 @@ export async function reverseProAccess({
     const [byCustomer] = await db
       .select({ userId: subscriptions.userId })
       .from(subscriptions)
-      .where(eq(subscriptions.stripeCustomerId, customerId))
+      .where(and(eq(subscriptions.stripeCustomerId, customerId), isNull(subscriptions.stripePaymentIntentId)))
       .limit(1)
     if (byCustomer) matchedUserId = byCustomer.userId
   }
