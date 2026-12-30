@@ -14,8 +14,8 @@ import { ProUpgradeDialog } from '../ui/ProUpgradeDialog'
 import { AuthModal } from '@/components/auth/AuthModal'
 import type { Asset, LeveragedPosition, ShortPosition } from '@/lib/game/types'
 
-const ADVANCED = [2, 5, 10, 'Short'] as const
-type Mode = 'Buy' | 'Sell' | 'Positions' | typeof ADVANCED[number]
+const LEVERAGE = [1, 2, 5, 10] as const
+type Mode = 'Buy' | 'Sell' | 'Short' | 'Positions'
 
 interface TradeSheetProps {
   asset: Asset
@@ -32,30 +32,21 @@ function Gain({ value }: { value: number }) {
   return <span data-sign={Math.sign(cents)}>{cents ? money(value, true) : 'Break even'}</span>
 }
 
-function revealOptions(node: HTMLDivElement | null) {
-  node?.scrollIntoView({ block: 'nearest' })
-}
-
 // Whole ticks keep fractional orders precise even after repeated adjustments.
-function OrderSize({ side, max, ticks, scale, onChange }: {
+function OrderSize({ side, max, ticks, scale, preset, onChange }: {
   side: 'Buy' | 'Sell' | 'Short'
   max: number
   ticks: number
   scale: number
-  onChange: (ticks: number) => void
+  preset?: number
+  onChange: (ticks: number, percent?: number) => void
 }) {
-  const [preset, setPreset] = useState<number>()
-  function change(amount: number, percent?: number) {
-    setPreset(percent)
-    onChange(amount)
-  }
-
   return (
     <div className="trade-size">
       <div className="menu-options trade-stepper">
-        <button aria-label="Decrease quantity" disabled={ticks <= 1} onClick={() => change(ticks - 1)}>−</button>
+        <button aria-label="Decrease quantity" disabled={ticks <= 1} onClick={() => onChange(ticks - 1)}>−</button>
         <span>{qty(ticks / scale)}</span>
-        <button aria-label="Increase quantity" disabled={ticks >= max} onClick={() => change(ticks + 1)}>+</button>
+        <button aria-label="Increase quantity" disabled={ticks >= max} onClick={() => onChange(ticks + 1)}>+</button>
       </div>
       <input
         type="range"
@@ -65,7 +56,7 @@ function OrderSize({ side, max, ticks, scale, onChange }: {
         max={max || 1}
         value={ticks}
         disabled={max <= 1}
-        onChange={event => change(event.currentTarget.valueAsNumber)}
+        onChange={event => onChange(event.currentTarget.valueAsNumber)}
         className="play-slider"
         style={{ '--fill': `${max > 1 ? (ticks - 1) / (max - 1) * 100 : ticks * 100}%` } as CSSProperties}
       />
@@ -74,8 +65,8 @@ function OrderSize({ side, max, ticks, scale, onChange }: {
           const amount = Math.floor(max * percent / 100)
           const label = percent === 100 ? (side === 'Sell' ? 'ALL' : 'MAX') : `${percent}%`
           return (
-            <button key={percent} aria-label={`${side} ${label}`} aria-pressed={preset === percent}
-              disabled={!amount} onClick={() => change(amount, percent)}>
+            <button key={percent} aria-label={`${side} ${label}`} aria-pressed={!!amount && preset === percent}
+              disabled={!amount} onClick={() => onChange(amount, percent)}>
               {label}
             </button>
           )
@@ -141,32 +132,39 @@ export function TradeSheet({ asset, portfolioTarget, onClose }: TradeSheetProps)
 
   const [mode, setMode] = useState<Mode>(() => {
     if (portfolioTarget?.positionId && positions.length) return 'Positions'
-    if (owned && (portfolioTarget || available * scale < price)) return 'Sell'
+    if (owned && (portfolioTarget || !available)) return 'Sell'
     return 'Buy'
   })
-  const [advanced, setAdvanced] = useState(false)
+  const [multiplier, setMultiplier] = useState<typeof LEVERAGE[number]>(1)
   const [size, setSize] = useState(1)
+  const [preset, setPreset] = useState<number>()
 
-  const leverage = typeof mode === 'number' ? mode : 1
+  const leverage = mode === 'Buy' && isPro ? multiplier : 1
   const sell = mode === 'Sell'
   const short = mode === 'Short'
-  const side = sell ? 'Sell' : short ? 'Short' : 'Buy'
   const budgetCents = Math.floor(available * leverage * 100 + 1e-6)
   const max = sell ? Math.round(owned * scale) : price > 0 ? Math.floor(budgetCents * scale / Math.round(price * 100)) : 0
-  const ticks = Math.min(max, size)
+  // A preset follows buying power when the player changes leverage.
+  const ticks = Math.min(max, preset ? Math.max(1, Math.floor(max * preset / 100)) : size)
   const quantity = ticks / scale
   const total = quantity * price
   const down = total / leverage
   const availableAfter = available - (short ? Math.round(total * 100) / 100 : down)
 
+  function changeSize(amount: number, percent?: number) {
+    setSize(amount)
+    setPreset(percent)
+  }
+
   function select(next: Mode) {
-    if (!isPro && (typeof next === 'number' || next === 'Short')) {
+    if (!isPro && next === 'Short') {
       setShowUpgradeDialog(true)
       return
     }
     if (mode === next) return
     setMode(next)
-    setSize(1)
+    setMultiplier(1)
+    changeSize(1)
   }
 
   function trade() {
@@ -208,12 +206,33 @@ export function TradeSheet({ asset, portfolioTarget, onClose }: TradeSheetProps)
           </div>
           <div className="trade-main">
             <div className="menu-options menu-tabs" role="group" aria-label="Trade type">
-              <button aria-pressed={mode === 'Buy' || leverage > 1} onClick={() => select('Buy')}>Buy</button>
+              <button aria-pressed={mode === 'Buy'} onClick={() => select('Buy')}>Buy</button>
               <button aria-pressed={sell} disabled={!owned} onClick={() => select('Sell')}>Sell</button>
+              <button aria-pressed={short} onClick={() => select('Short')}>
+                Short{!isPro && <span className="trade-pro" aria-hidden="true"> Pro</span>}
+              </button>
               {(positions.length > 0 || mode === 'Positions') && (
-                <button aria-pressed={mode === 'Positions'} onClick={() => select('Positions')}>Positions ({positions.length})</button>
+                <button className="trade-position-tab" aria-pressed={mode === 'Positions'} onClick={() => select('Positions')}>
+                  Positions ({positions.length})
+                </button>
               )}
             </div>
+            {mode === 'Buy' && (
+              <div className="trade-leverage" role="group" aria-label="Leverage">
+                <span>Leverage{!isPro && <span className="trade-pro"> Pro</span>}</span>
+                <div className="menu-options">
+                  {LEVERAGE.map(level => (
+                    <button key={level} aria-pressed={leverage === level}
+                      onClick={() => {
+                        if (level > 1 && !isPro) return setShowUpgradeDialog(true)
+                        setMultiplier(level)
+                      }}>
+                      {level}×
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {mode === 'Positions' ? (
               <ul className="trade-positions">
                 {positions.map(position => (
@@ -224,30 +243,15 @@ export function TradeSheet({ asset, portfolioTarget, onClose }: TradeSheetProps)
             ) : (
               <div className="trade-controls">
                 <div className="play-split">
-                  <span>{sell ? 'Value' : 'Available'} <strong>{money(sell ? owned * price : available)}</strong></span>
+                  {sell ? <span>Value <strong>{money(owned * price)}</strong></span>
+                    : leverage > 1 ? <span>Buying power <strong>{money(available * leverage)}</strong></span>
+                    : <span>Available <strong>{money(available)}</strong></span>}
                   <span>Max <strong>{qty(max / scale)}</strong></span>
                 </div>
-                <OrderSize key={mode} side={side} max={max} ticks={ticks} scale={scale} onChange={setSize} />
+                <OrderSize side={mode} max={max} ticks={ticks} scale={scale} preset={preset} onChange={changeSize} />
               </div>
             )}
           </div>
-          {mode !== 'Positions' && (
-            <div className="trade-extra">
-              <button className="play-split trade-advanced" aria-label="Advanced" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
-                <span>{advanced ? '▾' : '▸'} Advanced</span>
-                <span>{short ? 'Short' : leverage > 1 ? `${leverage}× margin` : 'Margin & short'}{!isPro && <b> PRO</b>}</span>
-              </button>
-              {advanced && (
-                <div ref={revealOptions} className="menu-options trade-modes" role="group" aria-label="Advanced orders">
-                  {ADVANCED.map(option => (
-                    <button key={option} aria-pressed={mode === option} onClick={() => select(mode === option ? 'Buy' : option)}>
-                      {option === 'Short' ? option : `${option}×`}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
         </div>
 
         {mode !== 'Positions' && (
@@ -255,7 +259,7 @@ export function TradeSheet({ asset, portfolioTarget, onClose }: TradeSheetProps)
             <dl className="play-metrics" aria-live="polite">
               <div><dt>{sell ? 'Proceeds' : short ? 'Collateral' : 'Order total'}</dt><dd>{money(total)}</dd></div>
               {leverage > 1 ? <>
-                <div><dt>Down</dt><dd>{money(down)}</dd></div>
+                <div><dt>Cash down</dt><dd>{money(down)}</dd></div>
                 <div><dt>Debt</dt><dd>{money(total - down)}</dd></div>
               </> : sell && avgCost ? (
                 <div><dt>Profit / loss</dt><dd><Gain value={(price - avgCost) * quantity} /></dd></div>
@@ -264,7 +268,7 @@ export function TradeSheet({ asset, portfolioTarget, onClose }: TradeSheetProps)
               )}
             </dl>
             <button onClick={trade} disabled={!quantity} className={`arcade-key${sell || short ? ' arcade-sell' : ''}`}>
-              {quantity ? `${side} ${qty(quantity)} ${name}${leverage > 1 ? ` · ${leverage}×` : ''}` : 'Not enough cash'}
+              {quantity ? `${mode} ${qty(quantity)} ${name}${leverage > 1 ? ` · ${leverage}×` : ''}` : 'Not enough cash'}
             </button>
           </footer>
         )}

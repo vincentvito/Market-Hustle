@@ -571,34 +571,55 @@ dialog.menu-dialog[open]:has(.play-trade):focus-within { margin-block: auto; }
 .play-trade [data-sign="1"] { color: var(--mint); }
 .play-trade [data-sign="-1"] { color: var(--mh-loss-red); }
 .play-trade .menu-body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 0; }
+.play-trade .play-scroll { display: flex; flex-direction: column; }
+.trade-main { flex: none; min-width: 0; }
+.trade-overview { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.trade-overview .play-metrics { flex: none; }
 .trade-chart {
   display: flex;
-  gap: 8px;
-  padding: 12px 17px 24px var(--gutter);
-  height: clamp(98px, 15dvh, 142px);
-  font-size: 12px;
+  gap: 10px;
+  padding: 14px 14px 28px var(--gutter);
+  height: clamp(180px, 32dvh, 330px);
+  min-height: 110px;
+  font-size: 13px;
   line-height: 1;
   background: #020c1f;
   color: #afc7dc;
 }
 .trade-axis { display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
 .trade-plot { flex: 1; position: relative; }
-.trade-plot svg { width: 100%; height: 100%; }
-.trade-opening { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-around; text-align: center; }
+.trade-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.trade-opening { position: absolute; inset: 0; display: flex; align-items: center; text-align: center; }
 .trade-opening span { flex: 1; white-space: nowrap; }
-.trade-opening strong { display: block; color: var(--cream); margin-top: 3px; font: 400 clamp(18px, 5vw, 24px)/1 var(--pixel); }
-.trade-day { white-space: nowrap; position: absolute; top: 100%; transform: translateX(-50%); margin-top: 4px; }
+.trade-opening strong { display: block; color: var(--cream); margin-top: 3px; font: 400 clamp(18px, 5.5vw, 29px)/1 var(--pixel); }
+.trade-day { white-space: nowrap; position: absolute; top: 100%; transform: translateX(-50%); margin-top: 7px; }
 .play-trade .menu-tabs { margin: 0; }
-.play-trade .menu-tabs button { font-size: clamp(24px, 7vw, 30px); min-height: 48px; }
-.play-trade .menu-tabs button:nth-child(3) { font-size: 20px; }
+.play-trade .menu-tabs button { font-size: clamp(23px, 6.5vw, 29px); min-height: 48px; }
+.play-trade .menu-tabs:has(.trade-position-tab) { grid-template-columns: 1fr 1fr 1fr 1.42fr; }
+.play-trade .menu-tabs .trade-position-tab { font-size: clamp(17px, 5vw, 20px); }
 .trade-sell .menu-options button[aria-pressed=true] {
   background: #451d36;
   border-color: #ff8296;
   color: #ff97a8;
   box-shadow: none;
 }
-.trade-extra { padding-inline: var(--gutter); color: var(--mh-text-dim); font-size: 13px; }
-.trade-controls { padding: 12px var(--gutter) 0; font-size: 13px; color: var(--mh-text-dim); }
+.trade-pro { font: 400 17px/1 var(--pixel); text-transform: uppercase; color: var(--mh-news); }
+.trade-leverage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px var(--gutter);
+  border-bottom: 1px solid #335368;
+  background: #102a40;
+  color: var(--cream);
+  font: 400 21px/1 var(--pixel);
+  text-transform: uppercase;
+}
+.trade-leverage .trade-pro { display: block; }
+.trade-leverage .menu-options { flex: 1; }
+.trade-leverage button { color: #ffdc80; border-color: #866a36; background: #2b2330; font-size: 25px; }
+.trade-leverage button[aria-pressed=true] { color: var(--ink); background: #ffdc70; border-color: #ffe599; box-shadow: inset 0 -3px #ce8838; }
+.trade-controls { padding: 10px var(--gutter) 13px; font-size: 13px; color: var(--mh-text-dim); }
 .trade-controls strong { color: var(--cream); }
 .trade-stepper {
   grid-template-columns: 44px 1fr 44px;
@@ -611,10 +632,6 @@ dialog.menu-dialog[open]:has(.play-trade):focus-within { margin-block: auto; }
 .trade-stepper button { font-size: 32px; padding: 0; }
 .trade-size .play-slider { margin: 3px 0; }
 .trade-sell .play-slider { --mint: #ff8296; }
-.trade-advanced { width: 100%; min-height: 44px; }
-.trade-advanced > :first-child { color: var(--cream); font: 400 20px/1 var(--pixel); text-transform: uppercase; }
-.trade-advanced b { font: 400 18px/1 var(--pixel); color: var(--mh-news); }
-.trade-modes { padding-bottom: 10px; }
 .trade-positions li { padding: 12px var(--gutter); border-bottom: 1px solid var(--mh-border); font-size: 13px; }
 .trade-positions li[data-selected=true] { background: #0c3046; }
 .trade-positions strong { display: block; color: var(--cream); }
@@ -627,59 +644,74 @@ dialog.menu-dialog[open]:has(.play-trade):focus-within { margin-block: auto; }
   .play-panel .menu-art { max-height: min(12dvh, 78px); }
   .play-panel .menu-stack { gap: 9px; }
   .play-trade > header h2 { padding-block: 6px; }
-  .trade-chart { height: 82px; padding-block: 6px 21px; }
-  .trade-controls { padding-top: 6px; }
-  .play-trade :is(.menu-options button, .trade-advanced) { min-height: 38px; padding-block: 0; }
+  .trade-chart { padding-block: 9px 24px; font-size: 12px; }
+  .trade-leverage, .trade-controls { padding-block: 6px; }
+  .play-trade .menu-options button { min-height: 38px; padding-block: 0; }
   .trade-stepper { margin-top: 3px; }
   .trade-size .play-slider { margin: 0; height: 30px; }
   .trade-order { padding-bottom: 9px; }
   .trade-order .play-metrics { margin-bottom: 7px; }
   .trade-order .arcade-key { min-height: 44px; }
 }
-@media (max-height: 600px) {
+@media (max-height: 620px) {
+  .play-trade { max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px); }
   .play-trade .play-metrics div { padding-block: 4px; }
-  .trade-chart { height: 74px; }
-  .trade-controls { padding-top: 4px; }
+  .trade-chart { padding-block: 6px 21px; min-height: 96px; }
+  .trade-day { margin-top: 4px; }
+  .trade-controls, .trade-leverage { padding-block: 4px; }
   .trade-size .play-slider { height: 28px; }
+  .trade-order { padding-bottom: 6px; }
+  .trade-order .play-metrics { margin-bottom: 5px; }
+}
+@media (min-width: 780px), (max-height: 500px) and (min-width: 460px) {
+  .menu-dialog:has(.play-trade) { --dialog-width: 960px; }
+  .play-trade .play-scroll { display: grid; grid-template-columns: 55% 45%; }
+  .trade-overview { border-right: 2px solid #264960; }
+  .trade-chart { flex: 1; height: auto; min-height: min(35dvh, 320px); }
+  .trade-main, .trade-controls, .trade-size { display: flex; flex-direction: column; }
+  .trade-controls, .trade-size { flex: 1; justify-content: space-evenly; }
+  .trade-controls > .play-split { padding-block: 4px; font-size: 15px; }
+  .trade-positions { max-height: 46dvh; overflow-y: auto; }
+  .trade-order { display: grid; grid-template-columns: 55% 45%; align-items: center; border-top: 2px solid #264960; padding: 0; }
+  .trade-order .play-metrics { border: none; margin: 0; }
+  .trade-order .arcade-key { width: auto; margin: 8px var(--gutter); }
 }
 @media (max-height: 500px) and (min-width: 460px) {
-  .menu-dialog:has(.play-trade) { --dialog-width: 760px; }
   .play-trade { --gutter: 10px; }
   .play-trade > header h2 { font-size: 25px; padding-block: 5px; }
   .play-trade > header h2 > span:last-child { display: flex; align-items: center; gap: 10px; }
   .trade-price { font-size: 29px; }
   .play-trade .arcade-sprite { width: 44px; }
-  .play-trade .play-scroll { display: grid; grid-template-columns: 44% 56%; align-items: start; }
-  .trade-main { grid-column: 2; grid-row: 1 / 3; }
-  .trade-overview { min-width: 0; }
-  .trade-chart { height: 132px; padding-left: 6px; font-size: 11px; }
-  .trade-overview:has(.play-metrics) .trade-chart { height: 84px; }
+  .play-trade .play-scroll, .play-trade .trade-order { grid-template-columns: 48% 52%; }
+  .trade-chart { min-height: 110px; padding-left: 6px; font-size: 11px; }
+  .trade-controls > .play-split { padding-block: 0; font-size: 13px; }
   .trade-opening strong { font-size: 16px; }
   .play-trade .play-metrics dd { font-size: 18px; }
   .play-trade .menu-tabs button { font-size: 23px; }
   .trade-stepper { font-size: 32px; }
-  .trade-extra { font-size: 12px; }
   .trade-positions li { padding: 8px; }
   .trade-positions .menu-secondary { font-size: 18px; padding-inline: 8px; }
-  .trade-order { display: flex; gap: 10px; align-items: center; border-top: 2px solid #264960; padding: 4px 9px; }
-  .trade-order .play-metrics { margin: 0; width: 50%; border: none; flex: none; }
   .trade-order .play-metrics div { padding: 2px; }
   .trade-order .play-metrics:not(:has(div:nth-child(3))) dd, .trade-order .arcade-key { font-size: 21px; }
+  .trade-order .arcade-key { margin: 4px 8px; }
 }
-
-@media (max-height: 500px) and (max-width: 640px) and (min-width: 460px) {
+@media (max-height: 500px) and (max-width: 660px) and (min-width: 460px) {
   .trade-overview .play-metrics dd, .trade-order .play-metrics:has(div:nth-child(3)) dd { font-size: 16px; }
-  .play-trade .menu-tabs button:nth-child(3) { font-size: 17px; }
-  .trade-advanced > :first-child { font-size: 17px; }
+  .play-trade .menu-tabs .trade-position-tab { font-size: 16px; }
+  .trade-pro { font-size: 15px; }
+  .trade-leverage { font-size: 18px; gap: 5px; }
+  .trade-leverage button { font-size: 21px; }
   .trade-opening strong { font-size: 15px; }
   .trade-plot .trade-day { font-size: 10px; }
 }
-@media (min-height: 501px) and (max-height: 640px), (max-height: 500px) and (min-width: 550px) {
-  .trade-extra:has(.trade-modes) { display: flex; gap: 6px; align-items: center; }
-  .trade-advanced[aria-expanded=true] { width: auto; }
-  .trade-advanced[aria-expanded=true] > :last-child { display: none; }
-  .play-trade .trade-modes { flex: 1; gap: 3px; grid-template-columns: repeat(3, 1fr) minmax(44px, 1.5fr); padding: 3px 0; }
-  .trade-modes button { padding-inline: 0; font-size: 17px; white-space: nowrap; }
+@media (max-height: 360px) and (min-width: 460px) {
+  .trade-main { display: contents; }
+  .trade-overview { grid-column: 1; grid-row: 1 / 3; }
+  .trade-leverage { grid-column: 1; grid-row: 3; }
+  .play-trade .menu-tabs { grid-column: 2; grid-row: 1; }
+  .trade-controls, .trade-positions { grid-column: 2; grid-row: 2 / 4; }
+  .trade-chart { min-height: 90px; }
+  .trade-controls { padding-bottom: 0; }
 }
 
 .play-actions .menu-body { display: flex; flex-direction: column; min-height: 0; }
