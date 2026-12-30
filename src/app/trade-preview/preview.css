@@ -1,0 +1,318 @@
+/* The comparison controls live outside the trade panel. */
+.menu-page.practice {
+  --frame: min(1060px, 100%);
+  width: 100%;
+  height: 100dvh;
+  border: none;
+  margin: 0;
+  inset: 0;
+  grid-template-rows: auto 1fr auto;
+  align-content: start;
+  align-items: center;
+  gap: 12px;
+  padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(#01091cd9, #000718d9), url(/arcade/garage.webp) center / cover;
+  font: 400 22px/1 var(--pixel);
+}
+.practice nav {
+  width: var(--frame);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  text-transform: uppercase;
+}
+.practice nav h1 { font-size: 26px; letter-spacing: .03em; }
+.practice nav > div { display: flex; gap: 5px; }
+.practice nav a, .practice nav button, .practice-tools button {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #b7cde3;
+  background: #04152ae8;
+  border: 2px solid #29516e;
+  padding: 4px 13px;
+  text-transform: uppercase;
+}
+.practice nav b { color: #82a2bd; font-weight: 400; }
+.practice nav [aria-current] { color: var(--cream); background: #064b46; border-color: var(--mint); }
+.practice nav [aria-current] b { color: var(--mint); }
+.practice nav button { justify-self: end; }
+.practice :is(a,button):not(:disabled):hover { border-color: var(--mint); }
+.practice :is(a,button,input):focus-visible, .practice-asset:focus-within { outline: 2px solid white; outline-offset: -3px; }
+.practice > footer {
+  font: 500 13px/1.2 var(--font-inter), sans-serif;
+  text-align: center;
+  color: #c8dff0;
+}
+.practice > footer span { margin-inline: 5px; color: var(--mint); }
+
+.practice > .play-trade { width: var(--frame); max-height: none; }
+.practice .play-trade [data-sign="1"] { color: #5fffc9; }
+.practice .play-trade > header { display: flex; align-items: center; justify-content: space-between; }
+.practice .play-trade > header h2 { min-width: 0; padding-right: 4px; }
+.practice .trade-price { white-space: nowrap; }
+.practice-asset { position: relative; display: inline-flex; align-items: center; gap: 9px; }
+.practice-asset i { border: 6px solid transparent; border-top-color: currentColor; margin-top: 6px; }
+.practice-asset select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.practice-tools { display: flex; gap: 6px; margin-right: var(--gutter); }
+.practice-tools button { font: 400 22px/1 var(--pixel); }
+.practice-tools button:last-child { color: #ff93a5; border-color: #9c4768; background: #2e1329e8; }
+.practice-body { display: grid; grid-template-columns: 54% 46%; }
+.practice-market { display: flex; flex-direction: column; min-width: 0; border-right: 2px solid #264960; }
+.practice-market .trade-chart { min-height: clamp(240px, 44dvh, 430px); flex: 1; height: auto; }
+.practice-market .play-metrics { border-bottom: none; }
+.practice-orders { display: flex; flex-direction: column; min-width: 0; }
+.practice .trade-leverage { flex: none; color: #ffdc80; }
+.practice .trade-leverage > span { white-space: nowrap; }
+.practice .trade-leverage button { min-height: 44px; }
+.practice [data-side="Sell"], .practice-modal [data-side="Short"] { --mint: #ff8296; --shade: #411d33; }
+.practice [data-side="Buy"] { --mint: #5fffc9; --shade: #064b46; }
+.practice-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--shade) 45%, transparent), transparent 56%);
+}
+.practice-pair { display: grid; flex: 1; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.practice-pair .practice-side + .practice-side { border-left: 2px solid #264960; }
+.practice-limit { display: flex; justify-content: space-between; gap: 4px; align-items: center; }
+.practice-limit strong {
+  text-transform: uppercase;
+  font: 400 26px/1 var(--pixel);
+  color: var(--mint);
+}
+.practice-limit span, .practice-summary span { color: #bdd4e5; font-size: 13px; line-height: 1.35; }
+.practice-limit b, .practice-summary b { color: var(--cream); font-weight: 600; }
+.practice-step { display: grid; grid-template-columns: 36px minmax(0,1fr) 36px; align-items: center; text-align: center; margin-top: 8px; }
+.practice-step button, .practice-direction button {
+  border: 2px solid #335c75;
+  color: var(--mint);
+  background: #031126;
+  font: 400 28px/1 var(--pixel);
+  min-height: 40px;
+}
+.practice-step strong { font: 400 32px/1 var(--pixel); color: var(--cream); }
+.practice-side .play-slider { margin: 3px 0 7px; }
+.practice-side:not([data-side="Buy"]) .play-slider::-webkit-slider-thumb { box-shadow: 0 3px #a32361; }
+.practice .menu-options.practice-presets button[aria-pressed=true],
+.practice-modal .menu-options button[aria-pressed=true], .practice-direction button[aria-pressed=true] {
+  border-color: var(--mint);
+  box-shadow: none;
+  background: var(--shade, #064b46);
+  color: var(--mint);
+}
+.practice-pair .practice-presets { grid-template-columns: 1fr 1fr; grid-auto-flow: row; }
+.practice-summary { display: grid; text-align: center; align-content: center; min-height: 78px; padding-block: 6px; }
+.practice-summary strong { font: 400 29px/1 var(--pixel); color: var(--cream); }
+.practice-summary span { display: block; }
+.practice-summary .practice-debt { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; }
+.practice-pair:has(.practice-debt) .practice-summary { min-height: 76px; align-content: start; }
+.practice .practice-orders .arcade-key, .practice-modal .arcade-key {
+  min-height: 56px;
+  font-size: 26px;
+  flex-direction: column;
+  gap: 0;
+  letter-spacing: 0;
+  padding-inline: 3px;
+}
+.practice .arcade-key small { font: 700 13px/1.3 var(--font-inter), sans-serif; }
+.practice-modal .menu-body { padding: 0; }
+.practice-modal .menu-art { display: none; }
+.practice-modal > header h2 { padding-inline: 52px; }
+.practice-modal .practice-step { grid-template-columns: 44px 1fr 44px; }
+.practice-modal .practice-summary { min-height: 62px; }
+
+/* Shared allocation and paired quotes. */
+.practice-allocation, .practice-target {
+  padding: 16px var(--gutter);
+  flex: 1;
+  display: flex;
+  justify-content: space-evenly;
+  flex-direction: column;
+}
+.practice-allocation .practice-limit span { font: 400 21px/1 var(--pixel); text-transform: uppercase; }
+.practice-allocation .practice-limit strong { font-size: 54px; }
+.practice[data-layout="Shared"] .practice-pair { flex: none; border-top: 2px solid #264960; }
+.practice[data-layout="Shared"] .practice-side { padding-top: 0; }
+
+/* Classic keeps each quote beside its own controls. */
+.practice-stack { flex: 1; display: grid; grid-template-rows: 1fr 1fr; }
+.practice-stack .practice-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  column-gap: 12px;
+}
+.practice-stack .practice-side + .practice-side { border-top: 2px solid #264960; }
+.practice-stack .practice-limit, .practice-stack .play-slider, .practice-stack .practice-presets { grid-column: 1; }
+.practice-stack .practice-summary { grid-column: 2; grid-row: 1; min-height: 0; padding: 0; }
+.practice-stack .arcade-key { grid-column: 2; grid-row: 2 / 4; align-self: stretch; margin-top: 6px; }
+
+/* The midpoint leaves the position unchanged. */
+.practice-target .practice-limit span { flex: 1; }
+.practice-target .practice-limit span:last-child { text-align: right; }
+.practice-target .practice-limit b { display: block; font: 400 30px/1 var(--pixel); }
+.practice-target .practice-limit strong { color: var(--mint, var(--cream)); font-size: 35px; }
+.practice-target .play-slider {
+  height: 46px;
+  background: linear-gradient(90deg, #ff8296 49.5%, white 49.5% 50.5%, #5fffc9 50.5%) center / 100% 8px no-repeat;
+}
+.practice-direction { display: grid; grid-template-columns: repeat(3, 1fr) .68fr repeat(3, 1fr); gap: 4px; }
+.practice-direction button { min-height: 44px; font-size: 21px; }
+.practice-direction button:not([data-side]) { --mint: var(--cream); --shade: #303752; }
+.practice-target .practice-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.practice-target .practice-summary b[data-side] { font: 400 21px/1 var(--pixel); color: var(--mint); text-transform: uppercase; }
+.practice-target .arcade-key:disabled { --face: #83a3b8; --edge: #325270; }
+
+@media (max-width: 930px) {
+  .practice nav { grid-template-columns: 1fr auto; gap: 6px; }
+  .practice nav h1 { display: none; }
+  .practice nav a { flex: 1; padding-inline: 3px; gap: 4px; font-size: 19px; }
+  .practice nav button { padding-inline: 6px; font-size: 19px; }
+  .practice .trade-leverage { font-size: 19px; padding: 8px 10px; gap: 7px; }
+  .practice .trade-leverage button { min-height: 40px; font-size: 22px; }
+  .practice-side { padding: 10px; }
+  .practice-step { grid-template-columns: 32px minmax(0, 1fr) 32px; }
+  .practice-step strong, .practice-summary strong { font-size: 26px; }
+  .practice .practice-orders .arcade-key { font-size: 23px; }
+  .practice-limit span, .practice-summary span { font-size: 12px; }
+  .practice-stack .practice-side { column-gap: 8px; }
+  .practice-direction button { font-size: 18px; }
+}
+@media (max-width: 779px) {
+  .menu-page.practice {
+    --frame: min(530px, 100%);
+    padding: max(8px, env(safe-area-inset-top)) 9px max(8px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .practice > .play-trade { height: 100%; max-height: 900px; }
+  .practice-body { flex: 1; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
+  .practice-market { border-right: 0; }
+  .practice-market .trade-chart { min-height: 92px; }
+  .practice-tools { flex-direction: column-reverse; gap: 3px; margin-right: 8px; }
+  .practice-tools button { padding: 4px 8px; font-size: 18px; min-height: 35px; }
+  .practice .play-trade > header h2 { padding-block: 7px; }
+  .practice .play-metrics div { padding-block: 7px; }
+  .practice .play-metrics dd { font-size: 22px; }
+  .practice .trade-chart { padding: 10px 12px 25px; font-size: 12px; }
+  .practice .trade-price { font-size: 29px; }
+  .practice nav a, .practice nav button { min-height: 38px; }
+  .practice .practice-presets button { font-size: 20px; min-height: 39px; }
+  .practice .practice-orders .arcade-key { min-height: 50px; }
+  .practice-step { margin-top: 5px; }
+  .practice-side .play-slider { margin: 0 0 3px; }
+  .practice-summary { min-height: 63px; }
+  .practice-stack .practice-side { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+  .practice-allocation, .practice-target { padding: 11px 10px; }
+  .practice-allocation .practice-limit strong { font-size: 43px; }
+  .practice-allocation .practice-limit span { font-size: 18px; }
+  .practice > footer { font-size: 12px; }
+}
+@media (max-width: 440px) {
+  .practice nav a { font-size: 17px; }
+  .practice nav a b { display: none; }
+  .practice nav button { font-size: 17px; }
+  .practice .practice-orders .arcade-key { font-size: 22px; }
+  .practice-limit strong { font-size: 22px; }
+  .practice-target .practice-limit strong { font-size: 29px; }
+  .practice-step strong { font-size: 24px; }
+  .practice-summary strong { font-size: 24px; }
+}
+@media (max-width: 360px) {
+  .practice nav > div { gap: 2px; }
+  .practice nav a, .practice nav button { font-size: 16px; }
+  .practice .trade-leverage > span { width: 65px; white-space: normal; line-height: .9; }
+  .practice-side { padding-inline: 6px; }
+  .practice-step { grid-template-columns: 28px minmax(0, 1fr) 28px; }
+  .practice .trade-price { font-size: 24px; }
+  .practice .play-trade > header h2 { font-size: 21px; padding-left: 8px; gap: 5px; }
+  .practice .practice-presets button { font-size: 17px; }
+  .practice .practice-orders .arcade-key { font-size: 19px; }
+  .practice .play-metrics dd { font-size: 19px; }
+  .practice .arcade-key small { font-size: 11px; }
+  .practice-direction { gap: 2px; }
+  .practice-direction button { font-size: 16px; }
+  .practice-tools button { font-size: 16px; padding-inline: 3px; }
+  .practice-target .practice-summary b[data-side] { font-size: 18px; }
+}
+@media (max-height: 735px) {
+  .menu-page.practice { gap: 5px; padding-block: 5px; }
+  .practice nav a, .practice nav button { min-height: 34px; }
+  .practice .play-trade > header h2 { padding-block: 4px; }
+  .practice .play-metrics div { padding-block: 4px; }
+  .practice .trade-leverage { padding-block: 4px; }
+  .practice .trade-leverage button, .practice .practice-presets button, .practice-step button { min-height: 34px; padding-block: 2px; }
+  .practice-side { padding-block: 6px; }
+  .practice-step { margin-block: 3px 0; }
+  .practice-side .play-slider { height: 28px; margin: 0; }
+  .practice-summary { min-height: 54px; padding-block: 4px; }
+  .practice .practice-orders .arcade-key { min-height: 43px; }
+  .practice-allocation, .practice-target { padding-block: 6px; }
+  .practice > footer { font-size: 11px; }
+}
+@media (max-height: 620px) {
+  .practice > footer { display: none; }
+  .practice .practice-step button { min-height: 30px; }
+  .practice .practice-step { margin: 0; }
+  .practice .practice-pair .practice-presets { gap: 3px; }
+  .practice .practice-pair .practice-presets button { min-height: 32px; }
+  .practice > footer:not(:has(span)) {
+    display: block; position: absolute; top: 46px; background: #051426; padding: 9px;
+    z-index: 1; color: var(--mint); border: 1px solid currentColor; pointer-events: none;
+  }
+  .practice .trade-chart { padding-block: 6px 21px; font-size: 11px; }
+  .practice .practice-summary { min-height: 48px; }
+  .practice .practice-pair:has(.practice-debt) .practice-summary { min-height: 57px; padding-block: 0; }
+  .practice .practice-stack .practice-summary { min-height: 0; }
+  .practice .practice-tools button { min-height: 28px; padding-block: 3px; }
+  .practice .play-metrics dt { font-size: 16px; }
+}
+@media (min-width: 520px) and (max-height: 500px) {
+  .menu-page.practice { --frame: min(100%, 980px); padding-inline: 8px; }
+  .practice > .play-trade {
+    height: 100%; display: grid;
+    grid-template-columns: 45% 55%;
+    grid-template-rows: auto 1fr;
+  }
+  .practice .play-trade > header { grid-area: 1 / 1; }
+  .practice .play-trade > header h2 { gap: 6px; padding: 3px 5px; font-size: 19px; }
+  .practice .play-trade > header h2 > span:last-child { display: block; }
+  .practice .play-trade .arcade-sprite { width: 36px; }
+  .practice .play-trade .trade-price { font-size: 23px; }
+  .practice-tools { flex-direction: column-reverse; gap: 2px; margin-right: 4px; }
+  .practice .practice-tools button { min-height: 26px; padding: 2px 3px; font-size: 16px; }
+  .practice-body { display: contents; }
+  .practice-market { grid-area: 2 / 1; }
+  .practice-market .trade-chart { min-height: 88px; padding-inline: 6px; gap: 6px; }
+  .practice-orders { grid-area: 1 / 2 / 3 / 3; border-left: 2px solid #264960; }
+  .practice .trade-leverage { padding: 3px 7px; font-size: 17px; }
+  .practice .trade-leverage button { min-height: 31px; font-size: 20px; }
+  .practice-side { padding: 5px 7px; }
+  .practice .play-metrics dt { font-size: 15px; }
+  .practice .play-metrics dd { font-size: 17px; }
+  .practice-step strong { font-size: 23px; }
+  .practice .practice-orders .arcade-key { font-size: 21px; }
+}
+@media (min-width: 520px) and (max-height: 360px) {
+  .practice-side { padding: 2px 5px; }
+  .practice .practice-pair:has(.practice-debt) .practice-summary { min-height: 53px; }
+  .practice .practice-target { padding-block: 3px; }
+  .practice .trade-leverage { padding-block: 2px; }
+  .practice-limit strong { font-size: 20px; }
+  .practice-step { grid-template-columns: 29px minmax(0, 1fr) 29px; }
+  .practice .practice-step button { min-height: 27px; font-size: 23px; }
+  .practice-side .play-slider { height: 24px; }
+  .practice .practice-pair .practice-presets button { min-height: 27px; font-size: 18px; }
+  .practice .practice-summary { min-height: 44px; padding: 0; }
+  .practice-summary strong { font-size: 21px; }
+  .practice-limit span, .practice-summary span { font-size: 11px; }
+  .practice .practice-orders .arcade-key { min-height: 36px; font-size: 19px; }
+  .practice .arcade-key small { font-size: 11px; }
+  .practice-direction button { min-height: 32px; }
+  .practice-target .practice-summary b[data-side] { font-size: 17px; }
+}
