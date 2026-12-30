@@ -1,13 +1,14 @@
 'use client'
 
 import { useShallow } from 'zustand/react/shallow'
-import { useGame } from '@/hooks/useGame'
+import { useStore, type StoreApi } from 'zustand'
+import { useGame, type GameStore } from '@/hooks/useGame'
 import { ASSETS } from '@/lib/game/assets'
 import { formatTradePrice } from '@/lib/utils/formatMoney'
 import { AssetSprite } from '../ui/AssetSprite'
 
-export function ArcadeMarket() {
-  const { selectAsset, prices, holdings, getPriceChange, shortPositions, leveragedPositions } = useGame(
+export function ArcadeMarket({ store = useGame }: { store?: StoreApi<GameStore> }) {
+  const { selectAsset, prices, holdings, getPriceChange, shortPositions, leveragedPositions } = useStore(store,
     useShallow(state => ({
       selectAsset: state.selectAsset,
       prices: state.prices,
