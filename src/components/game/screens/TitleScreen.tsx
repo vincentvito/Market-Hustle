@@ -16,6 +16,8 @@ import { ProUpgradeDialog } from '../ui/ProUpgradeDialog'
 import { useStripeCheckout, PENDING_CHECKOUT_KEY } from '@/hooks/useStripeCheckout'
 import { getActiveRoom } from '@/hooks/useRoom'
 
+const SHOW_ROOMS_IN_MAIN_MENU = false
+
 function formatScore(value: number): string {
   return `$${value.toLocaleString('en-US')}`
 }
@@ -144,7 +146,9 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
 
           <nav aria-label="Main menu" className="arcade-menu">
             <button onClick={() => isIntroSeen() ? startGame() : setScreen('intro')}>PLAY</button>
-            <button onClick={() => setActiveSection('rooms')}>ROOMS</button>
+            {SHOW_ROOMS_IN_MAIN_MENU && (
+              <button onClick={() => setActiveSection('rooms')}>ROOMS</button>
+            )}
             <button onClick={() => setActiveSection('leaderboards')}>LEADERBOARDS</button>
             <button onClick={() => setShowHowToPlay(true)}>HOW TO PLAY</button>
             {userTier !== 'pro' && (
