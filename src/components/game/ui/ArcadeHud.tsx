@@ -1,25 +1,66 @@
+import { useLayoutEffect, useRef } from 'react'
 import { useGame } from '@/hooks/useGame'
 import { useRoom } from '@/hooks/useRoom'
-import { formatCompact } from '@/lib/utils/formatMoney'
+import { getBalances } from '@/lib/game/portfolio'
+
+const compact = new Intl.NumberFormat('en-US', {
+  style: 'currency', currency: 'USD', notation: 'compact', maximumSignificantDigits: 4,
+})
 
 function balance(value: number) {
-  if (Math.abs(value) >= 1_000_000) return formatCompact(value)
-  return value.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+  const magnitude = Math.abs(value)
+  // Compact notation stops at trillions, so cap the width of even larger scores.
+  if (magnitude >= 1e15) return (value < 0 ? '-$' : '$') + magnitude.toExponential(2).replace('e+', 'E')
+  if (magnitude >= 1_000_000) return compact.format(value)
+  const cents = magnitude > 0 && magnitude < 1
+  return value.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: cents ? 2 : 0 })
 }
 
 export function ArcadeHud({ onDebtClick }: { onDebtClick: () => void }) {
-  const { day, gameDuration, cash, creditCardDebt, getNetWorth, getPortfolioValue, setShowPortfolio } = useGame()
+  const game = useGame()
+  const { day, gameDuration, cash, creditCardDebt, previousDayNetWorth, setShowPortfolio } = game
   const roomCode = useRoom(state => state.roomCode)
-  const net = getNetWorth()
+  const { netWorth, portfolio } = getBalances(game)
+  const hasPreviousDay = previousDayNetWorth !== null
+  const change = hasPreviousDay ? Math.round((netWorth - previousDayNetWorth) * 100) / 100 || 0 : null
+  const startRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const start = startRef.current!
+    const logo = start.firstElementChild!
+    const daily = logo.nextElementSibling
+    const fitLogo = () => {
+      const required = logo.getBoundingClientRect().width + (daily?.getBoundingClientRect().width ?? 0)
+      start.toggleAttribute('data-hide-logo', required > start.getBoundingClientRect().width)
+    }
+
+    fitLogo()
+    const observer = new ResizeObserver(fitLogo)
+    observer.observe(start)
+    observer.observe(logo)
+    if (daily) observer.observe(daily)
+    return () => observer.disconnect()
+  }, [hasPreviousDay])
+
   return (
     <>
       <header className="arcade-hud arcade-frame">
-        <span>MARKET HUSTLE</span>
-        {roomCode && <span>ROOM {roomCode}</span>}
-        <button id="tutorial-net-worth" aria-haspopup="dialog" onClick={() => setShowPortfolio(true)}>
-          NET WORTH <span className={net < 0 ? 'text-mh-loss-red' : 'text-mh-text-bright'}>{balance(net)}</span>
+        <div ref={startRef} className="arcade-hud-start">
+          <span className="arcade-hud-logo">MARKET HUSTLE</span>
+          {change !== null && (
+            <span className="arcade-score-change" data-sign={Math.sign(change)}>
+              TODAY <span>{change > 0 ? '+' : ''}{balance(change)}</span>
+            </span>
+          )}
+        </div>
+        <button className="arcade-score" id="tutorial-net-worth" aria-haspopup="dialog" onClick={() => setShowPortfolio(true)}>
+          NET WORTH{' '}
+          <span className={`arcade-score-value ${netWorth < 0 ? 'text-mh-loss-red' : 'text-mh-text-bright'}`}>{balance(netWorth)}</span>
         </button>
-        <span id="tutorial-day-counter">DAY {day}/{gameDuration}</span>
+        <div className="arcade-hud-end">
+          <span id="tutorial-day-counter">DAY <span>{day}/{gameDuration}</span></span>
+          {roomCode && <span className="arcade-hud-room">ROOM {roomCode}</span>}
+        </div>
       </header>
       <div className="arcade-stats">
         <div className="arcade-frame" id="tutorial-cash">CASH<span>{balance(cash)}</span></div>
@@ -27,7 +68,7 @@ export function ArcadeHud({ onDebtClick }: { onDebtClick: () => void }) {
           DEBT<span>{balance(creditCardDebt)}</span>
         </button>
         <button className="arcade-frame" aria-haspopup="dialog" onClick={() => setShowPortfolio(true)}>
-          PORTFOLIO<span>{balance(getPortfolioValue())}</span>
+          PORTFOLIO<span>{balance(portfolio)}</span>
         </button>
       </div>
     </>

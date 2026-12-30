@@ -376,6 +376,7 @@ export interface GameState {
   costBasis: Record<string, { totalCost: number; totalQty: number }>
   // Track starting net worth for overall P/L calculation
   initialNetWorth: number
+  previousDayNetWorth: number | null
   // Heat/Suspicion tracking (0-100 scale)
   wifeSuspicion: number
   wifeSuspicionFrozenUntilDay: number | null

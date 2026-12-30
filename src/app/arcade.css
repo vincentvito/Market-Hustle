@@ -181,6 +181,7 @@
 }
 .arcade-game {
   --gap: clamp(5px, .95dvh, 12px);
+  --score-extra: clamp(12px, 1.8dvh, 20px);
   --actions-height: clamp(58px, 7.7dvh, 78px);
   --news-base: clamp(100px, 13dvh, 144px);
   /* Give the news panel one extra row and its gap to keep the market tiles the same size. */
@@ -207,22 +208,76 @@
   font: 400 clamp(22px, 3.3dvh, 36px)/1 var(--pixel);
 }
 .arcade-hud {
+  display: grid;
+  grid-template-columns: 1fr max-content 1fr;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 1.5%;
-  height: clamp(38px, 5.3dvh, 56px);
-  letter-spacing: .035em;
+  padding: 0 max(10px, 1.5%);
+  height: calc(clamp(38px, 5.3dvh, 56px) + var(--score-extra));
+  container-type: size;
+  --panel: linear-gradient(90deg, #041126, #08283a 50%, #041126);
 }
-.arcade-hud > :first-child { color: var(--cream); }
-.arcade-hud button { font-size: .85em; height: 100%; }
-.arcade-hud button, #tutorial-day-counter, .arcade-stats .arcade-frame { color: var(--mint); }
+.arcade-hud-start, .arcade-hud-end {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: stretch;
+  white-space: nowrap;
+  text-align: center;
+  line-height: .9;
+  font-size: min(34cqh, 5vw);
+  color: var(--mint);
+}
+/* Keep the wordmark measurable without letting it push the score off center. */
+.arcade-hud-logo {
+  position: absolute;
+  left: 0;
+  padding-right: .65em;
+  color: var(--cream);
+  font-size: 1.08em;
+}
+.arcade-hud-start[data-hide-logo] { justify-content: flex-start; }
+.arcade-hud-start[data-hide-logo] .arcade-hud-logo { visibility: hidden; }
+.arcade-hud-end { gap: 1.25em; }
+.arcade-hud-room { order: -1; color: var(--cream); }
+.arcade-score-change { padding-right: 1em; }
+.arcade-score-change span, .arcade-hud #tutorial-day-counter span {
+  display: block;
+  font-size: 1.25em;
+  color: var(--cream);
+}
+.arcade-score-change[data-sign="1"] span { color: var(--mh-profit-green); }
+.arcade-score-change[data-sign="-1"] span { color: var(--mh-loss-red); }
+.arcade-score {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  font-size: min(34cqh, 5vw);
+  color: var(--mint);
+  line-height: .84;
+  white-space: nowrap;
+}
+.arcade-score-value {
+  font-size: min(78cqh, 11vw);
+  text-shadow: 0 .06em #035e56, 0 0 .35em #5fffc93d;
+}
+.arcade-score-value.text-mh-loss-red { text-shadow: 0 .06em #651233, 0 0 .35em #ff607440; }
+.arcade-stats .arcade-frame { color: var(--mint); }
 .arcade-stats > * {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
   text-align: center;
   font-size: .85em;
-  padding: clamp(4px, .7dvh, 8px) 0;
+  line-height: .82;
+  /* Transfer height from the old two-line stats row to the score, keeping the board fixed. */
+  height: calc(2.42em + 2 * clamp(4px, .7dvh, 8px) - var(--score-extra));
 }
-.arcade-stats span { display: block; font-size: 1.42em; color: white; }
+.arcade-stats span { font-size: 1.22em; color: white; }
 .arcade-stats button:hover, .arcade-actions button:hover { filter: brightness(1.2); --panel: #0a393f; }
 
 .arcade-news {
@@ -385,6 +440,16 @@
   .arcade-game { padding-inline: 8px; }
   .arcade-news { font-size: 21px; }
 }
+@media (max-width: 660px), (max-width: 950px) and (min-height: 561px) {
+  .arcade-hud-end:has(.arcade-hud-room) {
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
+    gap: .2em;
+  }
+  .arcade-hud-room { order: 0; font-size: .85em; }
+  .arcade-hud-end:has(.arcade-hud-room) #tutorial-day-counter span { display: inline; font-size: 1em; }
+}
 @media (max-width: 660px) {
   .arcade-game {
     --gap: 6px;
@@ -392,8 +457,7 @@
     --news-base: clamp(112px, 15dvh, 134px);
     padding-inline: 5px;
   }
-  .arcade-hud { font-size: clamp(17px, 5.3vw, 24px); letter-spacing: 0; }
-  .arcade-hud:has(> :nth-child(4)) > :first-child { display: none; }
+  .arcade-score-change { padding-right: 0; }
   .arcade-stats { font-size: clamp(19px, 5.5vw, 26px); }
   .arcade-news::before {
     background-image: linear-gradient(90deg, #030c24fb, #020b20bb 54%, transparent 100%), url(/arcade/news.webp);
@@ -417,22 +481,30 @@
 
 @media (max-height: 560px) {
   .arcade-game { --gap: 4px; --actions-height: 50px; --news-base: 68px; }
-  .arcade-stats > * span { display: inline; margin-left: .4em; font-size: 1em; }
   .arcade-hud { height: 30px; }
+  .arcade-score, .arcade-stats > * { flex-direction: row; gap: .4em; }
+  .arcade-hud-start, .arcade-hud-end, .arcade-score { font-size: min(18px, 4vw); }
+  .arcade-score-change span, .arcade-hud #tutorial-day-counter span { display: inline; font-size: 1em; }
+  .arcade-score-value { font-size: min(28px, 6.8vw); }
+  .arcade-stats > * { height: auto; line-height: 1; padding-block: 2px; }
+  .arcade-stats > * span { font-size: 1em; }
   .arcade-tabs button { min-height: 26px; }
   .arcade-grid { grid-auto-rows: minmax(78px, 1fr); }
-  .arcade-stats > * { padding-block: 2px; }
 }
 
 /* Let the chart and game controls stay visible together on short landscape screens. */
 @media (max-height: 420px) and (orientation: landscape) {
   .arcade-game { --actions-height: 43px; --news-base: 59px; }
-  .arcade-hud, .arcade-stats { font-size: 18px; }
+  .arcade-stats { font-size: 18px; }
   .arcade-news { font-size: 17px; padding-block: 4px; gap: 0; }
   .arcade-actions { padding: 4px 8px; }
   .arcade-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .arcade-quote { font-size: min(11cqw, 23cqh); }
   .arcade-stats > * { font-size: 1em; }
+}
+@media (max-height: 560px) and (max-width: 660px) {
+  .arcade-hud-start, .arcade-hud-end { font-size: min(15px, 4vw); }
+  .arcade-score-change span { display: block; }
 }
 
 .arcade-sprite[data-catalog] {

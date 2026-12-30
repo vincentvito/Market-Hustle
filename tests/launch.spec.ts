@@ -263,6 +263,66 @@ test('cancelling a trade upgrade and signing in ignores stale checkout flags and
   expect(calls.checkout).toBe(0)
 })
 
+test('the arcade logo makes room for a growing net worth and returns when it fits', async ({ page }) => {
+  await setup(page)
+  await page.locator('.arcade-menu button').first().click()
+  const logo = page.getByText('MARKET HUSTLE', { exact: true })
+  const netWorth = page.locator('#tutorial-net-worth')
+  const change = page.locator('.arcade-score-change')
+  await expect(netWorth).toHaveText('NET WORTH $0')
+  await expect(change).toHaveCount(0)
+  await page.evaluate(() => document.fonts.ready)
+  await expect(logo).toBeVisible()
+
+  await page.locator('.arcade-tile').filter({ hasText: 'BTC' }).click()
+  await page.getByLabel('Buy 25%').click()
+  await page.locator('.trade-order .arcade-key').first().click()
+  await page.locator('#tutorial-next-day').click()
+  await expect(page.locator('#tutorial-day-counter')).toHaveText('DAY 2/30')
+  await expect(change).toHaveText(/^TODAY \+\$/)
+  await expect(change).toHaveAttribute('data-sign', '1')
+  await expect(logo).toBeHidden()
+  const score = await netWorth.locator('.arcade-score-value').boundingBox()
+  const cash = await page.locator('#tutorial-cash span').boundingBox()
+  expect(score!.height).toBeGreaterThan(cash!.height)
+  expect(score!.x + score!.width / 2).toBeCloseTo(195, 0)
+  await netWorth.click()
+  await expect(page.getByRole('dialog', { name: /^Portfolio/i })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(logo).toBeVisible()
+})
+
+test('daily changes include debt interest and resume without losing the prior close', async ({ page }) => {
+  await setup(page)
+  await page.locator('.arcade-menu button').first().click()
+  const change = page.locator('.arcade-score-change')
+  const advance = page.locator('#tutorial-next-day')
+  await advance.click()
+  await expect(change).toHaveText('TODAY -$875')
+  await expect(change).toHaveAttribute('data-sign', '-1')
+  await advance.click()
+  await expect(change).toHaveText('TODAY -$890')
+  await expect(page.locator('.arcade-score-value')).toHaveText('-$1,765')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByText('RESUME · DAY 3').click()
+  await expect(change).toHaveText('TODAY -$890')
+
+  // An older checkpoint has no prior close. Start reporting again after one advance.
+  await page.evaluate(() => {
+    const key = 'mh-active-run-v1:guest'
+    const run = JSON.parse(localStorage.getItem(key)!)
+    delete run.market.previousDayNetWorth
+    localStorage.setItem(key, JSON.stringify(run))
+  })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByText('RESUME · DAY 3').click()
+  await expect(page.locator('.arcade-score-value')).toHaveText('-$1,765')
+  await expect(change).toHaveCount(0)
+  await advance.click()
+  await expect(change).toHaveText('TODAY -$906')
+})
+
 test('portfolio shows a fractional holding and opens the trade to sell it', async ({ page }) => {
   await setup(page)
   await page.locator('.arcade-menu button').first().click()

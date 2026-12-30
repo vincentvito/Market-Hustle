@@ -107,7 +107,7 @@ export interface MechanicsSlice extends GameState {
   showGiftsModal: boolean
 
   startGame: (duration?: GameDuration, options?: { cash?: number; debt?: number; skipLimits?: boolean }) => void
-  nextDay: () => void
+  nextDay: (previousDayNetWorth?: number) => void
   triggerNextDay: () => void
   setScreen: (screen: GameScreen) => void
 

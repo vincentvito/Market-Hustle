@@ -11,7 +11,7 @@ export function activeRunKey(userId?: string) {
 const fields = [
   'day', 'gameDuration', 'cash', 'creditCardDebt', 'trustFundBalance', 'holdings',
   'leveragedPositions', 'shortPositions', 'prices', 'prevPrices', 'initialPrices',
-  'priceHistory', 'costBasis', 'initialNetWorth', 'wifeSuspicion', 'wifeSuspicionFrozenUntilDay',
+  'priceHistory', 'costBasis', 'initialNetWorth', 'previousDayNetWorth', 'wifeSuspicion', 'wifeSuspicionFrozenUntilDay',
   'fbiHeat', 'event', 'message', 'gameOverReason', 'pendingGameOver', 'newsHistory',
   'activeChains', 'usedChainIds', 'todayNews', 'rumors', 'activeInvestments', 'usedStartupIds',
   'pendingStartupOffer', 'startupOfferCounts', 'lastStartupOfferDay', 'ownedLifestyle',
@@ -52,6 +52,8 @@ export function readRun(key: string): ActiveRun | null {
     const raw = localStorage.getItem(key)
     if (!raw) return null
     const { runId, market, guestPlaysLeft }: ActiveRun = JSON.parse(raw)
+    // Saves made before daily changes were tracked have no closing balance yet.
+    if (market && !Number.isFinite(market.previousDayNetWorth)) market.previousDayNetWorth = null
     if (typeof runId !== 'string' || !runId || !market || fields.some(field => !(field in market))) return null
     const { day, gameDuration, activeScript, prices, priceHistory } = market
     if (![30, 45, 60].includes(gameDuration) || !Number.isInteger(day) || day < 1 || day > gameDuration ||

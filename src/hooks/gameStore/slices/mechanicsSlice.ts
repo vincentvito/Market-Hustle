@@ -361,6 +361,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
   priceHistory: {},
   costBasis: {},
   initialNetWorth: 0,
+  previousDayNetWorth: null,
 
   wifeSuspicion: 0,
   wifeSuspicionFrozenUntilDay: null,
@@ -651,6 +652,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
         priceHistory,
         costBasis: {},
         initialNetWorth: (options?.cash ?? 50000) - (options?.debt ?? 50000),
+        previousDayNetWorth: null,
         wifeSuspicion: 0,
         wifeSuspicionFrozenUntilDay: null,
         fbiHeat: 0,
@@ -875,7 +877,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     }
   },
 
-  nextDay: () => {
+  nextDay: (previousDayNetWorth = get().getNetWorth()) => {
     const { screen, pendingGameOver, tradeLog } = get();
     if (screen !== "game") return;
     const {
@@ -2630,6 +2632,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       activePEExitOffer: newPEExitOffer,
       event: null,
       day: newDay,
+      previousDayNetWorth,
       cash: Math.round(currentCash * 100) / 100,
       creditCardDebt: newCreditCardDebt,
       wifeSuspicion: newWifeSuspicion,
@@ -3464,6 +3467,8 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
     if (!pendingEncounter) return;
 
+    // Include the encounter's cost or payout in the change shown after advancing.
+    const previousDayNetWorth = get().getNetWorth();
     const newEncounterState: EncounterState = {
       encounterCount: encounterState.encounterCount + 1,
       lastEncounterDay: day + 1,
@@ -3494,9 +3499,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
           shortPositions,
           ownedLuxury,
         } = get();
-        const currentNetWorth = get().getNetWorth();
-
-        if (currentNetWorth - amountNeeded <= 0) {
+        if (previousDayNetWorth - amountNeeded <= 0) {
           set({
             cash: 0,
             holdings: {},
@@ -3575,7 +3578,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       return;
     }
 
-    get().nextDay();
+    get().nextDay(previousDayNetWorth);
 
     const currentState = get();
     if (queuedStartupOffer && !currentState.pendingStartupOffer) {
@@ -3669,6 +3672,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       });
       get().investInStartup(amountNeeded);
     } else {
+      const previousDayNetWorth = get().getNetWorth();
       const newCash = cash + totalLiquidated - amountNeeded;
       const finalHeadline = `${headline} (Assets seized to cover penalty)`;
       const newWifeSuspicion = Math.min(100, wifeSuspicion + 15);
@@ -3687,7 +3691,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
         message: finalHeadline,
       });
 
-      get().nextDay();
+      get().nextDay(previousDayNetWorth);
 
       const currentState = get();
       if (queuedStartupOffer && !currentState.pendingStartupOffer) {

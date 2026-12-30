@@ -42,6 +42,21 @@ test('portfolio confirmation also closes without another price change', () => {
   expect(game().day).toBe(30)
 })
 
+test('daily net worth starts at the last close, before encounters and interest', () => {
+  expect(game().previousDayNetWorth).toBeNull()
+  useGame.setState({ cash: 60000, pendingEncounter: { type: 'tax' } })
+  game().confirmEncounterResult({ headline: 'Tax paid', cashChange: -1000 }, 'tax')
+  expect(game().previousDayNetWorth).toBe(10000)
+  expect(game().getNetWorth()).toBe(8125)
+  game().buy('btc', 0.1)
+  expect(game().previousDayNetWorth).toBe(10000)
+  const close = game().getNetWorth()
+  game().nextDay()
+  expect(game().previousDayNetWorth).toBe(close)
+  game().startGame(30, { skipLimits: true })
+  expect(game().previousDayNetWorth).toBeNull()
+})
+
 test('portfolio includes net open positions and owned items, separate from cash, trust and card debt', () => {
   useGame.setState({
     cash: 30000, creditCardDebt: 50000, trustFundBalance: 1500,
