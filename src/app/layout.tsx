@@ -5,6 +5,7 @@ import { Toaster } from 'sonner'
 import '@fontsource/jersey-10/latin.css'
 import './globals.css'
 import './arcade.css'
+import './milestones.css'
 import './menu.css'
 import './play-panels.css'
 

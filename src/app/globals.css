@@ -263,65 +263,6 @@ body {
   }
 }
 
-/* Milestone celebration animations */
-.milestone-pulse-bg {
-  animation: milestonePulseBg 0.5s ease-out forwards;
-}
-
-.milestone-glow-pulse {
-  animation: milestoneGlowPulse 1s ease-in-out infinite;
-}
-
-.milestone-rainbow {
-  animation: milestoneRainbow 2s linear infinite;
-}
-
-.milestone-glitch {
-  animation: milestoneGlitch 0.3s ease-in-out 2;
-}
-
-.milestone-glitch-text {
-  animation: milestoneGlitchText 0.2s ease-in-out infinite alternate;
-}
-
-.milestone-flash {
-  animation: milestoneFlash 0.15s ease-in-out 3;
-}
-
-@keyframes milestonePulseBg {
-  0% { opacity: 0.5; }
-  100% { opacity: 0.1; }
-}
-
-@keyframes milestoneGlowPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.8; }
-}
-
-@keyframes milestoneRainbow {
-  0% { filter: hue-rotate(0deg); }
-  100% { filter: hue-rotate(360deg); }
-}
-
-@keyframes milestoneGlitch {
-  0% { transform: translate(0); }
-  20% { transform: translate(-2px, 2px); }
-  40% { transform: translate(2px, -2px); }
-  60% { transform: translate(-1px, -1px); }
-  80% { transform: translate(1px, 1px); }
-  100% { transform: translate(0); }
-}
-
-@keyframes milestoneGlitchText {
-  0% { text-shadow: 2px 0 #ff0000, -2px 0 #00ffff, 0 0 20px currentColor; }
-  100% { text-shadow: -2px 0 #ff0000, 2px 0 #00ffff, 0 0 20px currentColor; }
-}
-
-@keyframes milestoneFlash {
-  0%, 100% { background-color: #0a0d10; }
-  50% { background-color: #22c55e; }
-}
-
 /* Roulette spin animation */
 .animate-roulette-spin {
   animation: rouletteSpin 1.5s ease-out forwards;

@@ -359,3 +359,39 @@ test('portfolio shows a fractional holding and opens the trade to sell it', asyn
   await expect(dialog).toContainText('No holdings yet')
   await expect(dialog.getByRole('switch')).toBeChecked()
 })
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`milestone keeps news accessible with motion set to ${reducedMotion}`, async ({ page }) => {
+    await setup(page)
+    await page.emulateMedia({ reducedMotion })
+    await page.locator('.arcade-menu button').first().click()
+    const news = page.locator('#tutorial-news')
+    await news.waitFor()
+    await page.evaluate(() => {
+      const key = 'mh-active-run-v1:guest'
+      const run = JSON.parse(localStorage.getItem(key)!)
+      run.market.cash = 1_100_000
+      localStorage.setItem(key, JSON.stringify(run))
+    })
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.getByText('RESUME · DAY 1').click()
+    await news.waitFor()
+    const height = await news.evaluate(el => el.clientHeight)
+    await page.locator('#tutorial-next-day').click()
+    const banner = news.locator('.milestone')
+    await expect(banner).toContainText('MILLIONAIRE')
+    await expect(banner).toContainText('$1M')
+    expect(await news.evaluate(el => el.clientHeight)).toBe(height)
+    const animating = await banner.evaluate(el => el.getAnimations({ subtree: true }).length > 0)
+    expect(animating).toBe(reducedMotion === 'no-preference')
+    await news.click()
+    await expect(page.getByRole('dialog', { name: /News · Day 2/ })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(banner).toHaveCount(0)
+    await expect(news.locator('.milestone-badge')).toContainText('MILLIONAIRE')
+    await expect(news).toContainText('ALL NEWS')
+    await page.locator('#tutorial-next-day').click()
+    await expect(page.locator('#tutorial-day-counter')).toHaveText('DAY 3/30')
+    await expect(news.locator('.milestone, .milestone-badge')).toHaveCount(0)
+  })
+}

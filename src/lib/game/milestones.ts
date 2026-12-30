@@ -28,13 +28,13 @@ export const MILESTONES: MilestoneDefinition[] = [
 
 // Tier colors for styling
 export const TIER_COLORS: Record<MilestoneTier, string> = {
-  common: '#22c55e',      // green
-  uncommon: '#eab308',    // yellow
-  rare: '#a855f7',        // purple
-  epic: '#f97316',        // orange
-  legendary: '#ffffff',   // white
-  mythic: '#06b6d4',      // cyan
-  impossible: '#22c55e',  // matrix green
+  common: '#5fffc9',
+  uncommon: '#ffda56',
+  rare: '#e0abff',
+  epic: '#ff9659',
+  legendary: '#ff9ce2',
+  mythic: '#6beaff',
+  impossible: '#65ff89',
 }
 
 export function checkMilestone(

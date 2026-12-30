@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { GameDialog } from './ArcadePanel'
 import { useGame } from '@/hooks/useGame'
 import type { NewsItem, NewsLabelType } from '@/lib/game/types'
 import { newsCopy } from '@/lib/game/newsCopy'
-import { TIER_COLORS, type MilestoneTier } from '@/lib/game/milestones'
+import { MILESTONES } from '@/lib/game/milestones'
+import { MilestoneBadge, MilestoneBanner } from './Milestone'
 
 const LABEL_PRIORITY: Record<NewsLabelType | 'undefined', number> = {
   breaking: 0,
@@ -102,15 +103,6 @@ export function NewsPanel() {
         : { textShadow: '0 0 8px rgba(255,170,0,0.4)' }  // #ffaa00
   const scheduledGlowStyle: React.CSSProperties = { textShadow: '0 0 8px rgba(100,180,255,0.4)' }
 
-  useEffect(() => {
-    if (milestonePhase === 'takeover') {
-      const timer = setTimeout(() => {
-        useGame.setState({ milestonePhase: 'persist' })
-      }, 2500)
-      return () => clearTimeout(timer)
-    }
-  }, [milestonePhase])
-
   const chainRumors: NewsItem[] = rumors.map(r => ({
     headline: r.rumor,
     effects: {},
@@ -141,56 +133,7 @@ export function NewsPanel() {
     )
   }
 
-  const milestoneColor = activeMilestone
-    ? TIER_COLORS[activeMilestone.tier as MilestoneTier]
-    : '#22c55e'
-
-  if (milestonePhase === 'takeover' && activeMilestone) {
-    const isImpossible = activeMilestone.tier === 'impossible'
-    const isMythic = activeMilestone.tier === 'mythic'
-    const isLegendary = activeMilestone.tier === 'legendary'
-
-    return (
-      <div
-        className={`border-b border-mh-border bg-[#0a0d10] p-3 h-[var(--news-height,clamp(137px,17dvh,158px))] shrink-0 overflow-hidden relative ${
-          isImpossible ? 'milestone-flash' : isMythic ? 'milestone-glitch' : ''
-        }`}
-      >
-        <div
-          className="absolute inset-0 milestone-pulse-bg"
-          style={{ background: milestoneColor }}
-        />
-
-        <div className="relative h-full flex flex-col items-center justify-center text-center">
-          <div
-            className="text-xs tracking-[0.3em] mb-1"
-            style={{ color: milestoneColor, opacity: 0.8 }}
-          >
-            ★ MILESTONE REACHED ★
-          </div>
-          <div
-            className={`text-lg font-bold tracking-wider ${
-              isLegendary ? 'milestone-rainbow' :
-              isMythic ? 'milestone-glitch-text' :
-              'milestone-glow-pulse'
-            }`}
-            style={{
-              color: milestoneColor,
-              textShadow: `0 0 20px ${milestoneColor}, 0 0 40px ${milestoneColor}`,
-            }}
-          >
-            {activeMilestone.title}
-          </div>
-          <div
-            className="text-xs mt-2 opacity-70"
-            style={{ color: milestoneColor }}
-          >
-            {activeMilestone.scarcityMessage}
-          </div>
-        </div>
-      </div>
-    )
-  }
+  const milestone = activeMilestone && MILESTONES.find(m => m.id === activeMilestone.id)
 
   const panelTheme = isArcade ? 'arcade-news arcade-frame' : `text-[13px] md:text-[15px] leading-snug px-3 py-2 md:px-4 relative h-[clamp(137px,17dvh,158px)] ${
     isBloomberg
@@ -216,18 +159,7 @@ export function NewsPanel() {
           key={day}
           className="news-feed min-h-0 w-full space-y-1 overflow-y-auto overflow-x-hidden overscroll-y-contain touch-pan-y break-words"
         >
-          {milestonePhase === 'persist' && activeMilestone && (
-            <span
-              className="block font-bold pb-1.5 mb-1.5 border-b border-mh-border"
-              style={{
-                color: milestoneColor,
-                textShadow: `0 0 8px ${milestoneColor}40`,
-              }}
-            >
-              ★ {activeMilestone.title} — {activeMilestone.scarcityMessage}
-            </span>
-          )}
-
+          {milestone && <MilestoneBadge milestone={milestone} />}
           {ordered.map(renderNews)}
           {ordered.length === 0 && milestonePhase === 'idle' && (
             <span className="block text-mh-text-dim italic">
@@ -242,6 +174,9 @@ export function NewsPanel() {
             </svg>
             ALL NEWS ({ordered.length})
           </span>
+        )}
+        {milestone && milestonePhase === 'takeover' && (
+          <MilestoneBanner key={milestone.id} milestone={milestone} />
         )}
       </button>
       {reading && <NewsReader day={day} items={ordered} onClose={() => setReading(false)} />}
