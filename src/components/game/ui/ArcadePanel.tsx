@@ -71,11 +71,12 @@ export function ArcadeDialog(props: PanelProps) {
         props.onClose?.()
       }}
       onClose={event => {
-        // Prevent Chromium's double-Escape Close Watcher bypass on mandatory dialogs.
-        if (unmountingRef.current) return
+        // Strict Mode can reopen the dialog before a queued close event arrives.
+        if (unmountingRef.current || event.currentTarget.open) return
         if (props.onClose) {
           props.onClose()
-        } else if (!event.currentTarget.open) {
+        } else {
+          // Keep mandatory dialogs open even after a double Escape in Chromium.
           event.currentTarget.showModal()
         }
       }}
