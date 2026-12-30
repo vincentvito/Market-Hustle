@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation'
 import { useGame } from '@/hooks/useGame'
 import { useAuth } from '@/contexts/AuthContext'
 import type { LeaderboardEntry } from '@/lib/game/leaderboard'
+import type { GameDuration } from '@/lib/game/types'
 import { canPlayAnonymous, loadUserState, resetDailyGamesIfNewDay, saveUserState } from '@/lib/game/persistence'
 import { isDev } from '@/lib/env'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ArcadeDialog } from '../ui/ArcadePanel'
+import { GameLengthDialog } from '../ui/GameLengthDialog'
 import { isIntroSeen } from './IntroScreen'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { HowToPlayModal } from '../ui/HowToPlayModal'
@@ -41,6 +43,7 @@ interface TitleScreenProps {
   ready: boolean
   savedDay?: number
   onResume: () => void
+  onIntro: (duration?: GameDuration) => void
   initialLeaderboards?: {
     daily: LeaderboardEntry[]
     allTime: LeaderboardEntry[]
@@ -48,11 +51,10 @@ interface TitleScreenProps {
   }
 }
 
-type ActiveSection = 'rooms' | 'leaderboards' | 'restart' | null
+type ActiveSection = 'rooms' | 'leaderboards' | 'newGame' | null
 type LeaderboardTab = 'daily' | 'allTime' | 'worst'
 
-export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: TitleScreenProps) {
-  const setScreen = useGame(state => state.setScreen)
+export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume, onIntro }: TitleScreenProps) {
   const startGame = useGame(state => state.startGame)
   const starting = useGame(state => state.startingGame)
   const setShowSettings = useGame(state => state.setShowSettings)
@@ -164,6 +166,10 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
       onResume()
       return
     }
+    if (userTier === 'pro') {
+      setActiveSection('newGame')
+      return
+    }
     if (isIntroSeen()) {
       startGame()
       return
@@ -171,7 +177,7 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
     // Check quota before walking a new visitor through all 6 prologue slides.
     if (!isDev) {
       if (user) {
-        if (userTier !== 'pro' && gamesRemaining <= 0) {
+        if (gamesRemaining <= 0) {
           setShowDailyLimitModal(true)
           return
         }
@@ -194,7 +200,7 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
         }
       }
     }
-    setScreen('intro')
+    onIntro()
   }
 
   return (
@@ -210,7 +216,11 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
           </header>
 
           <nav aria-label="Main menu" className="arcade-menu">
-            <button disabled={!ready || starting} onClick={() => void handlePlay()}>
+            <button
+              aria-haspopup={!savedDay && userTier === 'pro' ? 'dialog' : undefined}
+              disabled={!ready || starting}
+              onClick={() => void handlePlay()}
+            >
               {starting ? 'STARTING…' : savedDay ? `RESUME · DAY ${savedDay}` : 'PLAY'}
             </button>
             {SHOW_ROOMS_IN_MAIN_MENU && (
@@ -242,11 +252,11 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
             <div className="flex items-center" data-saved-run={!!savedDay}>
               {savedDay && (
                 <>
-                  <button className="arcade-signin" aria-haspopup="dialog" disabled={starting} onClick={() => setActiveSection('restart')}>NEW GAME</button>
+                  <button className="arcade-signin" aria-haspopup="dialog" disabled={starting} onClick={() => setActiveSection('newGame')}>NEW GAME</button>
                   <span aria-hidden="true" className="text-teal-300">•</span>
                 </>
               )}
-              <button className="arcade-signin" disabled={!ready || starting} onClick={() => setScreen('intro')}>STORY</button>
+              <button className="arcade-signin" disabled={!ready || starting} onClick={() => onIntro()}>STORY</button>
               {!user && (
                 <>
                   <span aria-hidden="true" className="text-teal-300">•</span>
@@ -258,7 +268,19 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: 
         </div>
       </div>
 
-      {activeSection === 'restart' && (
+      {activeSection === 'newGame' && userTier === 'pro' && (
+        <GameLengthDialog
+          savedDay={savedDay}
+          onClose={() => setActiveSection(null)}
+          onStart={days => {
+            setActiveSection(null)
+            if (savedDay || isIntroSeen()) startGame(days)
+            else onIntro(days)
+          }}
+        />
+      )}
+
+      {activeSection === 'newGame' && userTier !== 'pro' && (
         <ArcadeDialog title="New game?" art="guide" onClose={() => setActiveSection(null)}>
           <div className="menu-stack">
             <p className="menu-lead">Starting a new game will replace your saved game on day {savedDay}.</p>

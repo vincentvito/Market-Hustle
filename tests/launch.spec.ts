@@ -33,7 +33,7 @@ async function setup(page: Page, signedIn = false, tier: 'free' | 'pro' = 'free'
       case '/api/profile/increment-played':
         calls.starts++
         await new Promise(resolve => setTimeout(resolve, 200))
-        if (signedIn && calls.starts > 1) return reply({ remaining: 0 }, 429)
+        if (signedIn && tier === 'free' && calls.starts > 1) return reply({ remaining: 0 }, 429)
         return reply({ allowed: true, success: true, remaining: 3 - calls.starts })
       case '/api/game-plays':
         calls.plays++
@@ -72,6 +72,7 @@ test('a fast Pro session hydrates the title screen without replacing the guest m
   await expect(page.getByText('UPGRADE', { exact: true })).toHaveCount(0)
   await expect(page.getByText('SIGN IN', { exact: true })).toHaveCount(0)
   await play.click()
+  await page.getByRole('button', { name: 'Start game' }).click()
   await page.locator('#tutorial-next-day').waitFor()
   await page.reload({ waitUntil: 'domcontentloaded' })
   await expect(play).toHaveText('RESUME · DAY 1')
@@ -79,6 +80,85 @@ test('a fast Pro session hydrates the title screen without replacing the guest m
   await expect(page.getByText('UPGRADE', { exact: true })).toHaveCount(0)
   expect(calls.checkout).toBe(0)
   expect(errors).toEqual([])
+})
+
+async function checkStoryLength(page: Page, days: number) {
+  for (let i = 1; i < 6; i++) await page.locator('.story .arcade-key').click()
+  await expect(page.locator('.story-caption')).toContainText(`${days} days`)
+}
+
+test('Pro players can choose a length without changing their default or losing a save', async ({ page }) => {
+  const calls = await setup(page, true, 'pro')
+  const play = page.getByRole('button', { name: 'PLAY', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Choose game length' })
+  const option = (days: number) => dialog.getByRole('button', { name: `${days} days` })
+  const day = page.locator('#tutorial-day-counter')
+
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: '45 days' }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await play.click()
+  await expect(option(45)).toHaveAttribute('aria-pressed', 'true')
+  await option(30).click()
+  await page.keyboard.press('Escape')
+  await expect(play).toBeFocused()
+  expect(calls.starts).toBe(0)
+
+  await play.click()
+  await expect(option(45)).toHaveAttribute('aria-pressed', 'true')
+  await option(60).click()
+  await expect(option(60)).toHaveAttribute('aria-pressed', 'true')
+  await dialog.getByRole('button', { name: 'Start game' }).click()
+  await expect(day).toHaveText('DAY 1/60')
+  await page.locator('#tutorial-next-day').click()
+  await expect(day).toHaveText('DAY 2/60')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(page.getByText('RESUME · DAY 2')).toBeVisible()
+  await page.getByText('STORY', { exact: true }).click()
+  await checkStoryLength(page, 60)
+  await page.getByText('Menu', { exact: true }).click()
+  const newGame = page.getByRole('button', { name: 'NEW GAME', exact: true })
+  await newGame.click()
+  await expect(dialog).toContainText('replace your saved game on day 2')
+  await expect(option(45)).toHaveAttribute('aria-pressed', 'true')
+  await option(30).click()
+  await dialog.getByText('Keep saved game').click()
+  await page.getByText('RESUME · DAY 2').click()
+  await expect(day).toHaveText('DAY 2/60')
+  expect(calls.starts).toBe(1)
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await newGame.click()
+  await dialog.getByText('Start new game').click()
+  await expect(day).toHaveText('DAY 1/45')
+  expect(calls.starts).toBe(2)
+})
+
+test('Pro game length carries through the first story and can change on replay', async ({ page }) => {
+  const calls = await setup(page, true, 'pro')
+  await page.evaluate(() => localStorage.removeItem('mh-intro-seen'))
+  await page.getByRole('button', { name: 'PLAY', exact: true }).click()
+  await page.getByRole('button', { name: '45 days' }).click()
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await checkStoryLength(page, 45)
+  expect(calls.starts).toBe(0)
+  await page.getByText('START TRADING').click()
+  await expect(page.locator('#tutorial-day-counter')).toHaveText('DAY 1/45')
+
+  await page.evaluate(id => {
+    const key = 'mh-active-run-v1:' + id
+    const run = JSON.parse(localStorage.getItem(key)!)
+    run.market.day = run.market.gameDuration
+    localStorage.setItem(key, JSON.stringify(run))
+  }, user.id)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByText('RESUME · DAY 45').click()
+  await page.getByText('FINISH', { exact: true }).click()
+  await page.getByRole('button', { name: 'Play again' }).click()
+  await page.getByRole('button', { name: '60 days' }).click()
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await expect(page.locator('#tutorial-day-counter')).toHaveText('DAY 1/60')
+  expect(calls.starts).toBe(2)
 })
 
 for (const signedIn of [false, true]) {

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useGame } from '@/hooks/useGame'
+import type { GameDuration } from '@/lib/game/types'
 
 const INTRO_SEEN_KEY = 'mh-intro-seen'
 // The original text-only intro stored "1". Each new story gets its own completion marker.
@@ -54,11 +55,11 @@ const SCENES = [
   },
 ]
 
-export function IntroScreen({ onResume }: { onResume?: () => void }) {
+export function IntroScreen({ duration, onResume }: { duration?: GameDuration; onResume?: () => void }) {
   const startGame = useGame(state => state.startGame)
   const starting = useGame(state => state.startingGame)
   const setScreen = useGame(state => state.setScreen)
-  const duration = useGame(state => state.selectedDuration)
+  const defaultDuration = useGame(state => state.selectedDuration)
   const [index, setIndex] = useState(0)
   const scene = SCENES[index]
   const last = index === SCENES.length - 1
@@ -74,8 +75,8 @@ export function IntroScreen({ onResume }: { onResume?: () => void }) {
   const play = useCallback(() => {
     try { localStorage.setItem(INTRO_SEEN_KEY, INTRO_VERSION) } catch {}
     if (onResume) onResume()
-    else startGame()
-  }, [startGame, onResume])
+    else startGame(duration)
+  }, [startGame, duration, onResume])
 
   const back = useCallback(() => {
     if (index === 0) setScreen('title')
@@ -130,7 +131,7 @@ export function IntroScreen({ onResume }: { onResume?: () => void }) {
             <div key={index} className="story-caption">
               <span>{scene.place}</span>
               <h1>{scene.title}</h1>
-              <p>{last ? `You have ${duration ?? 30} days to pay it back. Do it for your daughter.` : scene.text}</p>
+              <p>{last ? `You have ${duration ?? defaultDuration} days to pay it back. Do it for your daughter.` : scene.text}</p>
             </div>
           </section>
           <footer>

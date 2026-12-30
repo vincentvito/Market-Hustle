@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useGame } from '@/hooks/useGame'
 import { useRoom } from '@/hooks/useRoom'
@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { Scanlines } from './ui/Scanlines'
 import { TitleScreen } from './screens/TitleScreen'
 import type { LeaderboardEntry } from '@/lib/game/leaderboard'
+import type { GameDuration } from '@/lib/game/types'
 
 // Lazy-load heavy screens not needed on initial page load
 const IntroScreen = dynamic(
@@ -42,12 +43,19 @@ interface MarketHustleProps {
 
 export function MarketHustle({ initialLeaderboards }: MarketHustleProps) {
   const screen = useGame(state => state.screen)
+  const setScreen = useGame(state => state.setScreen)
+  const [introDuration, setIntroDuration] = useState<GameDuration>()
   const setPreloadedScenario = useGame(state => state.setPreloadedScenario)
   const startGame = useGame(state => state.startGame)
   const scenarioLoaded = useRef(false)
   const showRoomHub = useRoom(state => state.showRoomHub)
-  const { ready, savedDay, resume } = useSoloRun()
+  const { ready, savedDay, savedDuration, resume } = useSoloRun()
   const startError = useGame(state => state.startError)
+
+  function showIntro(duration?: GameDuration) {
+    setIntroDuration(duration ?? savedDuration)
+    setScreen('intro')
+  }
 
   useEffect(() => {
     if (startError) toast.error(startError)
@@ -82,9 +90,9 @@ export function MarketHustle({ initialLeaderboards }: MarketHustleProps) {
       <Scanlines />
       {showRoomHub && <RoomLobby />}
       {!showRoomHub && screen === 'title' && (
-        <TitleScreen initialLeaderboards={initialLeaderboards} ready={ready} savedDay={savedDay} onResume={resume} />
+        <TitleScreen initialLeaderboards={initialLeaderboards} ready={ready} savedDay={savedDay} onResume={resume} onIntro={showIntro} />
       )}
-      {!showRoomHub && screen === 'intro' && <IntroScreen onResume={savedDay ? resume : undefined} />}
+      {!showRoomHub && screen === 'intro' && <IntroScreen duration={introDuration} onResume={savedDay ? resume : undefined} />}
       {!showRoomHub && screen === 'game' && <GameScreen />}
       {!showRoomHub && (screen === 'gameover' || screen === 'win') && <EndGameCoordinator />}
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
 import { activeRunKey, changedMarket, readRun, saveRun } from '@/lib/game/activeRun'
+import type { GameDuration } from '@/lib/game/types'
 import { useGame, type GameStore } from './useGame'
 import { useRoom } from './useRoom'
 
@@ -9,12 +10,15 @@ export function useSoloRun() {
   const { user, loading } = useAuth()
   const roomId = useRoom(state => state.roomId)
   const key = loading || roomId ? null : activeRunKey(user?.id)
-  const [slot, setSlot] = useState<{ key: string; day?: number } | null>(null)
+  const [slot, setSlot] = useState<{ key: string; day?: number; duration?: GameDuration } | null>(null)
   const previousKey = useRef<string | null>(null)
 
   useEffect(() => {
     if (!key) return
-    const refresh = () => setSlot({ key, day: readRun(key)?.market.day })
+    const refresh = () => {
+      const market = readRun(key)?.market
+      setSlot({ key, day: market?.day, duration: market?.gameDuration })
+    }
     const sync = (event: StorageEvent) => {
       if (event.key === key && useGame.getState().screen === 'title') refresh()
     }
@@ -73,5 +77,6 @@ export function useSoloRun() {
     })
   }
 
-  return { ready: slot?.key === key, savedDay: slot?.key === key ? slot.day : undefined, resume }
+  const ready = slot?.key === key
+  return { ready, savedDay: ready ? slot.day : undefined, savedDuration: ready ? slot.duration : undefined, resume }
 }

@@ -164,7 +164,9 @@ export function ArcadeResults({
                 </p>
               )}
               {canPlayAgain && (
-                <button className="arcade-key" onClick={onPlayAgain}>{guest ? 'Play as guest' : 'Play again'}</button>
+                <button className="arcade-key" aria-haspopup={tier === 'pro' ? 'dialog' : undefined} onClick={onPlayAgain}>
+                  {guest ? 'Play as guest' : 'Play again'}
+                </button>
               )}
               {tier !== 'pro' && (
                 <button

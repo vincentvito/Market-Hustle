@@ -110,7 +110,9 @@ for (const tier of ['free', 'pro'] as const) {
 
     // Start game and verify full Pixel Arcade board renders
     await page.locator('.arcade-menu').getByRole('button', { name: 'PLAY', exact: true }).click()
+    if (tier === 'pro') await page.getByRole('button', { name: 'Start game' }).click()
     await expect(page.locator('.arcade-game')).toBeVisible()
+    await expect(page.locator('#tutorial-day-counter')).toHaveText('DAY 1/30')
     await expect(page.locator('.arcade-hud')).toBeVisible()
     await expect(page.locator('#tutorial-news.arcade-news')).toBeVisible()
     await expect(page.locator('.arcade-tile')).toHaveCount(12)

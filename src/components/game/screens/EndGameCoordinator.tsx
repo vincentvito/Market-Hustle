@@ -8,6 +8,7 @@ import { getEndGameMessage } from '@/lib/game/endGameMessages'
 import { ASSETS } from '@/lib/game/assets'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { ProUpgradeDialog } from '@/components/game/ui/ProUpgradeDialog'
+import { GameLengthDialog } from '../ui/GameLengthDialog'
 import { ArcadeResults } from './endGameViews/ArcadeResults'
 import { RoomLeaderboard } from '../rooms/RoomLeaderboard'
 import { RoomLiveStandings } from '../rooms/RoomLiveStandings'
@@ -53,6 +54,7 @@ export function EndGameCoordinator() {
 
   const [showAuthModal, setShowAuthModal] = useState(false)
   const [showProDialog, setShowProDialog] = useState(false)
+  const [showGameLength, setShowGameLength] = useState(false)
   const [leaderboardRank, setLeaderboardRank] = useState<LeaderboardRank | undefined>()
   const [leaderboardLoading, setLeaderboardLoading] = useState(false)
 
@@ -153,6 +155,8 @@ export function EndGameCoordinator() {
   const handlePlayAgain = () => {
     if (roomId) {
       returnToHub()
+    } else if (actualTier === 'pro') {
+      setShowGameLength(true)
     } else {
       startGame()
     }
@@ -204,6 +208,16 @@ export function EndGameCoordinator() {
   return (
     <>
       <ArcadeResults {...props} tier={isLoggedIn ? actualTier : 'guest'} />
+
+      {showGameLength && (
+        <GameLengthDialog
+          onClose={() => setShowGameLength(false)}
+          onStart={days => {
+            setShowGameLength(false)
+            startGame(days)
+          }}
+        />
+      )}
 
       <ProUpgradeDialog
         isOpen={showProDialog}

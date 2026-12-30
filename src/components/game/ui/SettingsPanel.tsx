@@ -9,6 +9,7 @@ import { loadUserState } from '@/lib/game/persistence'
 import type { UserState } from '@/lib/game/userState'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { ArcadeDialog } from './ArcadePanel'
+import { GameLengthOptions } from './GameLengthDialog'
 import { ProUpgradeDialog } from './ProUpgradeDialog'
 
 function formatCurrency(value: number): string {
@@ -87,22 +88,8 @@ function SettingsDialog() {
         {tab === 'Play' && (
           <div className="menu-stack">
             <fieldset>
-              <legend className="menu-label">Career length</legend>
-              <div className="menu-options">
-                {([30, 45, 60] as const).map((days, i) => (
-                  <button
-                    key={days}
-                    aria-pressed={selectedDuration === days}
-                    onClick={() => handleDurationChange(days)}
-                  >
-                    {days} days
-                    <small>
-                      {['Standard', 'Extended', 'Marathon'][i]}
-                      {days > 30 && userTier !== 'pro' ? ' · Pro' : ''}
-                    </small>
-                  </button>
-                ))}
-              </div>
+              <legend className="menu-label">Default game length</legend>
+              <GameLengthOptions value={selectedDuration} onChange={handleDurationChange} showProLabels={userTier !== 'pro'} />
             </fieldset>
             <button
               className="menu-recap"
