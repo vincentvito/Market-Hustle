@@ -78,7 +78,7 @@ export function ArcadeResults({
       <article className="arcade-frame result-card">
         <div className="result-score" ref={scoreRef}>
           <div className="result-art" role="img" aria-label={{
-            win: 'You hug your daughter as the sun comes up over the city.',
+            win: 'You grin and fan out your winnings beside a rising green chart.',
             loss: 'Red charts fill the screens in your garage.',
             draw: 'You look out at the sunrise with a cup of coffee.',
           }[outcome]}><span /></div>

@@ -102,7 +102,7 @@
   top: 50%;
   transform: translateY(-50%);
   aspect-ratio: 1.69;
-  background: url(/arcade/ending.webp) center var(--scene-row, 0%) / 100% 300% no-repeat;
+  background: url(/arcade/ending.webp?v=2) center var(--scene-row, 0%) / 100% 300% no-repeat;
 }
 .result-caption { padding: 14px 16px; text-wrap: pretty; }
 .result-kicker, .result-score dt {
