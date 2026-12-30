@@ -5,54 +5,11 @@ import { AssetSprite } from './AssetSprite'
 import { useGame } from '@/hooks/useGame'
 import { getPEAbilities, PRIVATE_EQUITY } from '@/lib/game/lifestyleAssets'
 import { PresidentialToolkit } from './PresidentialToolkit'
-import type { PEAbility } from '@/lib/game/types'
-
-function formatPrice(value: number): string {
-  if (value >= 1_000_000_000) {
-    return `$${(value / 1_000_000_000).toFixed(1)}B`
-  }
-  if (value >= 1_000_000) {
-    return `$${(value / 1_000_000).toFixed(1)}M`
-  }
-  if (value >= 1_000) {
-    return `$${(value / 1_000).toFixed(0)}K`
-  }
-  return `$${value.toFixed(0)}`
-}
-
-function getRiskDescription(ability: PEAbility): string {
-  switch (ability.id) {
-    case 'defense_spending_bill':
-      return 'If this backfires, defense stocks crash and you face an SEC investigation.'
-    case 'drug_fast_track':
-      return 'If this backfires, biotech stocks crash and you pay a $5M fine.'
-    case 'yemen_operations':
-      return 'If this backfires, oil prices drop and you lose this PE asset.'
-    case 'chile_acquisition':
-      return 'If this backfires, lithium prices crash and you pay a $100M fine.'
-    case 'project_chimera':
-      return 'If this backfires, you lose this PE asset with a 50% chance of game over.'
-    case 'operation_divide':
-      return 'If this backfires, NASDAQ crashes and you lose this PE asset.'
-    case 'insider_tip':
-      return '15% chance the tip is wrong — could mean fines or an SEC probe.'
-    case 'run_for_president':
-      return '50/50 odds. Lose and your media empire takes a massive hit.'
-    default:
-      return 'This operation carries significant risk if it backfires.'
-  }
-}
+import { PEOperations } from './PEOperations'
+import { formatLargePrice } from '@/lib/utils/formatMoney'
 
 export function ActionsTabLeverage() {
-  const {
-    ownedLifestyle,
-    cash,
-    executePEAbility,
-    canExecutePEAbility,
-    getPEAbilityStatus,
-    isPresident,
-  } = useGame()
-
+  const { ownedLifestyle, isPresident } = useGame()
   const [lockedClickedId, setLockedClickedId] = useState<string | null>(null)
 
   const ownedPE = ownedLifestyle.filter(item =>
@@ -64,159 +21,45 @@ export function ActionsTabLeverage() {
     pe => getPEAbilities(pe.id).length > 0
   )
 
+  const lockedCompanies = peCompaniesWithAbilities.filter(pe => !ownedPEIds.has(pe.id))
   return (
-    <div className="flex-1 overflow-auto p-3 space-y-3">
+    <div className="menu-stack">
       {ownedPE.length === 0 && (
-        <div className="text-center py-2 px-3 rounded-lg text-xs bg-amber-500/5 border border-amber-500/20">
-          <span className="text-amber-400 font-bold">Invest in Private Equity to unlock leverage operations.</span>
-        </div>
+        <p className="menu-lead text-mh-news">Invest in Private Equity to unlock leverage operations.</p>
       )}
-
-      {peCompaniesWithAbilities
-        .filter(pe => ownedPEIds.has(pe.id))
-        .map(peCompany => {
-          const abilities = getPEAbilities(peCompany.id)
-
-          if (isPresident && peCompany.id === 'pe_apex_media') {
-            return <PresidentialToolkit key={peCompany.id} />
-          }
-
-          return (
-            <div
-              key={peCompany.id}
-              className="bg-[#0a1218] rounded-lg p-3 border border-mh-border"
-            >
-              <div className="text-xs font-bold text-mh-text-dim uppercase tracking-wide mb-2">
-                {peCompany.name}
-              </div>
-
-              <div className="space-y-2">
-                {abilities.map((ability: PEAbility) => {
-                  const status = getPEAbilityStatus(ability.id)
-                  const canExecute = canExecutePEAbility(ability.id, peCompany.id)
-                  const needsCash = cash < ability.cost && !status.isUsed
-
-                  return (
-                    <div
-                      key={ability.id}
-                      className="p-2 rounded-lg bg-[#111920]"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <AssetSprite id={peCompany.id} />
-                          <span className="text-xs font-bold text-mh-text-bright">
-                            {ability.name}
-                          </span>
-                        </div>
-                        {status.isUsed && (
-                          <span className={`text-[10px] ${
-                            status.didBackfire === null
-                              ? 'text-amber-400'
-                              : status.didBackfire
-                                ? 'text-mh-loss-red'
-                                : 'text-mh-profit-green'
-                          }`}>
-                            {ability.repeatable && status.didBackfire === null
-                              ? 'Tip in progress...'
-                              : status.didBackfire === null
-                                ? `Pending Day ${status.usedOnDay}`
-                                : status.didBackfire
-                                  ? `Backfired Day ${status.usedOnDay}`
-                                  : `Executed Day ${status.usedOnDay}`
-                            }
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="text-[10px] text-mh-text-dim mt-1">
-                        {ability.flavor}
-                      </div>
-
-                      {!status.isUsed && (
-                        <div className="mt-2">
-                          <div className="text-[10px] font-bold text-amber-400 mb-1">
-                            Cost: {formatPrice(ability.cost)}
-                          </div>
-                          {canExecute && (
-                            <div className="text-[10px] text-mh-text-dim mb-2">
-                              {getRiskDescription(ability)}
-                            </div>
-                          )}
-                          <button
-                            onClick={() => executePEAbility(ability.id, peCompany.id)}
-                            disabled={!canExecute}
-                            className={`w-full px-3 py-1.5 rounded text-[10px] font-bold ${
-                              canExecute
-                                ? 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30'
-                                : 'bg-[#111920] text-mh-border cursor-not-allowed'
-                            }`}
-                          >
-                            {needsCash ? `NEED ${formatPrice(ability.cost - cash)}` : 'EXECUTE'}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          )
-        })}
-
-      {(() => {
-        const lockedCompanies = peCompaniesWithAbilities.filter(pe => !ownedPEIds.has(pe.id))
-        if (lockedCompanies.length === 0) return null
-
-        const lockedAbilities = lockedCompanies.flatMap(pe =>
-          getPEAbilities(pe.id).map(ability => ({ ability, peCompany: pe }))
-        )
-
-        return (
-          <div className="mt-1 pt-3 border-t border-mh-border/30">
-            <div className="text-[10px] font-bold text-mh-text-dim uppercase tracking-wider mb-2">
-              Locked Abilities
-            </div>
-            <div className="space-y-0">
-              {lockedAbilities.map(({ ability, peCompany }) => (
-                <div
-                  key={ability.id}
-                  className="w-full p-3 text-left cursor-pointer opacity-80 border-b border-mh-border bg-mh-bg"
-                  onClick={() => {
-                    setLockedClickedId(ability.id)
-                    setTimeout(() => setLockedClickedId(null), 2500)
-                  }}
-                >
-                  {lockedClickedId === ability.id ? (
-                    <div className="text-xs text-amber-400 animate-pulse py-2">
-                      Invest in Private Equity to unlock.
-                    </div>
-                  ) : (
-                    <div className="flex items-start gap-3">
-                      <AssetSprite id={peCompany.id} />
-                      <div className="flex-1 min-w-0">
-                        <span className="text-sm font-bold text-mh-text-bright block">
-                          {ability.name}
-                        </span>
-                        <div className="text-xs text-mh-text-dim mt-0.5">
-                          {ability.flavor}
-                        </div>
-                        <div className="flex items-center gap-3 mt-1 flex-wrap">
-                          <span className="text-sm font-bold text-mh-text-main">
-                            {formatPrice(ability.cost)}
-                          </span>
-                        </div>
-                        <div className="text-[10px] text-amber-400 mt-1">
-                          {peCompany.name}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+      {peCompaniesWithAbilities.filter(pe => ownedPEIds.has(pe.id)).map(company =>
+        isPresident && company.id === 'pe_apex_media'
+          ? <PresidentialToolkit key={company.id} />
+          : <PEOperations key={company.id} asset={company} view="actions" />
+      )}
+      {lockedCompanies.length > 0 && (
+        <section>
+          <h3 className="menu-label">Locked abilities</h3>
+          <div className="play-listings">
+            {lockedCompanies.map(company => getPEAbilities(company.id).map(ability => (
+              <button
+                key={ability.id}
+                type="button"
+                className="arcade-frame play-listing text-left"
+                onClick={() => {
+                  setLockedClickedId(ability.id)
+                  setTimeout(() => setLockedClickedId(null), 2500)
+                }}
+              >
+                <AssetSprite id={company.id} />
+                <span>
+                  <span className="arcade-sheet-name">{ability.name}</span>
+                  <span className="block text-xs text-mh-text-dim">{ability.flavor}</span>
+                  <span className="catalog-price">{formatLargePrice(ability.cost)}</span>
+                  <span className="block text-xs text-mh-news">
+                    {lockedClickedId === ability.id ? 'Invest in Private Equity to unlock.' : company.name}
+                  </span>
+                </span>
+              </button>
+            )))}
           </div>
-        )
-      })()}
+        </section>
+      )}
     </div>
   )
 }

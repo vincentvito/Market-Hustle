@@ -50,13 +50,14 @@ export function ActionsTabBuy() {
   }
 
   return (
-    <div className="flex-1 overflow-auto">
+    <div className="play-listings">
       <button
         type="button"
         aria-haspopup="dialog"
         onClick={() => setShowGiftsModal(true)}
-        className="w-full p-3 text-left transition-colors border-b border-mh-border bg-[#131d2c] hover:bg-[#1a283d] flex items-center justify-between gap-3"
+        className="arcade-frame play-listing text-left"
       >
+        <AssetSprite id="gift" />
         <div>
           <div className="text-sm font-bold text-mh-text-bright">Buy a Gift</div>
           <div className="text-xs text-mh-text-dim">Lower spouse suspicion ({Math.round(wifeSuspicion)}%) to reduce divorce risk</div>
@@ -72,60 +73,54 @@ export function ActionsTabBuy() {
             key={asset.id}
             onClick={() => handleClick(asset)}
             disabled={!isOwned && !canAfford}
-            className={`w-full p-3 text-left transition-colors border-b border-mh-border ${
-              isOwned
-                ? 'bg-[#1a1500] hover:bg-[#221c00]'
-                : 'bg-mh-bg hover:bg-[#111920]'
-            } ${!canAfford && !isOwned ? 'opacity-75 cursor-not-allowed border border-mh-loss-red/20' : ''}`}
+            className="arcade-frame play-listing text-left"
           >
-            <div className="flex items-start gap-3">
-              <AssetSprite id={asset.id} />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-bold text-mh-text-bright truncate">
-                    {asset.name}
-                  </span>
-                  {isOwned && (
-                    <span className="text-xs text-[#ffd700] font-bold">OWNED</span>
-                  )}
-                </div>
-                <div className="text-xs text-mh-text-dim mt-0.5 line-clamp-1">
-                  {asset.description}
-                </div>
-                <div className="flex items-center gap-3 mt-1 flex-wrap">
-                  <span className="text-sm font-bold text-mh-text-main">
-                    {formatPrice(asset.basePrice)}
-                  </span>
-                  {asset.dailyCost > 0 && (
-                    <span className="text-xs font-bold text-mh-loss-red">
-                      -{formatPrice(asset.dailyCost)}/day
-                    </span>
-                  )}
-                  {asset.dailyCost < 0 && (
-                    <span className="text-xs font-bold text-mh-profit-green">
-                      +{formatPrice(Math.abs(asset.dailyCost))}/day
-                    </span>
-                  )}
-                  {asset.dailyCost === 0 && (
-                    <span className="text-xs font-bold text-mh-profit-green">
-                      No upkeep
-                    </span>
-                  )}
-                </div>
-                <div className="text-[10px] text-amber-400 mt-1">
-                  {asset.passiveBenefit}
-                </div>
-                {!canAfford && !isOwned && (
-                  <div className="text-[10px] text-mh-loss-red mt-1">
-                    Need {formatPrice(asset.basePrice - cash)} more
-                  </div>
-                )}
+            <AssetSprite id={asset.id} />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-bold text-mh-text-bright">
+                  {asset.name}
+                </span>
                 {isOwned && (
-                  <div className="text-[10px] text-mh-text-dim mt-1">
-                    Tap to sell for {formatPrice(Math.floor(asset.basePrice * 0.80))}
-                  </div>
+                  <span className="portfolio-qty">OWNED</span>
                 )}
               </div>
+              <div className="text-xs text-mh-text-dim mt-0.5 line-clamp-1">
+                {asset.description}
+              </div>
+              <div className="flex items-center gap-3 mt-1 flex-wrap">
+                <span className="catalog-price">
+                  {formatPrice(asset.basePrice)}
+                </span>
+                {asset.dailyCost > 0 && (
+                  <span className="text-xs font-bold text-mh-loss-red">
+                    -{formatPrice(asset.dailyCost)}/day
+                  </span>
+                )}
+                {asset.dailyCost < 0 && (
+                  <span className="text-xs font-bold text-mh-profit-green">
+                    +{formatPrice(Math.abs(asset.dailyCost))}/day
+                  </span>
+                )}
+                {asset.dailyCost === 0 && (
+                  <span className="text-xs font-bold text-mh-profit-green">
+                    No upkeep
+                  </span>
+                )}
+              </div>
+              <div className="text-xs text-mh-news mt-1">
+                {asset.passiveBenefit}
+              </div>
+              {!canAfford && !isOwned && (
+                <div className="text-[10px] text-mh-loss-red mt-1">
+                  Need {formatPrice(asset.basePrice - cash)} more
+                </div>
+              )}
+              {isOwned && (
+                <div className="text-[10px] text-mh-text-dim mt-1">
+                  Tap to sell for {formatPrice(Math.floor(asset.basePrice * 0.80))}
+                </div>
+              )}
             </div>
           </button>
         )

@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { useGame } from '@/hooks/useGame'
-import { PROPERTIES, PRIVATE_EQUITY, LUXURY_ASSETS, RISK_TIER_COLORS, RISK_TIER_LABELS, getPEAbilities, PE_ABILITIES } from '@/lib/game/lifestyleAssets'
+import { PROPERTIES, PRIVATE_EQUITY, LUXURY_ASSETS, RISK_TIER_COLORS, RISK_TIER_LABELS } from '@/lib/game/lifestyleAssets'
 import { AssetSprite } from '../ui/AssetSprite'
+import { PEOperations } from '../ui/PEOperations'
 import { GameDialog } from '../ui/ArcadePanel'
-import type { LifestyleAsset, LifestyleCategory, LuxuryAsset, LuxuryAssetId, PEAbilityId } from '@/lib/game/types'
+import type { LifestyleAsset, LifestyleCategory, LuxuryAsset } from '@/lib/game/types'
 
 function formatPrice(value: number): string {
   if (value >= 1_000_000_000) {
@@ -48,9 +49,6 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
     sellLifestyle,
     buyLuxuryAsset,
     sellLuxuryAsset,
-    executePEAbility,
-    canExecutePEAbility,
-    getPEAbilityStatus,
     pendingLifestyleAssetId,
     pendingLuxuryAssetId,
     setPendingLifestyleAsset,
@@ -64,7 +62,6 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
   const [sellConfirmLuxury, setSellConfirmLuxury] = useState<LuxuryAsset | null>(null)
   const [selectedPEAsset, setSelectedPEAsset] = useState<LifestyleAsset | null>(null) // PE bottom sheet
   const [sellConfirmPE, setSellConfirmPE] = useState<LifestyleAsset | null>(null) // PE sell confirmation
-  const [backfireTooltip, setBackfireTooltip] = useState<PEAbilityId | null>(null) // Which ability's backfire explanation is shown
 
   useEffect(() => {
     if (filterCategory) {
@@ -164,7 +161,8 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
               <button
                 key={asset.id}
                 onClick={() => isOwned ? setSellConfirmLuxury(asset) : setSelectedLuxuryAsset(asset)}
-                className="arcade-frame p-3 text-left"
+                className="arcade-frame catalog-card"
+                aria-haspopup="dialog"
               >
                 <div className="flex items-start gap-3">
                   <AssetSprite id={asset.id} />
@@ -174,14 +172,14 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
                         {asset.name}
                       </span>
                       {isOwned && (
-                        <span className="text-xs text-[#ffd700] font-bold">OWNED</span>
+                        <span className="portfolio-qty">OWNED</span>
                       )}
                     </div>
-                    <div className="text-xs text-mh-text-dim mt-0.5 line-clamp-1">
+                    <div className="catalog-description">
                       {asset.description}
                     </div>
                     <div className="flex items-center gap-3 mt-1 flex-wrap">
-                      <span className="text-sm font-bold text-mh-text-main">
+                      <span className="catalog-price">
                         {formatPrice(asset.basePrice)}
                       </span>
                       {asset.dailyCost > 0 && (
@@ -226,7 +224,8 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
                   isOwned ? setSellConfirmAsset(asset) : setSelectedAsset(asset)
                 }
               }}
-              className="arcade-frame p-3 text-left"
+              className="arcade-frame catalog-card"
+              aria-haspopup="dialog"
             >
               <div className="flex items-start gap-3">
                 <AssetSprite id={asset.id} />
@@ -236,7 +235,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
                       {asset.name}
                     </span>
                     {isOwned && (
-                      <span className="text-xs text-mh-accent-blue font-bold">OWNED</span>
+                      <span className="portfolio-qty">OWNED</span>
                     )}
                     {asset.riskTier && (
                       <span
@@ -250,11 +249,11 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-mh-text-dim mt-0.5 line-clamp-1">
+                  <div className="catalog-description">
                     {asset.description}
                   </div>
                   <div className="flex items-center gap-3 mt-1 flex-wrap">
-                    <span className="text-sm font-bold text-mh-text-main">
+                    <span className="catalog-price">
                       {formatPrice(price)}
                     </span>
                     <span className={`text-xs font-bold ${
@@ -411,7 +410,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
                 )}
               </div>
               <div className="mt-2 p-2 rounded text-xs bg-amber-500/10 text-amber-400">
-                <span className="font-bold">✨ Benefit: </span>
+                <span className="font-bold">Benefit · </span>
                 {selectedLuxuryAsset.passiveBenefit}
               </div>
             </div>
@@ -487,10 +486,9 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
         const basePrice = lifestylePrices[selectedPEAsset.id] || selectedPEAsset.basePrice
         const ownsYacht = ownedLuxury.includes('mega_yacht')
         const price = ownsYacht ? Math.floor(basePrice * 0.80) : basePrice
-        const abilities = getPEAbilities(selectedPEAsset.id)
 
         return (
-          <GameDialog title="Private equity" art="deal" className="play-catalog" onClose={() => { setSelectedPEAsset(null); setBackfireTooltip(null) }}>
+          <GameDialog title="Private equity" art="deal" className="play-catalog" onClose={() => setSelectedPEAsset(null)}>
             <div className="play-item flex items-start gap-3 mb-4">
               <div className="text-3xl"><AssetSprite id={selectedPEAsset.id} /></div>
               <div className="flex-1">
@@ -531,50 +529,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
               </div>
             </div>
 
-            {abilities.length > 0 && (
-              <div className="mb-4">
-                <div className="text-xs font-bold text-mh-text-dim mb-2 uppercase tracking-wide">
-                  ⚡ Special Operations
-                </div>
-                <div className="space-y-2">
-                  {abilities.map((ability) => (
-                    <div
-                      key={ability.id}
-                      className="p-2 rounded-lg bg-[#0a1218]"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="text-base">{ability.emoji}</span>
-                        <span className="text-xs font-bold text-mh-text-bright">
-                          {ability.name}
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-mh-text-dim mt-1">
-                        {ability.flavor}
-                      </div>
-                      <div className="flex items-center gap-2 mt-1 text-[10px]">
-                        <span className="font-bold text-amber-400">
-                          Cost: {formatPrice(ability.cost)}
-                        </span>
-                        <button
-                          className="text-mh-loss-red hover:underline"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setBackfireTooltip(backfireTooltip === ability.id ? null : ability.id)
-                          }}
-                        >
-                          ⚠️ {Math.round(ability.backfireChance * 100)}% backfire
-                        </button>
-                      </div>
-                      {backfireTooltip === ability.id && (
-                        <div className="text-[10px] text-mh-loss-red/80 mt-1 pl-1 border-l border-mh-loss-red/30">
-                          {ability.backfireExplanation}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            <PEOperations asset={selectedPEAsset} view="preview" />
 
             <div className="play-controls">
               <button
@@ -605,10 +560,9 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
         const ownedItem = ownedMap.get(sellConfirmPE.id)
         const profitLoss = ownedItem ? price - ownedItem.purchasePrice : 0
         const profitLossPct = ownedItem ? ((price / ownedItem.purchasePrice) - 1) * 100 : 0
-        const abilities = getPEAbilities(sellConfirmPE.id)
 
         return (
-          <GameDialog title="Private equity" art="deal" className="play-catalog" onClose={() => { setSellConfirmPE(null); setBackfireTooltip(null) }}>
+          <GameDialog title="Private equity" art="deal" className="play-catalog" onClose={() => setSellConfirmPE(null)}>
             <div className="play-item flex items-start gap-3 mb-4">
               <div className="text-3xl"><AssetSprite id={sellConfirmPE.id} /></div>
               <div className="flex-1">
@@ -649,91 +603,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
               </div>
             </div>
 
-            {abilities.length > 0 && (
-              <div className="mb-4">
-                <div className="text-xs font-bold text-mh-text-dim mb-2 uppercase tracking-wide">
-                  ⚡ Special Operations
-                </div>
-                <div className="space-y-2">
-                  {abilities.map((ability) => {
-                    const status = getPEAbilityStatus(ability.id)
-                    const canExecute = canExecutePEAbility(ability.id, sellConfirmPE.id)
-                    const needsCash = cash < ability.cost && !status.isUsed
-
-                    return (
-                      <div
-                        key={ability.id}
-                        className="p-2 rounded-lg bg-[#0a1218]"
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className="text-base">{ability.emoji}</span>
-                            <span className="text-xs font-bold text-mh-text-bright">
-                              {ability.name}
-                            </span>
-                          </div>
-                          {status.isUsed && (
-                            <span className={`text-[10px] ${
-                              status.didBackfire === null
-                                ? 'text-amber-400'
-                                : status.didBackfire
-                                  ? 'text-mh-loss-red'
-                                  : 'text-mh-profit-green'
-                            }`}>
-                              {status.didBackfire === null
-                                ? `⏳ Pending Day ${status.usedOnDay}`
-                                : status.didBackfire
-                                  ? `✗ Backfired Day ${status.usedOnDay}`
-                                  : `✓ Executed Day ${status.usedOnDay}`
-                              }
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="text-[10px] text-mh-text-dim mt-1">
-                          {ability.flavor}
-                        </div>
-
-                        {!status.isUsed && (
-                          <div className="flex items-center justify-between mt-2">
-                            <div className="flex items-center gap-2 text-[10px]">
-                              <span className="font-bold text-amber-400">
-                                Cost: {formatPrice(ability.cost)}
-                              </span>
-                              <button
-                                className="text-mh-loss-red hover:underline"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  setBackfireTooltip(backfireTooltip === ability.id ? null : ability.id)
-                                }}
-                              >
-                                ⚠️ {Math.round(ability.backfireChance * 100)}% backfire
-                              </button>
-                            </div>
-                            <button
-                              onClick={() => executePEAbility(ability.id, sellConfirmPE.id)}
-                              disabled={!canExecute}
-                              className={`px-3 py-1 rounded text-[10px] font-bold ${
-                                canExecute
-                                  ? 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30'
-                                  : 'bg-[#111920] text-mh-border'
-                              }`}
-                            >
-                              {needsCash ? `NEED ${formatPrice(ability.cost - cash)}` : 'EXECUTE'}
-                            </button>
-                          </div>
-                        )}
-                        {backfireTooltip === ability.id && !status.isUsed && (
-                          <div className="text-[10px] text-mh-loss-red/80 mt-1 pl-1 border-l border-mh-loss-red/30">
-                            {ability.backfireExplanation}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
+            <PEOperations asset={sellConfirmPE} view="owned" />
 
             <div className="play-controls">
               <button

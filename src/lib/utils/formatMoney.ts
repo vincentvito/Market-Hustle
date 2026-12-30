@@ -1,3 +1,15 @@
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 })
+const dollars = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+export function formatBalance(value: number, signed = false) {
+  const amount = Math.round(value * 100) / 100
+  const abs = Math.abs(amount)
+  const sign = amount < 0 ? '−' : signed && amount > 0 ? '+' : ''
+  const text = abs >= 1_000_000 ? compact.format(abs)
+    : Number.isInteger(abs) ? abs.toLocaleString('en-US') : dollars.format(abs)
+  return sign + '$' + text
+}
+
 export function formatCompact(value: number): string {
   // Normalize -0 to 0
   if (Object.is(value, -0) || value === 0) return '$0'

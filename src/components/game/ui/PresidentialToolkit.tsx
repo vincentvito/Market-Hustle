@@ -60,7 +60,7 @@ export function PresidentialToolkit() {
   const abilities = getPresidentialAbilities()
 
   return (
-    <div className="bg-[#0a1218] rounded-lg p-3 border border-mh-border">
+    <div className="play-operations">
 
       <div className="flex items-center gap-2 mb-3">
         <AssetSprite id="pe_apex_media" />
@@ -84,14 +84,11 @@ export function PresidentialToolkit() {
           return (
             <div
               key={ability.id}
-              className={`p-2 rounded-lg bg-[#111920] ${isUsed ? 'opacity-60' : ''}`}
+              className={`arcade-frame play-operation ${isUsed ? 'opacity-60' : ''}`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-base">{ability.emoji}</span>
-                  <span className="text-xs font-bold text-mh-text-bright">
-                    {ability.name}
-                  </span>
+                  <h4>{ability.name}</h4>
                 </div>
                 {isUsed && (
                   <span className={`text-[10px] ${
@@ -108,7 +105,7 @@ export function PresidentialToolkit() {
                 {ability.flavor}
               </div>
 
-              <div className="text-[9px] text-blue-400 mt-1 line-clamp-1">
+              <div className="text-xs text-mh-accent-blue mt-1">
                 {formatEffects(ability)}
               </div>
 
@@ -127,11 +124,7 @@ export function PresidentialToolkit() {
                   <button
                     onClick={() => executePresidentialAbility(ability.id)}
                     disabled={!canExecute}
-                    className={`w-full px-3 py-1.5 rounded text-[10px] font-bold ${
-                      canExecute
-                        ? 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30'
-                        : 'bg-[#111920] text-mh-border cursor-not-allowed'
-                    }`}
+                    className="arcade-key"
                   >
                     {needsCash ? `NEED ${formatPrice(ability.cost - cash)}` : 'SIGN INTO LAW'}
                   </button>
@@ -142,7 +135,7 @@ export function PresidentialToolkit() {
         })}
       </div>
 
-      <div className="mt-3 text-center text-[9px] text-mh-text-dim">
+      <div className="mt-3 text-center text-xs text-mh-text-dim">
         Each executive order can only be signed once.
       </div>
     </div>

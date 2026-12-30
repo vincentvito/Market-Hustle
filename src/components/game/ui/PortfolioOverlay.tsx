@@ -2,24 +2,13 @@
 
 import type { ReactNode } from 'react'
 import { useGame } from '@/hooks/useGame'
+import { formatBalance as money } from '@/lib/utils/formatMoney'
 import { ASSETS } from '@/lib/game/assets'
 import { getLifestyleAsset, getLuxuryAsset, getPEAbilities } from '@/lib/game/lifestyleAssets'
 import { getBalances, getOwnedLifestyleValue, hasPositions } from '@/lib/game/portfolio'
 import type { LuxuryAssetId } from '@/lib/game/types'
 import { GameDialog } from './ArcadePanel'
 import { AssetSprite } from './AssetSprite'
-
-const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 })
-const dollars = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
-function money(value: number, signed = false) {
-  const amount = Math.round(value * 100) / 100
-  const abs = Math.abs(amount)
-  const sign = amount < 0 ? '−' : signed && amount > 0 ? '+' : ''
-  const text = abs >= 1_000_000 ? compact.format(abs)
-    : Number.isInteger(abs) ? abs.toLocaleString('en-US') : dollars.format(abs)
-  return sign + '$' + text
-}
 
 function Gain({ amount, cost }: { amount: number; cost?: number }) {
   const cents = Math.round(amount * 100)
@@ -127,11 +116,11 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
     <GameDialog
       title={<>Portfolio <span className={portfolio < 0 ? 'play-danger' : ''}>{money(portfolio)}</span></>}
       art="portfolio"
-      className="play-portfolio"
+      className="play-summary play-portfolio"
       onClose={close}
     >
-      <div className="portfolio-scroll">
-        <dl className="portfolio-balances">
+      <div className="play-scroll">
+        <dl className="play-metrics">
           <div><dt>Cash</dt><dd>{money(cash)}</dd></div>
           {trustFundBalance > 0 && <div><dt>Trust</dt><dd>{money(trustFundBalance)}</dd></div>}
           <div><dt>Card debt</dt><dd className={creditCardDebt > 0 ? 'play-danger' : ''}>{money(-creditCardDebt)}</dd></div>

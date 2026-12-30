@@ -1,15 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { GameDialog } from './ArcadePanel'
+import { DealDialog } from './DealDialog'
+import { formatBalance, formatCompact } from '@/lib/utils/formatMoney'
 import { useGame } from '@/hooks/useGame'
 import type { Startup } from '@/lib/game/types'
-
-function formatMoney(amount: number): string {
-  if (Math.abs(amount) >= 1_000_000) return `$${(amount / 1_000_000).toFixed(2)}M`
-  if (Math.abs(amount) >= 1_000) return `$${(amount / 1_000).toFixed(0)}K`
-  return `$${Math.round(amount).toLocaleString('en-US')}`
-}
 
 function getRiskProfile(startup: Startup, hasPrivateJet: boolean): { failRate: number; maxMultiplier: number } {
   const failOutcome = startup.outcomes.find(o => o.multiplier === 0)
@@ -45,55 +40,65 @@ export function StartupOfferOverlay() {
     }
   }
 
+  const title = tier === 'angel' ? 'Angel deal' : 'VC round'
   return (
-    <GameDialog art="startup" title={tier === 'angel' ? 'Angel deal' : 'VC round'}>
-      <div className="menu-stack">
-        <div>
-          <h3 className="play-headline">{name}</h3>
-          <p className="menu-lead">“{hotTake || tagline}”</p>
+    <DealDialog
+      art="startup"
+      title={`${title} · ${category}`}
+      headline={name}
+      metrics={
+        <>
+          <div><dt>Failure risk</dt><dd className="play-danger">{failRate}%</dd></div>
+          <div><dt>Max return</dt><dd className="play-positive">{maxMultiplier}×</dd></div>
+          <div><dt>Days</dt><dd>{duration[0]}–{duration[1]}</dd></div>
+        </>
+      }
+      actions={confirmingAmount !== null ? (
+        <>
+          <button className="arcade-key" onClick={handleConfirmLiquidate}>Choose assets to sell</button>
+          <button className="arcade-frame menu-secondary" onClick={() => setConfirmingAmount(null)}>Back</button>
+        </>
+      ) : (
+        <>
+          <p className="play-split deal-cash">Invest <span>Cash {formatBalance(cash)}</span></p>
+          <div className="deal-amounts" role="group" aria-label="Invest">
+            {amounts.map(amount => (
+              <button
+                key={amount}
+                className="arcade-key"
+                onClick={() => handleInvest(amount)}
+                disabled={amount > cash && amount > netWorth}
+              >
+                {formatCompact(amount)}
+                {amount > cash && amount <= netWorth && <small>Sell &amp; invest</small>}
+              </button>
+            ))}
+          </div>
+          <button className="arcade-frame menu-secondary" onClick={dismissStartupOffer}>Pass</button>
+        </>
+      )}
+    >
+      {confirmingAmount !== null ? (
+        <div className="play-projection">
+          <p className="play-split">Investment<strong>{formatBalance(confirmingAmount)}</strong></p>
+          <p className="play-split">Cash<strong>{formatBalance(cash)}</strong></p>
+          <p className="play-split">Need to sell<strong className="play-danger">{formatBalance(confirmingAmount - cash)}</strong></p>
         </div>
-        {confirmingAmount !== null ? (
-          <>
-            <div className="play-projection play-inset">
-              <p className="play-split">Investment<strong>{formatMoney(confirmingAmount)}</strong></p>
-              <p className="play-split">Cash<strong>{formatMoney(cash)}</strong></p>
-              <p className="play-split">Need to sell<strong>{formatMoney(confirmingAmount - cash)}</strong></p>
-            </div>
-            <button className="arcade-key" onClick={handleConfirmLiquidate}>Choose assets to sell</button>
-            <button className="menu-link" onClick={() => setConfirmingAmount(null)}>Back</button>
-          </>
-        ) : (
-          <>
-            <div className="play-inset play-projection">
-              <h4 className="menu-label">{category} · The pitch</h4>
-              {pitch && <p>{pitch}</p>}
-              {founder && <p className="text-mh-news">{founder}{founderTitle && ` · ${founderTitle}`}</p>}
-              {traction && <p className="text-mh-accent-blue">{traction}</p>}
-            </div>
-            <div className="play-metrics">
-              <div><span>Failure risk</span><strong className="play-danger">{failRate}%</strong></div>
-              <div><span>Max return</span><strong>{maxMultiplier}×</strong></div>
-              <div><span>Days</span><strong>{duration[0]}–{duration[1]}</strong></div>
-            </div>
-            <div>
-              <p className="play-split mb-2"><span className="menu-label">Invest</span><span>Cash ${cash.toLocaleString('en-US')}</span></p>
-              <div className="menu-options">
-                {amounts.map(amount => (
-                  <button
-                    key={amount}
-                    onClick={() => handleInvest(amount)}
-                    disabled={amount > cash && amount > netWorth}
-                  >
-                    {formatMoney(amount)}
-                    {amount > cash && amount <= netWorth && <small>Sell &amp; invest</small>}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <button className="arcade-frame menu-secondary" onClick={dismissStartupOffer}>Pass</button>
-          </>
-        )}
-      </div>
-    </GameDialog>
+      ) : (
+        <div className="deal-pitch">
+          <h3 className="play-headline">“{hotTake || tagline}”</h3>
+          {pitch && <p>{pitch}</p>}
+          {founder && <p className="deal-founder"><strong>{founder}</strong>{founderTitle && ` · ${founderTitle}`}</p>}
+          {traction && (
+            <p className="deal-traction">
+              <svg aria-hidden="true" width="16" height="14" viewBox="0 0 16 14" fill="currentColor">
+                <path d="M0 9h4v5H0zM6 5h4v9H6zM12 0h4v14h-4z" />
+              </svg>
+              {traction}
+            </p>
+          )}
+        </div>
+      )}
+    </DealDialog>
   )
 }

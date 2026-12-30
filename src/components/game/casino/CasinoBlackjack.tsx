@@ -20,22 +20,12 @@ import {
 } from '@/lib/game/blackjack'
 
 function CardView({ card, hidden }: { card: Card; hidden?: boolean }) {
-  if (hidden) {
-    return (
-      <div className="w-12 h-16 rounded border-2 border-gray-600 bg-gray-700 flex items-center justify-center text-gray-400 text-lg font-bold flex-shrink-0">
-        ?
-      </div>
-    )
-  }
+  if (hidden) return <div className="arcade-frame playing-card card-back" aria-label="Face down">?</div>
 
   const { text, isRed } = getCardDisplay(card)
   return (
-    <div
-      className={`w-12 h-16 rounded border-2 border-gray-300 bg-white flex items-center justify-center text-sm font-bold flex-shrink-0 ${
-        isRed ? 'text-red-600' : 'text-gray-900'
-      }`}
-    >
-      {text}
+    <div className="arcade-frame playing-card" data-red={isRed || undefined} aria-label={`${card.rank} of ${card.suit}`}>
+      {card.rank}<span>{text.slice(-1)}</span>
     </div>
   )
 }
@@ -48,7 +38,7 @@ function Hand({ cards, hideSecond, label, value }: {
 }) {
   return (
     <div className="text-center">
-      <div className="text-mh-text-dim text-xs mb-1 font-bold uppercase tracking-wider">
+      <div className="menu-label">
         {label}{value !== undefined ? ` (${value})` : ''}
       </div>
       <div className="flex gap-1 justify-center flex-wrap">

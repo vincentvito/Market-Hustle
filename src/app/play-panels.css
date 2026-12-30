@@ -262,24 +262,41 @@
 .play-choice[data-bet=red] { --line: #ff7488; --panel: #661838; }
 .play-choice[data-bet=black] { --line: #bdcee3; --panel: #030d21; }
 .play-choice[data-bet=zero] { --line: var(--mint); --panel: #074c42; }
-.play-metrics { display: flex; gap: 3px; text-align: center; }
-.play-metrics > div { background: #020e22; padding: 10px 3px; flex: 1; }
-.play-metrics span { display: block; font-size: 13px; color: #bfd1e6; }
-.play-metrics strong { font: 400 27px/1 var(--pixel); }
+.playing-card {
+  --panel: var(--cream);
+  --line: #b6d2e7;
+  width: 48px;
+  height: 66px;
+  display: grid;
+  place-content: center;
+  color: var(--ink);
+  font: 400 32px/.9 var(--pixel);
+}
+.playing-card span { font: 700 22px/1 sans-serif; }
+.playing-card[data-red] { color: #bb1844; }
+.playing-card.card-back {
+  --panel: repeating-linear-gradient(45deg, #07505b 0 4px, #093347 4px 8px);
+  --line: var(--mint);
+  color: var(--cream);
+  text-shadow: 0 3px var(--ink);
+}
+.play-panel[data-art=casino] :is(.text-lg.font-bold, .text-2xl.font-bold),
+.play-election .text-xl { font: 400 27px/1 var(--pixel); }
+.play-panel[data-art=casino] .rounded-full .font-mono { font-family: var(--pixel); font-weight: 400; }
 .play-election :is(.text-5xl, .text-3xl, .text-2xl) { font: 400 42px/1 var(--pixel); }
 
-/* Keep the portfolio total and controls in view while the holdings scroll. */
-.play-portfolio { --gutter: clamp(10px, 3.6vw, 20px); font-variant-numeric: tabular-nums; }
-.play-portfolio > header { overflow: hidden; clip-path: var(--step); }
-.play-portfolio > header .menu-art {
+/* Portfolio and deal cards share an illustrated title, stat strip and fixed controls. */
+.play-summary { --gutter: clamp(10px, 3.6vw, 20px); font-variant-numeric: tabular-nums; }
+.play-summary > header { overflow: hidden; clip-path: var(--step); }
+.play-summary > header .menu-art {
   position: absolute;
   inset: 0;
   max-height: none;
   height: 100%;
   mask-image: linear-gradient(90deg, transparent 26%, black 63%);
 }
-.play-portfolio .menu-art::before { left: 66%; width: max(101%, 370px); }
-.play-portfolio > header h2 {
+.play-summary .menu-art::before { left: 66%; width: max(101%, 370px); }
+.play-summary > header h2 {
   position: relative;
   text-align: left;
   padding: 14px var(--gutter);
@@ -288,28 +305,29 @@
   font-size: 24px;
   text-shadow: 0 2px var(--ink), 0 0 6px var(--ink);
 }
-.play-portfolio h2 span {
+.play-summary h2 span {
   display: block;
   color: var(--cream);
   font-size: clamp(36px, 10.6vw, 48px);
   letter-spacing: 0;
 }
-.play-portfolio .menu-body { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
-.portfolio-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.portfolio-balances {
+.play-summary .menu-body { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
+.play-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.play-metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 2px;
   background: #19384e;
   text-align: center;
   border-block: 2px solid #264960;
 }
-.portfolio-balances div { background: #020f23; padding: 10px 2px; }
-.portfolio-balances dt { color: #b6d2e7; font: 400 18px/1 var(--pixel); text-transform: uppercase; }
-.portfolio-balances dd { color: var(--cream); font: 400 clamp(19px, 5.7vw, 27px)/1 var(--pixel); margin-top: 3px; }
-.portfolio-balances div:last-child dd:not(.play-danger) { color: var(--mint); }
-.portfolio-balances:has(div:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.play-portfolio :is(.play-danger, [data-sign="-1"]) { color: var(--mh-loss-red); }
+.play-metrics div { background: #020f23; padding: 10px 2px; }
+.play-metrics dt { color: #b6d2e7; font: 400 18px/1 var(--pixel); text-transform: uppercase; }
+.play-metrics dd { color: var(--cream); font: 400 clamp(19px, 5.7vw, 27px)/1 var(--pixel); margin-top: 3px; }
+.play-portfolio .play-metrics div:last-child dd:not(.play-danger) { color: var(--mint); }
+.play-metrics .play-positive { color: var(--mint); }
+.play-summary :is(.play-danger, [data-sign="-1"]) { color: var(--mh-loss-red); }
 .portfolio-group > header {
   display: flex;
   align-items: center;
@@ -378,7 +396,7 @@ button.portfolio-row:is(:hover, :focus-visible) { background: #103449; }
 .play-portfolio .menu-recap { width: 100%; padding: 10px 0; }
 .play-portfolio .menu-recap span { line-height: 1.2; }
 @media (max-width: 480px) {
-  .portfolio-balances:has(div:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .play-metrics:has(div:nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .portfolio-row { font-size: 12px; }
   .portfolio-asset > span > span { display: block; }
   .portfolio-asset > span > span + span { margin: 0; }
@@ -386,13 +404,13 @@ button.portfolio-row:is(:hover, :focus-visible) { background: #103449; }
 @media (max-width: 360px) {
   .portfolio-row { gap: 6px; }
   .portfolio-qty { font-size: 17px; }
-  .portfolio-balances dd { font-size: 18px; }
+  .play-metrics dd { font-size: 18px; }
   .portfolio-value { max-width: 40%; }
   .portfolio-value .portfolio-gain span { display: block; }
 }
 @media (max-height: 710px) {
-  .play-portfolio > header h2 { padding-block: 9px; }
-  .portfolio-balances div { padding-block: 7px; }
+  .play-summary > header h2 { padding-block: 9px; }
+  .play-metrics div { padding-block: 7px; }
   .portfolio-group > header { padding-block: 6px; }
   .portfolio-row { padding-block: 8px; }
   .play-portfolio footer { padding-bottom: 10px; }
@@ -406,11 +424,116 @@ button.portfolio-row:is(:hover, :focus-visible) { background: #103449; }
   .play-portfolio .arcade-key { min-height: 40px; }
 }
 
-.play-liquidation-list { max-height: min(300px, 36dvh); }
-.play-quantity { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
-.play-quantity > div { flex: 1 0 auto; justify-content: space-between; }
-.play-quantity button { border: 1px solid #29516b; min-height: 34px; min-width: 36px; }
-.play-quantity > div:last-child button { flex: 1; white-space: nowrap; }
+/* Let long pitches scroll independently of the investment choices. */
+.play-deal .play-scroll:focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; }
+.play-deal > header .menu-art {
+  container-type: size;
+  mask-image: linear-gradient(90deg, transparent 42%, black 75%);
+}
+.play-deal .menu-art::before { left: 79%; width: max(76%, 404cqh); }
+.play-deal > header h2 {
+  width: 67%;
+  padding: 18px 0 18px var(--gutter);
+  font-size: clamp(19px, 5.3vw, 24px);
+  text-wrap: initial;
+  overflow-wrap: anywhere;
+}
+.play-deal h2 span {
+  font-size: clamp(29px, 8.6vw, 44px);
+  text-wrap: balance;
+  margin-top: 4px;
+  text-shadow: 0 2px #00796b, 0 4px #001324;
+}
+.play-deal.play-loss h2 { color: var(--mh-loss-red); }
+.play-deal.play-loss h2 span { text-shadow: 0 2px #a32361, 0 4px #001324; }
+.play-deal .play-metrics dd { font-size: clamp(25px, 7.7vw, 33px); }
+.deal-details { padding: 17px var(--gutter); }
+.deal-details .arcade-change { display: inline-block; font-size: .82em; vertical-align: 2px; }
+.deal-pitch { display: grid; gap: 8px; text-wrap: pretty; }
+.deal-pitch .play-headline { text-align: left; margin: 0; }
+.deal-founder { color: var(--mh-text-dim); font-size: 13px; }
+.deal-founder strong { color: var(--cream); }
+.deal-traction {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mint);
+  font: 400 21px/1 var(--pixel);
+}
+.deal-traction svg { flex: none; }
+.deal-details .play-projection { font: 400 clamp(22px, 6vw, 27px)/1 var(--pixel); }
+.deal-details .play-projection strong { font-weight: 400; }
+.play-deal footer {
+  flex: none;
+  display: grid;
+  padding: 12px var(--gutter) 15px;
+  gap: 9px;
+  border-top: 2px solid #264960;
+}
+.deal-cash {
+  color: var(--mint);
+  font: 400 clamp(21px, 5.9vw, 25px)/1 var(--pixel);
+  text-transform: uppercase;
+}
+.deal-cash span { color: var(--cream); }
+.deal-amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.deal-amounts .arcade-key {
+  flex-direction: column;
+  gap: 0;
+  padding-block: 5px 7px;
+  font-size: clamp(26px, 7.5vw, 32px);
+}
+.deal-amounts small { font-size: clamp(15px, 4.5vw, 19px); letter-spacing: 0; }
+.deal-amounts .arcade-key:disabled { --face: #264259; --edge: #13283d; color: #b6d2e7; box-shadow: inset 0 -4px var(--edge); opacity: .8; }
+@media (max-height: 710px) {
+  .play-deal > header h2 { padding-block: 10px; }
+  .play-deal footer { padding-block: 8px 10px; gap: 7px; }
+  .play-deal footer button { min-height: 43px; }
+  .deal-details { padding-block: 11px; }
+}
+@media (max-height: 480px) {
+  .play-deal > header h2 { font-size: 18px; padding-block: 6px; }
+  .play-deal h2 span { font-size: 26px; }
+  .play-deal .play-metrics div { padding-block: 4px; }
+  .play-deal .play-metrics dd { font-size: 23px; margin: 0; }
+  .play-deal .play-headline { font-size: 23px; }
+  .play-deal footer { padding-block: 6px; gap: 5px; }
+  .deal-amounts .arcade-key { font-size: 24px; }
+  .deal-amounts small { font-size: 15px; }
+}
+@media (max-height: 480px) and (min-width: 500px) {
+  .play-deal footer:has(.deal-amounts) { grid-template-columns: 1.4fr 3fr 1fr; }
+  .deal-cash { display: block; font-size: 19px; align-self: center; }
+  .deal-cash span { display: block; text-align: left; }
+  .play-deal footer:has(> .arcade-key + .menu-secondary) { grid-template-columns: 1fr 1fr; }
+  .play-deal footer .menu-secondary, .play-deal footer > .arcade-key { font-size: 21px; }
+}
+
+.deal-details:has(.play-liquidation-list) { padding: 0; }
+.play-liquidation-list > div + div { border-top: 1px solid var(--mh-border); }
+.play-liquidation-list .portfolio-row[aria-pressed=true] { background: #0c3046; }
+.play-liquidation-list [aria-pressed=true] .portfolio-value strong { color: var(--mint); }
+.liquidation-check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  line-height: 16px;
+  text-align: center;
+  font-weight: bold;
+  border: 2px solid #347089;
+}
+[aria-pressed=true] .liquidation-check { color: var(--ink); background: var(--mint); border-color: var(--mint); }
+.liquidation-quantity { padding: 10px var(--gutter); background: #020f23; }
+.play-quantity { display: flex; flex-wrap: wrap; gap: 8px; }
+.play-quantity > div { flex: 1 1 190px; }
+.play-quantity > div:first-child { grid-template-columns: 38px 1fr 38px; align-items: center; text-align: center; }
+.play-quantity button { min-height: 38px; font-size: 20px; }
+.play-deal .play-controls, .play-deal .play-odds-track { margin-top: 0; }
+.play-deal .play-odds-track { --quote: var(--mint); }
+.liquidation-status { font: 400 clamp(18px, 5vw, 23px)/1 var(--pixel); }
+.liquidation-status .menu-link { min-height: 32px; white-space: nowrap; font-size: inherit; }
+.play-deal:has(.play-liquidation-list) .play-metrics dd { font-size: clamp(18px, 5.3vw, 26px); }
+.play-deal .play-controls button { font-size: clamp(20px, 5.2vw, 25px); }
 
 /* The order ticket uses the live chart in place of a decorative banner. */
 .play-trade > header {
@@ -470,18 +593,59 @@ button.portfolio-row:is(:hover, :focus-visible) { background: #103449; }
 .play-actions .menu-body { display: flex; flex-direction: column; min-height: 0; }
 .play-actions .menu-tabs { flex: none; }
 .play-tab { overflow-y: auto; scrollbar-color: #3caea7 #061125; scrollbar-width: thin; }
-.play-tab > .overflow-auto { padding: 0; }
-.play-tab > .overflow-auto > :is(button, div) { border-color: #29516b; }
 .play-tab .text-xs { font-size: 13px; }
 .play-tab .text-sm.font-bold { font: 400 23px/1.05 var(--pixel); }
 .play-tab button:not(.text-left, .play-choice) { font-family: var(--pixel); font-size: 21px; line-height: 1; min-height: 39px; }
 .play-tab .arcade-sprite { width: 42px; }
+.play-catalog .menu-body { padding-bottom: 0; scroll-padding-bottom: 85px; }
+.play-catalog .play-controls {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #031225;
+  padding-block: 12px 16px;
+  margin-top: 0;
+}
+.play-catalog .play-item { margin-bottom: 0; }
+.play-catalog .play-operations { margin-top: 14px; }
 .play-catalog .play-item .arcade-sprite { width: clamp(48px, 14vw, 78px); }
 .play-catalog .play-item .text-lg { font: 400 26px/1 var(--pixel); }
 .play-catalog .play-item .text-lg.text-mh-text-main { color: var(--mint); font-size: 30px; }
 .play-catalog .play-item .text-sm { font-size: 14px; }
 .play-catalog .play-item .flex.items-center { flex-wrap: wrap; gap: 6px; }
-.play-catalog .play-item { padding: 12px; background: #04152a; border-bottom: 2px solid #224762; }
+.play-catalog .play-item { padding: 12px; background: #04152a; border: 1px solid var(--mh-border); }
+.play-catalog .play-item .text-mh-text-bright { color: var(--cream); }
+.play-listings { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.play-listing, .play-operation {
+  --panel: linear-gradient(110deg, #073345, #03162b);
+  --line: #438d9b;
+  padding: 12px;
+}
+.play-listing { display: flex; align-items: center; gap: 12px; }
+.play-panel .play-listing:disabled { --line: #28546b; --panel: #04152a; opacity: .85; }
+.play-tab .play-listing .arcade-sprite { width: clamp(42px, 13vw, 60px); }
+.play-listing .arcade-sheet-name { font-size: 23px; }
+.play-listing .catalog-price { display: block; margin-top: 3px; }
+.play-operations .menu-label { display: flex; align-items: center; gap: 10px; color: var(--mint); }
+.play-operation { font-size: 13px; color: var(--mh-text-main); }
+.play-operation + .play-operation { margin-top: 8px; }
+.play-operation h4 { color: var(--cream); font: 400 24px/1 var(--pixel); margin-bottom: 4px; }
+.play-operation summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 36px;
+  cursor: pointer;
+  font: 400 21px/1 var(--pixel);
+  color: var(--mh-news);
+}
+.play-operation summary::-webkit-details-marker { display: none; }
+.play-operation summary span:last-child { color: var(--mh-loss-red); }
+.play-operation summary span:last-child::after { content: ''; display: inline-block; margin-left: 5px; border: 5px solid transparent; border-top-color: currentColor; transform: translateY(3px); }
+.play-operation details[open] summary span:last-child::after { transform: translateY(-2px) rotate(180deg); }
+.play-operation .arcade-key { margin-top: 6px; min-height: 40px; font-size: 22px; }
 .play-catalog .play-item .flex-1 { min-width: 0; }
 .play-panel button:not(.menu-close):not(:disabled):active { transform: translateY(1px); }
 .play-standings { min-width: 0; text-align: left; }

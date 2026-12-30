@@ -334,13 +334,13 @@
   scrollbar-color: #39978c var(--ink);
   scrollbar-width: thin;
 }
+.arcade-tile, .catalog-card { --panel: linear-gradient(115deg, #091b37, #030c20 78%); }
 .arcade-tile {
   display: grid;
   grid-template-columns: 44% 56%;
   padding: 4px;
   align-items: center;
   text-align: left;
-  --panel: linear-gradient(115deg, #091b37, #030c20 78%);
   container-type: size;
 }
 .arcade-tile:hover { --panel: #103341; }
@@ -524,8 +524,20 @@
   scrollbar-color: #39978c var(--ink);
   scrollbar-width: thin;
 }
-.arcade-catalog button:hover { --panel: #0e2e41; }
-.arcade-catalog .arcade-sheet-name { font-size: 23px; }
+.catalog-card { padding: 10px 12px; text-align: left; }
+.catalog-card:hover { --panel: #0e2e41; }
+.catalog-card .arcade-sheet-name { font-size: 24px; }
+.catalog-card .arcade-sprite + div { border-left: 2px solid #3eb29d; padding-left: 12px; }
+.catalog-price { color: var(--mint); font: 400 24px/1 var(--pixel); }
+.catalog-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #b6cadd;
+  font: 400 13px/1.5 var(--font-inter), sans-serif;
+  margin-top: 2px;
+}
+.catalog-card .text-xs { font: 400 19px/1 var(--pixel); }
 .arcade-catalog .arcade-sprite { align-self: center; }
 .game-dialog .arcade-sprite { width: 38px; margin-right: 10px; }
 [data-theme="arcade"] :is(.game-dialog, .game-tutorial) {
