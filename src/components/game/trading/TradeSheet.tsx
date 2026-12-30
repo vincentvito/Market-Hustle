@@ -7,7 +7,7 @@ import { useState, type CSSProperties } from 'react'
 import { formatPrice, formatTradePrice } from '@/lib/utils/formatMoney'
 import { useGame } from '@/hooks/useGame'
 import { useUserDetails } from '@/hooks/useUserDetails'
-import { useStripeCheckout, PENDING_CHECKOUT_KEY } from '@/hooks/useStripeCheckout'
+import { useStripeCheckout } from '@/hooks/useStripeCheckout'
 import { CandlestickChart } from '@/components/game/charts/CandlestickChart'
 import { ProUpgradeDialog } from '@/components/game/ui/ProUpgradeDialog'
 import { AuthModal } from '@/components/auth/AuthModal'
@@ -90,10 +90,8 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
   const [showUpgradeDialog, setShowUpgradeDialog] = useState(false)
   const [showAuthModal, setShowAuthModal] = useState(false)
 
-  // Store intent so the global handler in MarketHustle auto-triggers checkout after login
   function handleCheckout() {
     if (!isLoggedIn) {
-      sessionStorage.setItem(PENDING_CHECKOUT_KEY, '1')
       setShowUpgradeDialog(false)
       setShowAuthModal(true)
       return
@@ -291,12 +289,13 @@ export function TradeSheet({ asset, isOpen, onClose }: TradeSheetProps) {
         isOpen={showUpgradeDialog}
         onClose={() => setShowUpgradeDialog(false)}
         onCheckout={handleCheckout}
+        requiresLogin={!isLoggedIn}
         isWin={false}
         loading={checkoutLoading}
         error={checkoutError}
       />
 
-      <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
+      <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} onVerified={checkout} />
     </>
   )
 }

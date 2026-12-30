@@ -14,13 +14,10 @@ export function StatsBar({ onDebtClick }: StatsBarProps) {
     getPortfolioValue,
     setShowPortfolio,
     selectedTheme,
-    leveragedPositions,
-    shortPositions,
   } = useGame()
   const portfolioValue = getPortfolioValue()
   const isBloomberg = selectedTheme === 'bloomberg'
   const isModern3 = selectedTheme === 'modern3' || selectedTheme === 'modern3list'
-  const hasPositions = portfolioValue > 0 || leveragedPositions.length > 0 || shortPositions.length > 0
 
   return (
       <div className={`mx-3 md:mx-4 mt-0.5 md:mt-1 ${isModern3 ? 'mb-3' : 'mb-5'} space-y-2`}>
@@ -43,15 +40,12 @@ export function StatsBar({ onDebtClick }: StatsBarProps) {
               </div>
             </div>
           )}
-          <div
-            onClick={() => hasPositions && setShowPortfolio(true)}
-            className={hasPositions ? 'cursor-pointer' : ''}
-          >
-            <div className={`text-xs text-right ${isBloomberg ? 'text-white font-bold' : 'text-mh-text-dim'}`}>PORTFOLIO</div>
-            <div className={`text-lg md:text-xl lg:text-2xl font-bold text-mh-text-bright text-right ${isBloomberg ? 'text-white' : 'glow-text'}`}>
+          <button type="button" aria-haspopup="dialog" className="text-right" onClick={() => setShowPortfolio(true)}>
+            <span className={`block text-xs ${isBloomberg ? 'text-white font-bold' : 'text-mh-text-dim'}`}>PORTFOLIO</span>
+            <span className={`block text-lg md:text-xl lg:text-2xl font-bold text-mh-text-bright ${isBloomberg ? 'text-white' : 'glow-text'}`}>
               {formatCompact(portfolioValue)}
-            </div>
-          </div>
+            </span>
+          </button>
         </div>
 
       </div>

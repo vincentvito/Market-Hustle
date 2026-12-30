@@ -91,7 +91,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     targetId: 'tutorial-news',
     title: 'News Feed',
-    description: 'Tap a headline for details. Rumors hint at what might move next.',
+    description: 'Tap the panel for all today’s news, then pick a headline for details. Rumors hint at what might move next.',
     position: 'bottom',
   },
   {

@@ -42,6 +42,42 @@ test('portfolio confirmation also closes without another price change', () => {
   expect(game().day).toBe(30)
 })
 
+test('portfolio includes net open positions and owned items, separate from cash, trust and card debt', () => {
+  useGame.setState({
+    cash: 30000, creditCardDebt: 50000, trustFundBalance: 1500,
+    prices: { ...game().prices, btc: 40000, oil: 70, gold: 1980 },
+    holdings: { btc: 0.125 },
+    leveragedPositions: [
+      { id: 'm', assetId: 'oil', qty: 10, entryPrice: 100, leverage: 5, debtAmount: 800, purchaseDay: 1 },
+    ],
+    shortPositions: [
+      { id: 's', assetId: 'gold', qty: 2, entryPrice: 2000, cashReceived: 4000, openDay: 1 },
+    ],
+    activeInvestments: [
+      { startupId: 'test', startupName: 'Test', amount: 10000, investedDay: 1, resolvesDay: 5, hintShown: false, outcome: null },
+    ],
+    ownedLifestyle: [{ assetId: 'miami_condo', purchasePrice: 450000, purchaseDay: 1 }],
+    lifestylePrices: { miami_condo: 460000 },
+    ownedLuxury: ['private_jet'],
+  })
+  const portfolio = 5000 - 100 + 40 + 10000 + 460000 + 15000000
+  expect(game().getPortfolioValue()).toBe(portfolio)
+  expect(game().getNetWorth()).toBe(portfolio + 30000 + 1500 - 50000)
+})
+
+test('recap opens for a short even when the portfolio value is zero and stops once covered', () => {
+  game().shortSell('oil', 1)
+  useGame.setState({ showPortfolioBeforeAdvance: true })
+  expect(game().getPortfolioValue()).toBe(0)
+  game().triggerNextDay()
+  expect(game().portfolioAdvancePending).toBe(true)
+  game().setShowPortfolio(false)
+  game().coverShort(game().shortPositions[0].id)
+  game().triggerNextDay()
+  expect(game().showPortfolio).toBe(false)
+  expect(game().day).toBe(2)
+})
+
 test('a series of fractional trades can be sold in full', () => {
   game().buy('btc', 0.071)
   game().buy('btc', 0.049)

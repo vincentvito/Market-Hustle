@@ -54,8 +54,9 @@ const SCENES = [
   },
 ]
 
-export function IntroScreen() {
+export function IntroScreen({ onResume }: { onResume?: () => void }) {
   const startGame = useGame(state => state.startGame)
+  const starting = useGame(state => state.startingGame)
   const setScreen = useGame(state => state.setScreen)
   const duration = useGame(state => state.selectedDuration)
   const [index, setIndex] = useState(0)
@@ -64,8 +65,9 @@ export function IntroScreen() {
 
   const play = useCallback(() => {
     try { localStorage.setItem(INTRO_SEEN_KEY, INTRO_VERSION) } catch {}
-    startGame()
-  }, [startGame])
+    if (onResume) onResume()
+    else startGame()
+  }, [startGame, onResume])
 
   const back = useCallback(() => {
     if (index === 0) setScreen('title')
@@ -79,7 +81,7 @@ export function IntroScreen() {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.repeat || event.altKey || event.metaKey || document.querySelector('dialog[open]')) return
+      if (starting || event.repeat || event.altKey || event.metaKey || document.querySelector('dialog[open]')) return
       if (event.key === 'Escape') setScreen('title')
       else if (event.key === 'ArrowLeft') back()
       else if (event.key === 'ArrowRight' && !last) next()
@@ -90,15 +92,15 @@ export function IntroScreen() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [back, last, next, setScreen])
+  }, [back, last, next, setScreen, starting])
 
   return (
     <main className="arcade-intro">
       <article className="story">
         <header>
-          <button className="menu-link" onClick={() => setScreen('title')}>Menu</button>
+          <button className="menu-link" disabled={starting} onClick={() => setScreen('title')}>Menu</button>
           <span>PROLOGUE &nbsp; 0{index + 1} / 0{SCENES.length}</span>
-          <button className="menu-link" onClick={play} disabled={last}>Skip</button>
+          <button className="menu-link" onClick={play} disabled={last || starting}>Skip</button>
         </header>
         <div className="arcade-frame story-panel">
           <div className="story-window" onClick={last ? undefined : next} data-last={last}>
@@ -125,7 +127,9 @@ export function IntroScreen() {
           </section>
           <footer>
             {index > 0 && <button className="arcade-frame menu-secondary" onClick={back}>Back</button>}
-            <button className="arcade-key" onClick={next}>{last ? 'START TRADING' : 'NEXT ▸'}</button>
+            <button className="arcade-key" disabled={starting} onClick={next}>
+              {starting ? 'STARTING…' : !last ? 'NEXT ▸' : onResume ? 'RESUME' : 'START TRADING'}
+            </button>
           </footer>
         </div>
       </article>

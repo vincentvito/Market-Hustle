@@ -25,6 +25,7 @@ export interface LeaderboardRank {
 export interface EndGameProps {
   outcome: 'win' | 'draw' | 'loss'
   message: EndGameMessage
+  startingCash: number
   netWorth: number
   profitPercent: number
   daysSurvived: number

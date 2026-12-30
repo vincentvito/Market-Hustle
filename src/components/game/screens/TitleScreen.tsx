@@ -13,7 +13,7 @@ import { isIntroSeen } from './IntroScreen'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { HowToPlayModal } from '../ui/HowToPlayModal'
 import { ProUpgradeDialog } from '../ui/ProUpgradeDialog'
-import { useStripeCheckout, PENDING_CHECKOUT_KEY } from '@/hooks/useStripeCheckout'
+import { useStripeCheckout } from '@/hooks/useStripeCheckout'
 import { getActiveRoom } from '@/hooks/useRoom'
 
 const SHOW_ROOMS_IN_MAIN_MENU = false
@@ -37,6 +37,9 @@ function LeaderboardSkeleton({ rows = 5 }: { rows?: number }) {
 }
 
 interface TitleScreenProps {
+  ready: boolean
+  savedDay?: number
+  onResume: () => void
   initialLeaderboards?: {
     daily: LeaderboardEntry[]
     allTime: LeaderboardEntry[]
@@ -44,12 +47,13 @@ interface TitleScreenProps {
   }
 }
 
-type ActiveSection = 'rooms' | 'leaderboards' | null
+type ActiveSection = 'rooms' | 'leaderboards' | 'restart' | null
 type LeaderboardTab = 'daily' | 'allTime' | 'worst'
 
-export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
+export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume }: TitleScreenProps) {
   const setScreen = useGame(state => state.setScreen)
   const startGame = useGame(state => state.startGame)
+  const starting = useGame(state => state.startingGame)
   const setShowSettings = useGame(state => state.setShowSettings)
   const initializeFromStorage = useGame(state => state.initializeFromStorage)
   const localUsername = useGame(state => state.username)
@@ -63,7 +67,7 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
   const [allTimeLeaderboard, setAllTimeLeaderboard] = useState<LeaderboardEntry[]>(initialLeaderboards?.allTime ?? [])
   const [worstLeaderboard, setWorstLeaderboard] = useState<LeaderboardEntry[]>(initialLeaderboards?.worst ?? [])
   const [leaderboardDuration, setLeaderboardDuration] = useState<30 | 45 | 60>(30)
-  const [showAuth, setShowAuth] = useState(false)
+  const [authReason, setAuthReason] = useState<'login' | 'upgrade' | null>(null)
   const [showHowToPlay, setShowHowToPlay] = useState(false)
   const [showUpgrade, setShowUpgrade] = useState(false)
   const { checkout, loading: checkoutLoading, error: checkoutError } = useStripeCheckout()
@@ -145,16 +149,22 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
           </header>
 
           <nav aria-label="Main menu" className="arcade-menu">
-            <button onClick={() => isIntroSeen() ? startGame() : setScreen('intro')}>PLAY</button>
+            <button disabled={!ready || starting} onClick={() => {
+              if (savedDay) onResume()
+              else if (isIntroSeen()) startGame()
+              else setScreen('intro')
+            }}>
+              {starting ? 'STARTING…' : savedDay ? `RESUME · DAY ${savedDay}` : 'PLAY'}
+            </button>
             {SHOW_ROOMS_IN_MAIN_MENU && (
               <button onClick={() => setActiveSection('rooms')}>ROOMS</button>
             )}
             <button onClick={() => setActiveSection('leaderboards')}>LEADERBOARDS</button>
             <button onClick={() => setShowHowToPlay(true)}>HOW TO PLAY</button>
             {userTier !== 'pro' && (
-              <button onClick={() => setShowUpgrade(true)}>UPGRADE</button>
+              <button disabled={!ready || starting} onClick={() => setShowUpgrade(true)}>UPGRADE</button>
             )}
-            <button onClick={() => setShowSettings(true)}>SETTINGS</button>
+            <button disabled={!ready || starting} onClick={() => setShowSettings(true)}>SETTINGS</button>
           </nav>
 
           <div className="arcade-account flex flex-col items-center gap-2 w-full max-w-[280px]">
@@ -172,18 +182,37 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
                 )}
               </div>
             )}
-            <div className="flex items-center">
-              <button className="arcade-signin" onClick={() => setScreen('intro')}>STORY</button>
+            <div className="flex items-center" data-saved-run={!!savedDay}>
+              {savedDay && (
+                <>
+                  <button className="arcade-signin" disabled={starting} onClick={() => setActiveSection('restart')}>NEW GAME</button>
+                  <span aria-hidden="true" className="text-teal-300">•</span>
+                </>
+              )}
+              <button className="arcade-signin" disabled={!ready || starting} onClick={() => setScreen('intro')}>STORY</button>
               {!user && (
                 <>
                   <span aria-hidden="true" className="text-teal-300">•</span>
-                  <button className="arcade-signin" onClick={() => setShowAuth(true)}>SIGN IN</button>
+                  <button className="arcade-signin" disabled={!ready || starting} onClick={() => setAuthReason('login')}>SIGN IN</button>
                 </>
               )}
             </div>
           </div>
         </div>
       </div>
+
+      {activeSection === 'restart' && (
+        <ArcadeDialog title="New game?" art="guide" onClose={() => setActiveSection(null)}>
+          <div className="menu-stack">
+            <p className="menu-lead">Starting a new game will replace your saved game on day {savedDay}.</p>
+            <button className="arcade-key" onClick={() => setActiveSection(null)}>Keep saved game</button>
+            <button className="arcade-frame menu-secondary" onClick={() => {
+              setActiveSection(null)
+              startGame()
+            }}>Start new game</button>
+          </div>
+        </ArcadeDialog>
+      )}
 
       {activeSection === 'rooms' && (
         <ArcadeDialog title="Rooms" art="rooms" onClose={() => setActiveSection(null)}>
@@ -202,7 +231,7 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
             ) : user ? (
               <p className="menu-muted">Choose your username to create or join a room.</p>
             ) : (
-              <button className="arcade-key" onClick={() => setShowAuth(true)}>Sign in to create or join</button>
+              <button className="arcade-key" onClick={() => setAuthReason('login')}>Sign in to create or join</button>
             )}
           </div>
         </ArcadeDialog>
@@ -260,9 +289,8 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
           isOpen={showUpgrade}
           onClose={() => setShowUpgrade(false)}
           onCheckout={user ? checkout : () => {
-            sessionStorage.setItem(PENDING_CHECKOUT_KEY, '1')
             setShowUpgrade(false)
-            setShowAuth(true)
+            setAuthReason('upgrade')
           }}
           requiresLogin={!user}
           isWin={false}
@@ -270,7 +298,8 @@ export function TitleScreen({ initialLeaderboards }: TitleScreenProps) {
           error={checkoutError}
         />
       )}
-      <AuthModal isOpen={showAuth} onClose={() => setShowAuth(false)} />
+      <AuthModal isOpen={!!authReason} onClose={() => setAuthReason(null)}
+        onVerified={authReason === 'upgrade' ? checkout : undefined} />
     </>
   )
 }

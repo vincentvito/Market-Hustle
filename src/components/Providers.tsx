@@ -9,17 +9,19 @@ import { PostHogProvider } from '@/components/PostHogProvider'
 import { OnboardingModal } from '@/components/OnboardingModal'
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  // Hydrate the session and its consumers together. Otherwise a fast session
+  // can change the menu before React attaches to the server's guest markup.
   return (
-    <AuthProvider>
-      <TierSync />
-      <OnboardingModal />
-      <Suspense fallback={null}>
+    <Suspense fallback={null}>
+      <AuthProvider>
+        <TierSync />
+        <OnboardingModal />
         <PostHogProvider>
           <PaymentSuccessHandler />
           <AutoStartHandler />
           {children}
         </PostHogProvider>
-      </Suspense>
-    </AuthProvider>
+      </AuthProvider>
+    </Suspense>
   )
 }

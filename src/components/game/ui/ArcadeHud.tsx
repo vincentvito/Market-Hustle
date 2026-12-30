@@ -16,7 +16,7 @@ export function ArcadeHud({ onDebtClick }: { onDebtClick: () => void }) {
       <header className="arcade-hud arcade-frame">
         <span>MARKET HUSTLE</span>
         {roomCode && <span>ROOM {roomCode}</span>}
-        <button id="tutorial-net-worth" onClick={() => setShowPortfolio(true)}>
+        <button id="tutorial-net-worth" aria-haspopup="dialog" onClick={() => setShowPortfolio(true)}>
           NET WORTH <span className={net < 0 ? 'text-mh-loss-red' : 'text-mh-text-bright'}>{balance(net)}</span>
         </button>
         <span id="tutorial-day-counter">DAY {day}/{gameDuration}</span>
@@ -26,7 +26,7 @@ export function ArcadeHud({ onDebtClick }: { onDebtClick: () => void }) {
         <button className="arcade-frame" id="tutorial-debt" onClick={onDebtClick}>
           DEBT<span>{balance(creditCardDebt)}</span>
         </button>
-        <button className="arcade-frame" onClick={() => setShowPortfolio(true)}>
+        <button className="arcade-frame" aria-haspopup="dialog" onClick={() => setShowPortfolio(true)}>
           PORTFOLIO<span>{balance(getPortfolioValue())}</span>
         </button>
       </div>

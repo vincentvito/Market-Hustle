@@ -3,8 +3,6 @@
 import { useState } from 'react'
 import { capture } from '@/lib/posthog'
 
-export const PENDING_CHECKOUT_KEY = 'pendingCheckout'
-
 export function useStripeCheckout() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)

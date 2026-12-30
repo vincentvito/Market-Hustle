@@ -1,55 +1,40 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useAuth } from '@/contexts/AuthContext'
 import { useGame } from '@/hooks/useGame'
 
 export function InlineUsernameInput() {
-  const username = useGame((state) => state.username)
-  const setUsername = useGame((state) => state.setUsername)
-  const pendingScore = useGame((state) => state.pendingScore)
+  const { user, profile } = useAuth()
+  const localName = useGame(state => state.username)
+  const username = user ? profile?.username : localName
+  const pending = useGame(state => state.pendingScore)
+  const saving = useGame(state => state.savingScore)
+  const error = useGame(state => state.scoreError)
+  const savedName = useGame(state => state.savedScoreName)
+  const submit = useGame(state => state.submitPendingScore)
+  const setUsername = useGame(state => state.setUsername)
+  const [editing, setEditing] = useState(false)
   const [input, setInput] = useState(username || '')
-  const [error, setError] = useState<string | null>(null)
-  const [isEditing, setIsEditing] = useState(!username)
+  const [validation, setValidation] = useState('')
 
-  const handleSubmit = () => {
-    const value = input.trim().toLowerCase()
-    if (value.length < 3) { setError('Min 3 characters'); return }
-    if (value.length > 15) { setError('Max 15 characters'); return }
-    if (!/^[a-z0-9_]+$/.test(value)) { setError('Only letters, numbers, underscores'); return }
-    setError(null)
-    setIsEditing(false)
+  useEffect(() => {
+    if (pending && username && !error) void submit(username, true)
+  }, [pending, username, error, submit])
 
-    // Submit pending score BEFORE setting username (so the rank fetch waits for it)
-    if (pendingScore) {
-      const scoreData = pendingScore
-      useGame.setState({ pendingScore: null })
-      fetch('/api/profile/record-game', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: value,
-          finalNetWorth: scoreData.finalNetWorth,
-          gameData: scoreData.gameData,
-        }),
-      })
-        .then(() => {
-          // Set username AFTER score is saved — this triggers the rank fetch in EndGameCoordinator
-          setUsername(value)
-        })
-        .catch(() => {
-          // Still set username even if score fails
-          setUsername(value)
-        })
-    } else {
-      setUsername(value)
-    }
-  }
-
-  if (!isEditing && username) {
+  if (!editing && (savedName || saving || (user && username))) {
     return (
-      <div className="result-player">
-        <strong>{username}</strong>
-        <button className="menu-link" onClick={() => setIsEditing(true)}>Edit</button>
+      <div>
+        <div className="result-player">
+          <strong>{savedName || input || username}</strong>
+          {error ? (
+            <button type="button" className="menu-link" onClick={() => username && submit(username)}>Retry</button>
+          ) : (
+            <span className="menu-muted" role="status">{savedName ? 'Score saved' : 'Saving…'}</span>
+          )}
+          {savedName && !user && <button className="menu-link" onClick={() => setEditing(true)}>Edit</button>}
+        </div>
+        {error && <p className="menu-error" role="alert">{error}</p>}
       </div>
     )
   }
@@ -57,17 +42,30 @@ export function InlineUsernameInput() {
   return (
     <form className="result-name" onSubmit={event => {
       event.preventDefault()
-      handleSubmit()
+      if (input.length < 3) {
+        setValidation('Min 3 characters')
+        return
+      }
+      setValidation('')
+      if (savedName) {
+        setUsername(input)
+        setEditing(false)
+      } else {
+        void submit(input)
+      }
     }}>
       <label className="menu-label" htmlFor="score-name">
-        {username ? 'Change username' : 'Enter a name for the leaderboard'}
+        {savedName ? 'Name for your next game' : 'Enter a name for the leaderboard'}
       </label>
       <div>
         <input
           id="score-name"
           className="menu-input"
           value={input}
-          onChange={event => setInput(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+          onChange={event => {
+            setValidation('')
+            setInput(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))
+          }}
           maxLength={15}
           placeholder="your_username"
           aria-label="Username"
@@ -76,7 +74,7 @@ export function InlineUsernameInput() {
         />
         <button className="arcade-frame menu-secondary" type="submit">Save</button>
       </div>
-      {error && <p className="menu-error" role="alert">{error}</p>}
+      {(validation || error) && <p className="menu-error" role="alert">{validation || error}</p>}
     </form>
   )
 }

@@ -211,7 +211,7 @@ export function NewsDetailOverlay() {
             </ul>
           </section>
         ))}
-        <button className="arcade-key" onClick={() => setSelectedNews(null)}>Back to market</button>
+        <button className="arcade-key" onClick={() => setSelectedNews(null)}>Back to news</button>
       </div>
     </GameDialog>
   )

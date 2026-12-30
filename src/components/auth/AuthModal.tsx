@@ -1,15 +1,20 @@
 'use client'
 
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ArcadeDialog } from '@/components/game/ui/ArcadePanel'
 import { useAuth } from '@/contexts/AuthContext'
 
 interface AuthModalProps {
   isOpen: boolean
   onClose: () => void
+  onVerified?: () => void
 }
 
-export function AuthModal({ isOpen, onClose }: AuthModalProps) {
+export function AuthModal({ isOpen, ...props }: AuthModalProps) {
+  return isOpen ? <SignInForm {...props} /> : null
+}
+
+function SignInForm({ onClose, onVerified }: Omit<AuthModalProps, 'isOpen'>) {
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -18,7 +23,12 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
   const { sendOtp, verifyOtp } = useAuth()
 
-  if (!isOpen) return null
+  // Only this instance can continue an upgrade. Ignore late responses after dismissal.
+  const active = useRef(true)
+  useLayoutEffect(() => {
+    active.current = true
+    return () => { active.current = false }
+  }, [])
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -48,8 +58,9 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       const { error } = await verifyOtp(email, otpCode.trim())
       if (error) {
         setError(error.message)
-      } else {
+      } else if (active.current) {
         handleClose()
+        onVerified?.()
       }
     } catch {
       setError('An unexpected error occurred')
@@ -59,10 +70,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
   }
 
   const handleClose = () => {
-    setEmail('')
-    setError(null)
-    setOtpSent(false)
-    setOtpCode('')
+    active.current = false
     onClose()
   }
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useGame } from '@/hooks/useGame'
+import { activeRunKey, readRun } from '@/lib/game/activeRun'
 
 const AUTOSTART_STORAGE_KEY = 'market_hustle_autostart'
 
@@ -76,6 +77,8 @@ export function AutoStartHandler() {
     url.searchParams.delete('autostart')
     window.history.replaceState({}, '', url.toString())
 
+    // A player upgrading mid-game should return to Resume, not start over.
+    if (readRun(activeRunKey(user.id))) return true
     initializeFromStorage()
     setTimeout(() => startGame(), 100)
     return true

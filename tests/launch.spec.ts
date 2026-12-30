@@ -1,0 +1,301 @@
+import { expect, test, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+
+// Use a local production build so that the play limits are enabled.
+const url = process.env.MARKET_HUSTLE_URL
+test.skip(!url, 'Requires a running game server')
+
+const user = { id: 'local-test', email: 'player@example.invalid', name: 'player', emailVerified: true }
+const profile = {
+  id: user.id, username: 'test_player', tier: 'free', total_games_played: 0,
+  games_played_today: 0, last_played_date: null,
+}
+
+async function setup(page: Page, signedIn = false, tier: 'free' | 'pro' = 'free') {
+  const calls = { starts: 0, plays: 0, checkout: 0, rank: 0, scores: [] as { username: string; gameData: { gameId: string } }[] }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    localStorage.setItem('mh-intro-seen', 'pixel-arcade-v1')
+    localStorage.setItem('mh-tutorial-seen', '1')
+  })
+  await page.route('**/ingest/**', route => route.fulfill({ status: 204 }))
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    const reply = (json: unknown, status = 200) => route.fulfill({ json, status })
+    switch (path) {
+      case '/api/auth/get-session': return reply(signedIn ? { user, session: { userId: user.id } } : null)
+      case '/api/auth/email-otp/send-verification-otp': return reply({ success: true })
+      case '/api/auth/sign-in/email-otp':
+        signedIn = true
+        return reply({ user, token: 'test' })
+      case '/api/profile': return reply({ profile: { ...profile, tier } })
+      case '/api/game/guest-start':
+      case '/api/profile/increment-played':
+        calls.starts++
+        await new Promise(resolve => setTimeout(resolve, 200))
+        if (signedIn && calls.starts > 1) return reply({ remaining: 0 }, 429)
+        return reply({ allowed: true, success: true, remaining: 3 - calls.starts })
+      case '/api/game-plays':
+        calls.plays++
+        return reply({ success: true })
+      case '/api/profile/record-game':
+        calls.scores.push(route.request().postDataJSON())
+        return calls.scores.length === 1 ? reply({ error: 'Name taken' }, 403) : reply({ success: true })
+      case '/api/leaderboard/rank':
+        calls.rank++
+        return reply({ dailyRank: 1, dailyTotal: 1, allTimeRank: 2, allTimeTotal: 3 })
+      case '/api/stripe/create-checkout-session':
+        calls.checkout++
+        return reply({ error: 'Simulated checkout' }, 500)
+      default: return reply({ entries: [] })
+    }
+  })
+  await page.goto(url!, { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'arcade')
+  return calls
+}
+
+test('a fast Pro session hydrates the title screen without replacing the guest menu', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => {
+    if (message.type() === 'error' && /hydrat|#418/i.test(message.text())) errors.push(message.text())
+  })
+  // Give the session a head start over the JavaScript for the game screen.
+  await page.route('**/_next/static/chunks/app/page-*.js', async route => {
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await route.continue()
+  })
+  const calls = await setup(page, true, 'pro')
+  const play = page.locator('.arcade-menu button').first()
+  await expect(page.locator('.arcade-account')).toContainText(profile.username)
+  await expect(page.getByText('UPGRADE', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('SIGN IN', { exact: true })).toHaveCount(0)
+  await play.click()
+  await page.locator('#tutorial-next-day').waitFor()
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(play).toHaveText('RESUME · DAY 1')
+  await expect(page.locator('.arcade-account')).toContainText(profile.username)
+  await expect(page.getByText('UPGRADE', { exact: true })).toHaveCount(0)
+  expect(calls.checkout).toBe(0)
+  expect(errors).toEqual([])
+})
+
+for (const signedIn of [false, true]) {
+  test(`${signedIn ? 'free account' : 'guest'} resumes a trade without consuming a second play`, async ({ page }) => {
+    const calls = await setup(page, signedIn)
+    const play = page.locator('.arcade-menu button').first()
+    await expect(play).toBeEnabled()
+    await play.evaluate((button: HTMLButtonElement) => { button.click(); button.click() })
+    const btc = page.locator('.arcade-tile').filter({ hasText: 'BTC' })
+    await btc.click()
+    await page.getByLabel('Buy 25%').click()
+    await page.locator('.trade-order .arcade-key').first().click()
+    await page.locator('#tutorial-next-day').click()
+    await expect(page.locator('#tutorial-day-counter')).toHaveText('DAY 2/30')
+    const board = page.locator('.arcade-stats, .arcade-hud, #tutorial-news, .arcade-tile')
+    const before = await board.allTextContents()
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(play).toHaveText('RESUME · DAY 2')
+    await page.getByText('NEW GAME', { exact: true }).click()
+    await page.getByText('Keep saved game').click()
+    await play.click()
+    await expect(btc.locator('.arcade-position')).toBeVisible()
+    expect(await board.allTextContents()).toEqual(before)
+    await page.locator('#tutorial-next-day').click()
+    await expect(page.locator('#tutorial-news')).toContainText('SEC APPROVES')
+    expect(calls.starts).toBe(1)
+    expect(calls.plays).toBe(signedIn ? 1 : 0)
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mh_play_log')!).length)).toBe(1)
+  })
+}
+
+for (const cancel of [true, false]) {
+  test(cancel ? 'cancelled upgrade cannot trigger checkout on normal login' : 'upgrade sign-in still starts one checkout', async ({ page }) => {
+    const calls = await setup(page)
+    await page.getByText('UPGRADE', { exact: true }).click()
+    await page.getByText('Sign in to upgrade').click()
+    if (cancel) {
+      await page.getByLabel('Email', { exact: true }).waitFor()
+      await page.keyboard.press('Escape')
+      await page.getByText('SIGN IN', { exact: true }).click()
+    }
+    await page.locator('input[type=email]').fill(user.email)
+    await page.getByText('Send verification code').click()
+    await page.locator('.menu-code').fill('123456')
+    await page.getByText('Verify code').click()
+    await expect(page.locator('.arcade-account')).toContainText(profile.username)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    if (!cancel) await expect.poll(() => calls.checkout).toBe(1)
+    expect(calls.checkout).toBe(cancel ? 0 : 1)
+  })
+}
+
+async function finishGuestGame(page: Page, name?: string, netWorth = 5_000) {
+  const calls = await setup(page)
+  await page.locator('.arcade-menu button').first().click()
+  await page.locator('#tutorial-next-day').waitFor()
+  // Move an actual saved game to the final turn without depending on random encounters.
+  await page.evaluate(({ username, netWorth }) => {
+    const key = 'mh-active-run-v1:guest'
+    const run = JSON.parse(localStorage.getItem(key)!)
+    run.market.day = 30
+    run.market.cash = netWorth < 0 ? 1_000 : 50_000 + netWorth
+    run.market.creditCardDebt = run.market.cash - netWorth
+    localStorage.setItem(key, JSON.stringify(run))
+    if (username) localStorage.setItem('mh_username', username)
+  }, { username: name, netWorth })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByText('RESUME · DAY 30').click()
+  await page.getByText('FINISH', { exact: true }).click()
+  await expect(page.locator('.result-score')).toContainText(netWorth.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 }))
+  expect(await page.evaluate(() => localStorage.getItem('mh-active-run-v1:guest'))).toBeNull()
+  return calls
+}
+
+for (const name of [undefined, 'returning']) {
+  test(`rejected ${name ? 'automatic' : 'manual'} score waits for a successful retry before ranking`, async ({ page }) => {
+    const calls = await finishGuestGame(page, name)
+    const input = page.locator('#score-name')
+    if (!name) {
+      await input.fill('taken')
+      await page.getByRole('button', { name: 'Save', exact: true }).click()
+    }
+    await expect(page.getByRole('alert').filter({ hasText: 'taken' })).toBeVisible()
+    expect(calls.rank).toBe(0)
+    await expect(input).toHaveValue(name ?? 'taken')
+    await input.fill('another_name')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.locator('.result-score')).toContainText('#2 of 3 all-time')
+    expect(calls.scores.map(score => score.username)).toEqual([name ?? 'taken', 'another_name'])
+    expect(calls.scores[1].gameData.gameId).toBe(calls.scores[0].gameData.gameId)
+    expect(calls.rank).toBe(1)
+    await page.getByText('Menu', { exact: true }).click()
+    await expect(page.locator('.arcade-menu button').first()).toHaveText('PLAY')
+  })
+}
+
+test('guests can save a PNG and use native sharing without posting a score', async ({ page }) => {
+  const calls = await finishGuestGame(page)
+  const share = page.getByRole('button', { name: 'Share results' })
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }))
+  const download = page.waitForEvent('download')
+  await share.click()
+  const png = await download
+  expect(png.suggestedFilename()).toBe('market-hustle-results.png')
+  // A first export with a missing scene is still a valid PNG with all the text.
+  const colors = await page.evaluate(async data => {
+    const image = new Image()
+    image.src = 'data:image/png;base64,' + data
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const row = ctx.getImageData(0, 20, canvas.width, 1)
+    return new Set(new Uint32Array(row.data.buffer)).size
+  }, await readFile(await png.path(), 'base64'))
+  expect(colors).toBeGreaterThan(10)
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true })
+    Object.defineProperty(navigator, 'share', { value: async (data: ShareData) => {
+      const file = data.files![0]
+      document.body.dataset.shared = JSON.stringify([file.name, file.type, file.size, data.text])
+    } })
+  })
+  await share.click()
+  await expect(page.locator('body')).toHaveAttribute('data-shared', /markethustle\.game/)
+  const [filename, type, size, text] = JSON.parse((await page.locator('body').getAttribute('data-shared'))!)
+  expect([filename, type]).toEqual(['market-hustle-results.png', 'image/png'])
+  expect(size).toBeGreaterThan(10000)
+  expect(text).toContain('$5,000')
+  expect(text).toContain('Can you beat my score?')
+  expect(calls.scores).toHaveLength(0)
+  expect(calls.checkout).toBe(0)
+})
+
+test('guest losses show the same ending on the card and in the native share', async ({ page }) => {
+  const calls = await finishGuestGame(page, undefined, -1_000_000)
+  await expect(page.locator('.result-score h1')).toHaveText('JUST A DIP')
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true })
+    Object.defineProperty(navigator, 'share', { value: async (data: ShareData) => {
+      document.body.dataset.shared = data.text
+    } })
+  })
+  await page.getByRole('button', { name: 'Share results' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-shared',
+    'Market Hustle · JUST A DIP\nI turned $50,000 into -$1,000,000 in 30 days. 📉\nThink you can do worse? https://markethustle.game')
+  expect(calls.scores).toHaveLength(0)
+})
+
+test('declining a new free game preserves the existing run', async ({ page }) => {
+  const calls = await setup(page, true)
+  await page.locator('.arcade-menu button').first().click()
+  await page.locator('#tutorial-next-day').click()
+  await expect(page.locator('#tutorial-day-counter')).toHaveText('DAY 2/30')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByText('NEW GAME', { exact: true }).click()
+  await page.getByText('Start new game', { exact: true }).click()
+  await page.getByText('Come back tomorrow').click()
+  await page.getByText('RESUME · DAY 2').click()
+  await expect(page.locator('#tutorial-day-counter')).toHaveText('DAY 2/30')
+  expect(calls.starts).toBe(2)
+  expect(calls.plays).toBe(1)
+})
+
+test('cancelling a trade upgrade and signing in ignores stale checkout flags and isolates guest saves', async ({ page }) => {
+  const calls = await setup(page)
+  await page.evaluate(() => sessionStorage.setItem('pendingCheckout', '1'))
+  await page.locator('.arcade-menu button').first().click()
+  await page.locator('.arcade-tile').first().click()
+  await page.getByRole('button', { name: 'Short', exact: true }).click()
+  await page.getByText('Sign in to upgrade').click()
+  await page.locator('input[type=email]').waitFor()
+  await page.keyboard.press('Escape')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByText('SIGN IN', { exact: true }).click()
+  await page.locator('input[type=email]').fill(user.email)
+  await page.getByText('Send verification code').click()
+  await page.locator('.menu-code').fill('123456')
+  await page.getByText('Verify code').click()
+  await expect(page.locator('.arcade-account')).toContainText(profile.username)
+  await expect(page.locator('.arcade-menu button').first()).toHaveText('PLAY')
+  expect(calls.checkout).toBe(0)
+})
+
+test('portfolio shows a fractional holding and opens the trade to sell it', async ({ page }) => {
+  await setup(page)
+  await page.locator('.arcade-menu button').first().click()
+  const portfolio = page.getByRole('button', { name: /^PORTFOLIO/i })
+  const dialog = page.getByRole('dialog', { name: /^Portfolio/i })
+  await portfolio.click()
+  await expect(dialog).toContainText('No holdings yet')
+  await expect(dialog.locator('dd')).toHaveText(['$50,000', '−$50,000', '$0'])
+  await dialog.getByRole('button', { name: 'Back to market' }).click()
+
+  await page.locator('.arcade-tile').filter({ hasText: 'BTC' }).click()
+  await page.getByLabel('Buy 25%').click()
+  const quantity = await page.getByLabel('Buy quantity').getAttribute('aria-valuetext')
+  await page.locator('.trade-order .arcade-key').first().click()
+  await portfolio.click()
+  const holding = dialog.getByRole('button', { name: /BTC/ })
+  await expect(holding).toContainText('×' + quantity)
+  await expect(holding).toContainText('Break even')
+  await dialog.getByRole('switch').click()
+  await page.keyboard.press('Escape')
+  await expect(portfolio).toBeFocused()
+
+  await page.locator('#tutorial-next-day').click()
+  await dialog.getByRole('button', { name: /Advance/ }).click()
+  await expect(page.locator('#tutorial-day-counter')).toHaveText('DAY 2/30')
+  await portfolio.click()
+  await expect(holding).toContainText('Avg')
+  await expect(holding).toContainText('Now')
+  await expect(holding).toContainText(/\+\$[\d,.]+ \([\d.]+%\)/)
+  await holding.press('Enter')
+  await page.getByLabel('Sell ALL').click()
+  await page.locator('.trade-sell .arcade-key').click()
+  await portfolio.click()
+  await expect(dialog).toContainText('No holdings yet')
+  await expect(dialog.getByRole('switch')).toBeChecked()
+})

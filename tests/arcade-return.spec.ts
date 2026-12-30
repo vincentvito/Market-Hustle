@@ -27,7 +27,7 @@ test('returning players see the arcade story once and can still change their lay
   await expect(page.locator('.arcade-tile')).toHaveCount(12)
   await expect(page.locator('.arcade-order')).toHaveCount(0)
   await page.reload({ waitUntil: 'domcontentloaded' })
-  await play.click()
+  await page.getByRole('button', { name: /RESUME · DAY 1$/ }).click()
   await expect(page.locator('.arcade-tile')).toHaveCount(12)
 
   await page.reload({ waitUntil: 'domcontentloaded' })

@@ -4,7 +4,8 @@ import { useEffect, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import { useGame } from '@/hooks/useGame'
 import { useRoom } from '@/hooks/useRoom'
-import { useStripeCheckout, PENDING_CHECKOUT_KEY } from '@/hooks/useStripeCheckout'
+import { useSoloRun } from '@/hooks/useSoloRun'
+import { toast } from 'sonner'
 import { Scanlines } from './ui/Scanlines'
 import { TitleScreen } from './screens/TitleScreen'
 import type { LeaderboardEntry } from '@/lib/game/leaderboard'
@@ -33,23 +34,20 @@ export function MarketHustle({ initialLeaderboards }: MarketHustleProps) {
   const startGame = useGame(state => state.startGame)
   const scenarioLoaded = useRef(false)
   const showRoomHub = useRoom(state => state.showRoomHub)
-  const isLoggedIn = useGame(state => state.isLoggedIn)
-  const { checkout } = useStripeCheckout()
+  const { ready, savedDay, resume } = useSoloRun()
+  const startError = useGame(state => state.startError)
 
   useEffect(() => {
-    if (!isLoggedIn) return
-    if (sessionStorage.getItem(PENDING_CHECKOUT_KEY)) {
-      sessionStorage.removeItem(PENDING_CHECKOUT_KEY)
-      checkout()
-    }
-  }, [isLoggedIn, checkout])
+    if (startError) toast.error(startError)
+  }, [startError])
 
   useEffect(() => {
-    if (scenarioLoaded.current) return
+    if (!ready || scenarioLoaded.current) return
     const params = new URLSearchParams(window.location.search)
     const scenarioId = params.get('scenario')
     if (!scenarioId) return
     scenarioLoaded.current = true
+    if (savedDay) return
 
     fetch(`/api/scenarios/${scenarioId}`)
       .then(res => res.ok ? res.json() : null)
@@ -60,14 +58,21 @@ export function MarketHustle({ initialLeaderboards }: MarketHustleProps) {
         }
       })
       .catch(() => { /* scenario load failed, fall through to normal game */ })
-  }, [setPreloadedScenario, startGame])
+  }, [ready, savedDay, setPreloadedScenario, startGame])
 
   return (
-    <div className="h-full w-full flex flex-col">
+    <div className="h-full w-full flex flex-col" onClickCapture={event => {
+      // WebKit doesn't focus clicked buttons. Give native dialogs a return target.
+      if (event.target instanceof Element) {
+        event.target.closest<HTMLButtonElement>('button[aria-haspopup="dialog"]')?.focus({ preventScroll: true })
+      }
+    }}>
       <Scanlines />
       {showRoomHub && <RoomLobby />}
-      {!showRoomHub && screen === 'title' && <TitleScreen initialLeaderboards={initialLeaderboards} />}
-      {!showRoomHub && screen === 'intro' && <IntroScreen />}
+      {!showRoomHub && screen === 'title' && (
+        <TitleScreen initialLeaderboards={initialLeaderboards} ready={ready} savedDay={savedDay} onResume={resume} />
+      )}
+      {!showRoomHub && screen === 'intro' && <IntroScreen onResume={savedDay ? resume : undefined} />}
       {!showRoomHub && screen === 'game' && <GameScreen />}
       {!showRoomHub && (screen === 'gameover' || screen === 'win') && <EndGameCoordinator />}
 

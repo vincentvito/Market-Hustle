@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 type Illustration =
   | 'market' | 'vault' | 'credit' | 'portfolio' | 'news'
@@ -48,7 +48,8 @@ export function ArcadeDialog(props: PanelProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const id = useId()
 
-  useEffect(() => {
+  // Close before React detaches the dialog so the browser restores focus to its opener.
+  useLayoutEffect(() => {
     const node = dialog.current!
     node.showModal()
     return () => node.close()

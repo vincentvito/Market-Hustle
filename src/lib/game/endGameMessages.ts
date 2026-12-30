@@ -10,9 +10,57 @@ export interface PositionLossInfo {
   leverage?: number
 }
 
-export interface MarginCallContext {
-  worstLeveraged?: PositionLossInfo
-  worstShort?: PositionLossInfo
+export const ECONOMIC_CATASTROPHE_LOSS = 1_000_000_000_000
+
+// Descending, inclusive thresholds on the final deficit, after all positions and debt.
+const LOSS_ENDINGS = [
+  {
+    minimum: ECONOMIC_CATASTROPHE_LOSS, title: 'ECONOMIC CATASTROPHE',
+    flavor: 'Three countries have requested an explanation.',
+  },
+  {
+    minimum: 100_000_000_000, title: 'EMERGENCY MEETING',
+    flavor: 'The central bank would like you to step away from the keyboard.',
+  },
+  {
+    minimum: 10_000_000_000, title: 'TOO BIG TO FAIL',
+    flavor: 'The banks met all weekend. Turns out you weren’t.',
+  },
+  {
+    minimum: 1_000_000_000, title: 'THE BANK’S PROBLEM',
+    flavor: 'Your bank now calls every morning to ask how you slept.',
+  },
+  {
+    minimum: 100_000_000, title: 'RISK MANAGEMENT',
+    flavor: 'Your broker has a new training video. You’re in it.',
+  },
+  {
+    minimum: 10_000_000, title: 'QUICK CALL',
+    flavor: 'Your broker wants a quick word. There are six people on the call.',
+  },
+  {
+    minimum: 1_000_000, title: 'JUST A DIP',
+    flavor: 'You zoomed out until it looked like one.',
+  },
+  {
+    minimum: 100_000, title: 'FINANCIAL GENIUS',
+    flavor: 'Your best trade was the one you almost made.',
+  },
+  {
+    minimum: 10_000, title: 'PERFECT TIMING',
+    flavor: 'You called every move correctly. Usually the next morning.',
+  },
+  {
+    minimum: 0, title: 'IN THE RED',
+    flavor: 'You ran the numbers again. They stand by their decision.',
+  },
+]
+
+const financialReasons = new Set(['IN_DEBT', 'BANKRUPT', 'MARGIN_CALLED', 'SHORT_SQUEEZED', 'ECONOMIC_CATASTROPHE'])
+
+export function getLossEnding(reason: string, netWorth: number) {
+  if (netWorth >= 0 || !financialReasons.has(reason)) return undefined
+  return LOSS_ENDINGS.find(ending => -netWorth >= ending.minimum)
 }
 
 export const END_GAME_MESSAGES: Record<string, EndGameMessage> = {
@@ -64,12 +112,6 @@ export const END_GAME_MESSAGES: Record<string, EndGameMessage> = {
     flavor:
       'The market moved against you. Hard. Your short positions have consumed everything you own.',
   },
-  ECONOMIC_CATASTROPHE: {
-    title: 'ECONOMIC CATASTROPHE',
-    emoji: '🌍💥',
-    flavor:
-      'You have destabilized the world economy. Governments are forming emergency committees. Your face is on international news. Congratulations?',
-  },
   FBI_INVESTIGATION: {
     title: 'FBI INVESTIGATION',
     emoji: '🚔',
@@ -78,43 +120,21 @@ export const END_GAME_MESSAGES: Record<string, EndGameMessage> = {
   },
 }
 
-function generateMarginCallFlavor(context?: MarginCallContext): string {
-  const worst = context?.worstLeveraged
-  if (worst && worst.leverage) {
-    const loss = Math.abs(worst.pl).toLocaleString('en-US')
-    return `Your broker is on the line. Your ${worst.leverage}x leveraged trade in ${worst.name} resulted in a $${loss} loss. They want their money back. Unfortunately, you don't have it.`
-  }
-  return "Your broker is on the line. They want their money back. Unfortunately, you don't have it."
-}
-
-function generateShortSqueezeFlavor(context?: MarginCallContext): string {
-  const worst = context?.worstShort
-  if (worst) {
-    const loss = Math.abs(worst.pl).toLocaleString('en-US')
-    return `${worst.name} squeezed to the moon. Your short position lost $${loss}. The market moved against you. Hard.`
-  }
-  return 'The market moved against you. Hard. Your short positions have consumed everything you own.'
-}
-
 export function getEndGameMessage(
   reasonOrWin: string,
-  context?: MarginCallContext
+  netWorth: number,
+  worstPosition?: PositionLossInfo,
 ): EndGameMessage {
-  // Generate dynamic messages for margin-related game overs
-  if (reasonOrWin === 'MARGIN_CALLED') {
-    return {
-      title: 'MARGIN CALLED',
-      emoji: '📞',
-      flavor: generateMarginCallFlavor(context),
+  const ending = getLossEnding(reasonOrWin, netWorth)
+  if (ending) {
+    let flavor = ending.flavor
+    if (worstPosition && worstPosition.pl < 0) {
+      const { leverage, name, pl } = worstPosition
+      const trade = leverage ? `${leverage}× ${name} trade` : `${name} short`
+      const loss = Math.abs(pl).toLocaleString('en-US', { maximumFractionDigits: 2 })
+      flavor += ` Your ${trade} lost $${loss}.`
     }
-  }
-
-  if (reasonOrWin === 'SHORT_SQUEEZED') {
-    return {
-      title: 'SHORT SQUEEZED',
-      emoji: '🩳',
-      flavor: generateShortSqueezeFlavor(context),
-    }
+    return { title: ending.title, flavor, emoji: '📉' }
   }
 
   return (

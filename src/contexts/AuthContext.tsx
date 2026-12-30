@@ -167,11 +167,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const data = res?.data
         setSession(data?.session ?? null)
         setUser((data?.user as AuthUser | undefined) ?? null)
-        setLoading(false)
 
+        // Keep Play and Upgrade gated until the returning player's tier is known.
         if (data?.user) {
           await loadProfile(false)
         }
+        if (!cancelledRef.current) setLoading(false)
       })
       .catch(() => {
         if (!cancelledRef.current) {
@@ -204,17 +205,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const signedInUser = (data?.user as AuthUser | undefined) ?? null
+    if (!signedInUser) return { error: new Error('Sign-in failed. Please try again.') }
     setUser(signedInUser)
     setSession(data ?? null)
 
-    if (signedInUser) {
-      import('@/lib/posthog').then(({ getPostHogClient, capture }) => {
-        const ph = getPostHogClient()
-        ph?.identify(signedInUser.id, { email: signedInUser.email })
-        capture('auth_signed_in')
-      })
-      await loadProfile(true)
-    }
+    import('@/lib/posthog').then(({ getPostHogClient, capture }) => {
+      const ph = getPostHogClient()
+      ph?.identify(signedInUser.id, { email: signedInUser.email })
+      capture('auth_signed_in')
+    })
+    await loadProfile(true)
 
     return { error: null }
   }

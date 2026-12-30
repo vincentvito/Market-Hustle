@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { GameDialog } from './ArcadePanel'
 import { useGame } from '@/hooks/useGame'
 import type { NewsItem, NewsLabelType } from '@/lib/game/types'
 import { TIER_COLORS, type MilestoneTier } from '@/lib/game/milestones'
@@ -24,30 +25,17 @@ function getNewsPriority(labelType?: NewsLabelType): number {
   return LABEL_PRIORITY[labelType]
 }
 
-function getLabelDisplay(labelType?: NewsLabelType): { text: string; colorClass: string } | null {
-  switch (labelType) {
-    case 'breaking':
-      return { text: '⚡ BREAKING', colorClass: 'text-mh-news' }
-    case 'developing':
-      return { text: 'DEVELOPING', colorClass: 'text-mh-news' }
-    case 'rumor':
-      return { text: 'RUMOR', colorClass: 'text-mh-news' }
-    case 'scheduled':
-      return { text: 'SCHEDULED', colorClass: 'text-mh-news' }
-    case 'gossip':
-      return { text: 'WALL ST GOSSIP', colorClass: 'text-mh-news' }
-    case 'flavor':
-      return { text: 'JUST IN', colorClass: 'text-mh-news' }
-    case 'study':
-      return { text: 'STUDY', colorClass: 'text-mh-news' }
-    case 'report':
-      return { text: 'REPORT', colorClass: 'text-mh-news' }
-    case 'none':
-      return null
-    case 'news':
-    default:
-      return { text: 'NEWS', colorClass: 'text-mh-news' }
-  }
+const NEWS_LABELS: Record<NewsLabelType, string> = {
+  breaking: '⚡ BREAKING',
+  developing: 'DEVELOPING',
+  rumor: 'RUMOR',
+  scheduled: 'SCHEDULED',
+  gossip: 'WALL ST GOSSIP',
+  flavor: 'JUST IN',
+  study: 'STUDY',
+  report: 'REPORT',
+  none: '',
+  news: 'NEWS',
 }
 
 function cleanHeadline(headline: string, hasLabel: boolean): string {
@@ -64,12 +52,42 @@ function newsScene(headline = '') {
   return 'city'
 }
 
+function NewsReader({ day, items, onClose }: { day: number; items: NewsItem[]; onClose: () => void }) {
+  const setSelectedNews = useGame(state => state.setSelectedNews)
+
+  return (
+    <GameDialog art="news" title={`News · Day ${day}`} className="play-news" onClose={onClose}>
+      <div className="menu-stack">
+        <ul className="play-news-list">
+          {items.map((item, index) => {
+            const label = NEWS_LABELS[item.labelType ?? 'news']
+            return (
+              <li key={index}>
+                <button type="button" aria-haspopup="dialog" onClick={() => setSelectedNews(item)}>
+                  <span>
+                    {label && <span className="menu-label">{label}</span>}
+                    {cleanHeadline(item.headline, !!label)}
+                  </span>
+                  <svg aria-hidden="true" viewBox="0 0 8 12" fill="currentColor">
+                    <path d="M0 0h3v2h2v2h2v4H5v2H3v2H0V9h2V7h2V5H2V3H0z" />
+                  </svg>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        <button className="arcade-key" onClick={onClose}>Back to market</button>
+      </div>
+    </GameDialog>
+  )
+}
+
 export function NewsPanel() {
+  const [reading, setReading] = useState(false)
   const {
     day,
     todayNews,
     rumors,
-    setSelectedNews,
     activeMilestone,
     milestonePhase,
     selectedTheme,
@@ -114,19 +132,16 @@ export function NewsPanel() {
   const ordered = [...top, ...rest]
 
   function renderNews(news: NewsItem, idx: number) {
-    const label = getLabelDisplay(news.labelType)
+    const label = NEWS_LABELS[news.labelType ?? 'news']
     return (
-      <button
+      <span
         key={idx}
-        onClick={() => setSelectedNews(news)}
-        className="block w-full text-left text-[13px] md:text-[15px] leading-snug text-mh-news font-bold hover:brightness-125"
+        className="news-preview block text-[13px] md:text-[15px] leading-snug text-mh-news font-bold"
         style={isArcade ? undefined : news.labelType === 'scheduled' ? scheduledGlowStyle : newsGlowStyle}
       >
-        {label && <span>{label.text}: </span>}
+        {label && <span>{label}: </span>}
         {cleanHeadline(news.headline, !!label)}
-        {isArcade ? <span className="arcade-info" aria-hidden="true">i</span> :
-          label && <span className="text-mh-rumor ml-1 opacity-80">ⓘ</span>}
-      </button>
+      </span>
     )
   }
 
@@ -182,47 +197,53 @@ export function NewsPanel() {
   }
 
   return (
-    <div
-      id="tutorial-news"
-      data-scene={isArcade ? newsScene(ordered[0]?.headline) : undefined}
-      className={isArcade ? 'arcade-news arcade-frame' : `px-3 py-2 md:px-4 relative shrink-0 h-[clamp(137px,17dvh,158px)] ${
-        isBloomberg
-          ? 'bg-black border-b md:border-b-0 border-[#333333] border-l-[3px] border-l-[#ff8c00]'
-          : isModern3
-            ? 'border-l-[3px] border-l-[#00d4aa] bg-gradient-to-r from-[rgba(0,212,170,0.08)] to-[#0a0d10] rounded-r mx-2 md:mx-0 md:rounded-none md:border-l-0'
-            : 'border-b md:border-b-0 border-mh-border border-l-[3px] border-l-mh-accent-blue bg-[#0a0d10]'
-      }`}
-      style={isModern3 ? { boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)' } : undefined}
-    >
-      <div key={day} className="space-y-1 h-full overflow-y-auto overflow-x-hidden">
-        {milestonePhase === 'persist' && activeMilestone && (
-          <div
-            className="text-sm leading-snug font-bold pb-1.5 mb-1.5 border-b border-mh-border"
-            style={{
-              color: milestoneColor,
-              textShadow: `0 0 8px ${milestoneColor}40`,
-            }}
-          >
-            ★ {activeMilestone.title} — {activeMilestone.scarcityMessage}
-          </div>
-        )}
+    <>
+      <button
+        type="button"
+        id="tutorial-news"
+        aria-haspopup="dialog"
+        disabled={!ordered.length}
+        onClick={() => setReading(true)}
+        data-scene={isArcade ? newsScene(ordered[0]?.headline) : undefined}
+        className={isArcade ? 'arcade-news arcade-frame text-left' : `text-left px-3 py-2 md:px-4 relative shrink-0 h-[clamp(137px,17dvh,158px)] ${
+          isBloomberg
+            ? 'bg-black border-b md:border-b-0 border-[#333333] border-l-[3px] border-l-[#ff8c00]'
+            : isModern3
+              ? 'border-l-[3px] border-l-[#00d4aa] bg-gradient-to-r from-[rgba(0,212,170,0.08)] to-[#0a0d10] rounded-r mx-2 md:mx-0 md:rounded-none md:border-l-0'
+              : 'border-b md:border-b-0 border-mh-border border-l-[3px] border-l-mh-accent-blue bg-[#0a0d10]'
+        }`}
+        style={isModern3 ? { boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)' } : undefined}
+      >
+        <span key={day} className="block space-y-1 h-full overflow-y-auto overflow-x-hidden">
+          {milestonePhase === 'persist' && activeMilestone && (
+            <span
+              className="block text-sm leading-snug font-bold pb-1.5 mb-1.5 border-b border-mh-border"
+              style={{
+                color: milestoneColor,
+                textShadow: `0 0 8px ${milestoneColor}40`,
+              }}
+            >
+              ★ {activeMilestone.title} — {activeMilestone.scarcityMessage}
+            </span>
+          )}
 
-        {ordered.slice(0, 2).map(renderNews)}
-        {ordered.length > 2 && (
-          <details className="space-y-1">
-            <summary className="cursor-pointer text-xs text-mh-text-main hover:text-mh-text-bright">
-              {ordered.length - 2} MORE
-            </summary>
-            {ordered.slice(2).map(renderNews)}
-          </details>
-        )}
-        {ordered.length === 0 && milestonePhase === 'idle' && (
-          <div className="text-base text-mh-text-dim italic">
-            No news or rumors today
-          </div>
-        )}
-      </div>
-
-    </div>
+          {ordered.slice(0, 2).map(renderNews)}
+          {ordered.length > 0 && (
+            <span className="news-expand flex items-center gap-1.5 text-xs text-mh-accent-blue">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                <path d="M0 0h6v2H2v4H0zm8 0h6v6h-2V2H8zM0 8h2v4h4v2H0zm12 0h2v6H8v-2h4z" />
+              </svg>
+              ALL NEWS ({ordered.length})
+            </span>
+          )}
+          {ordered.length === 0 && milestonePhase === 'idle' && (
+            <span className="block text-base text-mh-text-dim italic">
+              No news or rumors today
+            </span>
+          )}
+        </span>
+      </button>
+      {reading && <NewsReader day={day} items={ordered} onClose={() => setReading(false)} />}
+    </>
   )
 }

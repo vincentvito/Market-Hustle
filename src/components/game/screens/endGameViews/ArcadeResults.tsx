@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { toPng } from 'html-to-image'
+import { toCanvas } from 'html-to-image'
 import { formatCompact } from '@/lib/utils/formatMoney'
 import { InlineUsernameInput } from './InlineUsernameInput'
 import type { EndGameProps } from './types'
@@ -9,16 +9,33 @@ import type { EndGameProps } from './types'
 type ResultsProps = EndGameProps & { tier: 'guest' | 'free' | 'pro' }
 
 const captions = { win: 'Victory', draw: 'Even', loss: 'Game over' }
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2, minimumFractionDigits: 0 })
+
+async function captureScorecard(card: HTMLElement) {
+  // WebKit can paint the text before decoding the scene on the first export.
+  // A solid row through the middle of the artwork means it hasn't painted yet.
+  const scene = card.querySelector('.result-art')
+  if (!scene) throw new Error('Missing ending scene')
+  const pixelRatio = 2
+  const y = Math.floor(scene.clientHeight * pixelRatio / 2)
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const canvas = await toCanvas(card, { pixelRatio })
+    const row = canvas.getContext('2d')!.getImageData(0, y, canvas.width, 1).data
+    if (row.some((channel, i) => channel !== row[i % 4])) return canvas.toDataURL()
+  }
+  throw new Error('Ending scene did not render')
+}
 
 export function ArcadeResults({
-  tier, outcome, message, netWorth, profitPercent, daysSurvived, gameDuration,
+  tier, outcome, message, startingCash, netWorth, profitPercent, daysSurvived, gameDuration,
   gamesRemaining, canPlayAgain, onPlayAgain, onMenu, onOpenAuth, onUpgrade,
   leaderboardRank: rank, leaderboardLoading, lossBreakdown, roomStandings, onBackToRoom, roomCode,
 }: ResultsProps) {
   const scoreRef = useRef<HTMLDivElement>(null)
   const [sharing, setSharing] = useState(false)
   const [shareError, setShareError] = useState(false)
-  const score = netWorth.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2, minimumFractionDigits: 0 })
+  const score = dollars.format(netWorth)
+  const percent = `${profitPercent > 0 ? '+' : ''}${profitPercent.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
   const guest = tier === 'guest'
 
   async function share() {
@@ -26,20 +43,31 @@ export function ArcadeResults({
     setSharing(true)
     setShareError(false)
     try {
-      const dataUrl = await toPng(scoreRef.current, { pixelRatio: 2 })
-      const blob = await (await fetch(dataUrl)).blob()
-      const file = new File([blob], 'market-hustle-results.png', { type: 'image/png' })
-      const text = `Market Hustle · ${message.title}\n${score} after ${daysSurvived}/${gameDuration} days\nCan you beat my score? https://markethustle.game`
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text })
-      } else {
-        const link = document.createElement('a')
-        link.href = dataUrl
-        link.download = file.name
-        link.click()
+      const dataUrl = await captureScorecard(scoreRef.current)
+      const filename = 'market-hustle-results.png'
+      if (navigator.share && navigator.canShare) {
+        const blob = await (await fetch(dataUrl)).blob()
+        const file = new File([blob], filename, { type: 'image/png' })
+        const summary = outcome === 'loss' && netWorth < 0
+          ? `I turned ${dollars.format(startingCash)} into ${score} in ${daysSurvived} ${daysSurvived === 1 ? 'day' : 'days'}. 📉\nThink you can do worse?`
+          : `${score} after ${daysSurvived}/${gameDuration} days\nCan you beat my score?`
+        const text = `Market Hustle · ${message.title}\n${summary} https://markethustle.game`
+        if (navigator.canShare({ files: [file], text })) {
+          try {
+            await navigator.share({ files: [file], text })
+            return
+          } catch (error) {
+            if (error instanceof DOMException && error.name === 'AbortError') return
+            // Some browsers lose user activation while the score image renders.
+          }
+        }
       }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) setShareError(true)
+      const link = document.createElement('a')
+      link.href = dataUrl
+      link.download = filename
+      link.click()
+    } catch {
+      setShareError(true)
     } finally {
       setSharing(false)
     }
@@ -55,7 +83,7 @@ export function ArcadeResults({
             draw: 'You look out at the sunrise with a cup of coffee.',
           }[outcome]}><span /></div>
           <div className="result-caption">
-            <div className="result-kicker">Market Hustle &nbsp; / &nbsp; {captions[outcome]}</div>
+            <div className="result-kicker">MarketHustle.game &nbsp; / &nbsp; {captions[outcome]}</div>
             <h1>{message.title}</h1>
             <p>{message.flavor}</p>
           </div>
@@ -65,7 +93,7 @@ export function ArcadeResults({
               <dd data-long={score.length > 13} data-sign={Math.sign(netWorth)}>{score}</dd>
             </div>
             <div><dt>Days survived</dt><dd>{daysSurvived} / {gameDuration}</dd></div>
-            <div><dt>Return</dt><dd data-sign={Math.sign(profitPercent)}>{profitPercent > 0 ? '+' : ''}{profitPercent.toFixed(1)}%</dd></div>
+            <div><dt>Return</dt><dd data-sign={Math.sign(profitPercent)} data-long-return={percent.length > 10}>{percent}</dd></div>
           </dl>
           {leaderboardLoading ? <p className="menu-muted" role="status">Checking your rank…</p> : rank && (
             <p className="menu-muted"><strong>#{rank.dailyRank}</strong> of {rank.dailyTotal} today &nbsp; · &nbsp; <strong>#{rank.allTimeRank}</strong> of {rank.allTimeTotal} all-time</p>
@@ -109,7 +137,7 @@ export function ArcadeResults({
           )}
           <footer>
             <button className="menu-link" onClick={onMenu}>Menu</button>
-            {!guest && <button className="menu-link" onClick={share} disabled={sharing}>{sharing ? 'Capturing…' : 'Share results'}</button>}
+            <button className="menu-link" onClick={share} disabled={sharing}>{sharing ? 'Capturing…' : 'Share results'}</button>
           </footer>
           {shareError && <p className="menu-error" role="alert">Couldn’t save your score image. Try again.</p>}
         </div>

@@ -76,7 +76,14 @@ export interface PendingScore {
 }
 
 export interface MechanicsSlice extends GameState {
+  runId: string | null
+  startingGame: boolean
+  startError: string | null
   pendingScore: PendingScore | null
+  savingScore: boolean
+  scoreError: string | null
+  savedScoreName: string | null
+  submitPendingScore: (username: string, automatic?: boolean) => Promise<void>
 
   activeSellToast: {
     message: string
@@ -195,10 +202,7 @@ export interface MechanicsSlice extends GameState {
   getTotalDebt: () => number
   getPortfolioValue: () => number
   getPriceChange: (id: string) => number
-  getPortfolioChange: () => number
-  getInvestmentChange: (id: string) => number
   getAvgCost: (id: string) => number
-  getTotalPortfolioChange: () => number
 }
 
 export type GameStore = AuthTierSlice & MechanicsSlice

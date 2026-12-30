@@ -1,5 +1,7 @@
-import type { MechanicsSliceCreator } from "../types";
+import type { MechanicsSliceCreator, PendingScore } from "../types";
 import { ASSETS } from "@/lib/game/assets";
+import { ECONOMIC_CATASTROPHE_LOSS } from "@/lib/game/endGameMessages";
+import { getBalances, hasPositions } from "@/lib/game/portfolio";
 import {
   EVENTS,
   CATEGORY_WEIGHTS,
@@ -177,44 +179,48 @@ function appendTradeLog(
 }
 
 async function submitScore(
-  username: string,
-  finalNetWorth: number,
-  gameData: {
-    gameId: string;
-    duration: number;
-    profitPercent: number;
-    daysSurvived: number;
-    outcome: string;
-  },
-  tradeLog?: TradeLogEntry[],
-  retries = 3,
-): Promise<void> {
-  const body = JSON.stringify({
-    username,
-    finalNetWorth,
-    gameData,
-    tradeLogs: tradeLog,
-  });
-
-  for (let attempt = 1; attempt <= retries; attempt++) {
+  payload: PendingScore & { username: string; tradeLogs: TradeLogEntry[] },
+  automatic: boolean,
+): Promise<string | null> {
+  const body = JSON.stringify(payload);
+  const attempts = automatic ? 3 : 1;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const res = await fetch("/api/profile/record-game", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body,
+        signal: AbortSignal.timeout(10000),
       });
-      if (res.ok) return; // Success
-      console.error(
-        `Score submit attempt ${attempt}/${retries} failed: ${res.status}`,
-      );
-    } catch (err) {
-      console.error(`Score submit attempt ${attempt}/${retries} error:`, err);
+      if (res.ok && (await res.json()).success === true) {
+        removeQueuedScore(payload.gameData.gameId);
+        return null;
+      }
+      if (res.status === 403 || res.status === 409) {
+        return "That name is taken. Try another name.";
+      }
+      if (res.status === 429) return "Too many attempts. Try again in a minute.";
+      if (res.status < 500) return "Couldn’t save your score. Try again.";
+    } catch {
+      // Retry transient failures for automatically submitted scores.
     }
-    if (attempt < retries) {
-      await new Promise((r) => setTimeout(r, attempt * 1000));
+    if (attempt < attempts) {
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
     }
   }
-  queueFailedScore({ username, finalNetWorth, gameData, tradeLogs: tradeLog });
+  if (automatic) queueFailedScore({ ...payload });
+  return "Couldn’t save your score. Try again.";
+}
+
+function removeQueuedScore(gameId: string): void {
+  try {
+    const raw = localStorage.getItem("mh_score_queue");
+    if (!raw) return;
+    const queue = JSON.parse(raw).filter((entry: PendingScore) => entry.gameData.gameId !== gameId);
+    localStorage.setItem("mh_score_queue", JSON.stringify(queue));
+  } catch {
+    /* optional offline queue */
+  }
 }
 
 function queueFailedScore(payload: Record<string, unknown>): void {
@@ -243,6 +249,8 @@ function retryQueuedScores(): void {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(item),
+      }).then((response) => {
+        if (response.status === 429 || response.status >= 500) queueFailedScore(item);
       }).catch(() => {
         // Re-queue on failure
         queueFailedScore(item);
@@ -267,19 +275,18 @@ function assetsToWatch(events: { effects: Record<string, number> }[]): string | 
 }
 
 function saveGameResult(
+  gameId: string,
   isWin: boolean,
   finalNetWorth: number,
   daysSurvived: number,
   gameDuration: GameDuration,
-  gameOverReason?: string,
-  _isLoggedIn?: boolean,
-  username?: string | null,
-  tradeLog?: TradeLogEntry[],
-): void {
+  gameOverReason: string,
+  tradeLog: TradeLogEntry[],
+): PendingScore | null {
   const userState = loadUserState();
 
   const entry: GameHistoryEntry = {
-    gameId: generateGameId(),
+    gameId,
     date: new Date().toISOString(),
     duration: gameDuration as 30 | 45 | 60,
     finalNetWorth,
@@ -304,9 +311,9 @@ function saveGameResult(
 
   // Skip room games — room results stay in room leaderboard only
   const { useRoom } = require("@/hooks/useRoom");
-  const isRoomGame = !!useRoom.getState().roomId;
+  if (useRoom.getState().roomId) return null;
 
-  const scoreData = {
+  return {
     finalNetWorth,
     gameData: {
       gameId: entry.gameId,
@@ -316,21 +323,31 @@ function saveGameResult(
       outcome: entry.outcome,
     },
   };
-
-  if (username && !isRoomGame) {
-    submitScore(username, finalNetWorth, scoreData.gameData, tradeLog);
-    const { useGame } = require("@/hooks/useGame");
-    useGame.setState({ pendingScore: null });
-  } else if (!username && !isRoomGame) {
-    const { useGame } = require("@/hooks/useGame");
-    useGame.setState({ pendingScore: scoreData });
-  } else {
-  }
 }
 
 export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
   pendingScore: null,
+  savingScore: false,
+  scoreError: null,
+  savedScoreName: null,
+  submitPendingScore: async (username, automatic = false) => {
+    const { pendingScore, savingScore, tradeLog } = get();
+    if (!pendingScore || savingScore) return;
+    set({ savingScore: true, scoreError: null });
+    const error = await submitScore({ ...pendingScore, username, tradeLogs: tradeLog }, automatic);
+    // A previous game's response must never update a new scorecard.
+    if (get().pendingScore !== pendingScore) return;
+    if (error) {
+      set({ savingScore: false, scoreError: error });
+      return;
+    }
+    set({ pendingScore: null, savingScore: false, savedScoreName: username });
+    if (!get().isLoggedIn) get().setUsername(username);
+  },
 
+  runId: null,
+  startingGame: false,
+  startError: null,
   screen: "title",
   day: 1,
   gameDuration: 30,
@@ -465,25 +482,23 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
   tradeLog: [],
 
-  startGame: (
+  startGame: async (
     duration?: GameDuration,
     options?: { cash?: number; debt?: number; skipLimits?: boolean },
   ) => {
-    const userState = loadUserState();
-
-    const storeUserTier = get().userTier;
-    const storeIsLoggedIn = get().isLoggedIn;
-    const effectiveTier = get().getEffectiveTier();
-
     const skipLimits = options?.skipLimits === true;
+    if (get().startingGame || (!skipLimits && get().screen === "game")) return;
+    set({ startingGame: true, startError: null });
 
+    const userState = loadUserState();
+    const requestedDuration = duration ?? get().selectedDuration;
     const startWithScenario = (
       remaining?: number,
       randomScenario?: ScriptedGameDefinition | null,
     ) => {
-      const storeSelectedDuration = get().selectedDuration;
-      let gameDuration: GameDuration =
-        duration ?? storeSelectedDuration ?? userState.selectedDuration ?? 30;
+      const storeIsLoggedIn = get().isLoggedIn;
+      const effectiveTier = get().getEffectiveTier();
+      let gameDuration = requestedDuration;
 
       // Logged-in users are handled server-side by /api/profile/increment-played
       const updatedUserState =
@@ -616,6 +631,12 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
       set({
         screen: "game",
+        runId: generateGameId(),
+        startingGame: false,
+        pendingScore: null,
+        savedScoreName: null,
+        scoreError: null,
+        savingScore: false,
         day: 1,
         gameDuration,
         cash: options?.cash ?? 50000,
@@ -655,6 +676,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
         startupOfferCounts: { angel: 0, vc: 0 },
         lastStartupOfferDay: null,
         ownedLifestyle: [],
+        activePEExitOffer: null,
         lifestylePrices,
         activeEscalations,
         hasReached1M: false,
@@ -750,19 +772,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       }
     }; // end startWithScenario
 
-    const beginGame = (remaining?: number) => {
-      const storeSelectedDuration = get().selectedDuration;
-      const requestedDuration: GameDuration =
-        duration ?? storeSelectedDuration ?? userState.selectedDuration ?? 30;
-      const hasPreloaded = !!get().preloadedScenario;
-      const isOnboardingScript =
-        requestedDuration === 30 && getScriptedGameNumber(userState.totalGamesPlayed) !== null;
-
-      if (hasPreloaded || isOnboardingScript) {
-        startWithScenario(remaining, null);
-        return;
-      }
-
+    const prepareScenario = async (): Promise<ScriptedGameDefinition | null> => {
       const RECENT_KEY = "mh_recent_scenarios";
       let recentIds: string[] = [];
       try {
@@ -804,131 +814,69 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       const timeout = setTimeout(() => controller.abort(), 1500);
       const excludeQuery = recentIds.length > 0 ? `&exclude=${encodeURIComponent(recentIds.join(","))}` : "";
 
-      fetch(`/api/scenarios/random?duration=${requestedDuration}${excludeQuery}`, {
-        cache: "no-store",
-        signal: controller.signal,
-      })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: { scenario?: ScriptedGameDefinition | null; poolReset?: boolean } | null) => {
-          clearTimeout(timeout);
-          if (data?.scenario?.days?.length) {
-            if (!data.scenario.id.startsWith("composed_")) {
-              recordRecent(data.scenario.id, !!data.poolReset);
-            }
-            startWithScenario(remaining, data.scenario);
-            return;
-          }
-          startWithScenario(remaining, pickLocalFallback());
-        })
-        .catch(() => {
-          clearTimeout(timeout);
-          startWithScenario(remaining, pickLocalFallback());
+      try {
+        const res = await fetch(`/api/scenarios/random?duration=${requestedDuration}${excludeQuery}`, {
+          cache: "no-store",
+          signal: controller.signal,
         });
+        const data = res.ok ? await res.json() : null;
+        if (data?.scenario?.days?.length) {
+          if (!data.scenario.id.startsWith("composed_")) {
+            recordRecent(data.scenario.id, !!data.poolReset);
+          }
+          return data.scenario;
+        }
+      } catch {
+        // Use the built-in scenario pool if the remote one is unavailable.
+      } finally {
+        clearTimeout(timeout);
+      }
+      return pickLocalFallback();
     };
 
-    const isDev = process.env.NODE_ENV === "development";
-
-    if (!skipLimits && !isDev && !storeIsLoggedIn) {
-      // Race-condition guard: TierSync may not have set isLoggedIn yet.
-      // Check Better Auth session before treating user as a guest.
-      fetch("/api/auth/get-session")
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: { user?: unknown } | null) => {
-          if (data?.user) {
-            set({ isLoggedIn: true });
-            const currentTier = get().userTier;
-            if (currentTier !== "pro") {
-              fetch("/api/profile/increment-played", { method: "POST" })
-                .then((res) => {
-                  if (res.status === 429) {
-                    set({
-                      showDailyLimitModal: true,
-                      showAnonymousLimitModal: false,
-                      gamesRemaining: 0,
-                      limitType: "daily",
-                    });
-                    return;
-                  }
-                  if (res.ok) {
-                    beginGame(0);
-                  }
-                })
-                .catch(() => {
-                  beginGame();
-                });
-            } else {
-              beginGame();
-            }
+    try {
+      // Prepare the market before consuming a play. Once accepted, save day one
+      // synchronously without waiting on another network request.
+      const scripted = get().preloadedScenario ||
+        (requestedDuration === 30 && getScriptedGameNumber(userState.totalGamesPlayed) !== null);
+      const scenario = scripted ? null : await prepareScenario();
+      let remaining: number | undefined;
+      if (!skipLimits && !isDev) {
+        if (!get().isLoggedIn) {
+          const session = await fetch("/api/auth/get-session");
+          if (!session.ok) throw new Error("Session check failed");
+          if ((await session.json())?.user) set({ isLoggedIn: true });
+        }
+        if (!get().isLoggedIn) {
+          const res = await fetch("/api/game/guest-start", { method: "POST" });
+          if (!res.ok) throw new Error("Guest start failed");
+          const data = await res.json();
+          if (data.allowed === false) {
+            set({ showAnonymousLimitModal: true, showDailyLimitModal: false, gamesRemaining: 0, limitType: "anonymous" });
             return;
           }
-          // No session — truly a guest
-          fetch("/api/game/guest-start", { method: "POST" })
-            .then((res) => res.json())
-            .then((data: { allowed: boolean; remaining: number }) => {
-              if (!data.allowed) {
-              set({
-                showAnonymousLimitModal: true,
-                showDailyLimitModal: false,
-                gamesRemaining: 0,
-                limitType: "anonymous",
-              });
-              return;
-            }
-            beginGame(data.remaining);
-          })
-          .catch(() => {
-            beginGame();
-          });
-      }).catch(() => {
-        // If session check fails, fall back to guest path
-        fetch("/api/game/guest-start", { method: "POST" })
-          .then((res: Response) => res.json())
-          .then((data: { allowed: boolean; remaining: number }) => {
-            if (!data.allowed) {
-              set({
-                showAnonymousLimitModal: true,
-                showDailyLimitModal: false,
-                gamesRemaining: 0,
-                limitType: "anonymous",
-              });
-              return;
-            }
-            beginGame(data.remaining);
-          })
-          .catch(() => {
-            beginGame();
-          });
-      });
-      return;
-    }
-
-    if (!skipLimits && !isDev && storeIsLoggedIn && storeUserTier !== "pro") {
-      fetch("/api/profile/increment-played", { method: "POST" })
-        .then((res) => {
-          if (res.status === 429) {
-            set({
-              showDailyLimitModal: true,
-              showAnonymousLimitModal: false,
-              gamesRemaining: 0,
-              limitType: "daily",
-            });
+          if (data.allowed !== true) throw new Error("Missing guest allowance");
+          remaining = data.remaining;
+        } else if (get().userTier !== "pro") {
+          const res = await fetch("/api/profile/increment-played", { method: "POST" });
+          if (res.status === 429 && !res.headers.has("Retry-After")) {
+            set({ showDailyLimitModal: true, showAnonymousLimitModal: false, gamesRemaining: 0, limitType: "daily" });
             return;
           }
-          if (res.ok) {
-            beginGame(0);
-          }
-        })
-        .catch(() => {
-          beginGame();
-        });
-      return;
+          if (!res.ok) throw new Error("Account start failed");
+          remaining = 0;
+        }
+      }
+      startWithScenario(remaining, scenario);
+    } catch {
+      set({ startError: "Couldn’t start the game. Please try again." });
+    } finally {
+      if (get().startingGame) set({ startingGame: false });
     }
-
-    beginGame();
   },
 
   nextDay: () => {
-    const { screen, pendingGameOver, isLoggedIn, username, tradeLog } = get();
+    const { screen, pendingGameOver, tradeLog } = get();
     if (screen !== "game") return;
     const {
       prices,
@@ -978,8 +926,9 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       const netWorth = get().getNetWorth();
       const reason = pendingGameOver?.reason ??
         (netWorth > 0 ? "" : netWorth === 0 ? "BREAK_EVEN" : "IN_DEBT");
-      saveGameResult(!reason, netWorth, day, gameDuration, reason, isLoggedIn, username, tradeLog);
+      const pendingScore = saveGameResult(get().runId ?? generateGameId(), !reason, netWorth, day, gameDuration, reason, tradeLog);
       set({
+        pendingScore,
         screen: reason ? "gameover" : "win",
         gameOverReason: reason,
         pendingGameOver: null,
@@ -2746,7 +2695,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     if (finalNetWorth < 0 && finalCash <= 0 && portfolioValue <= 0 && !get().pendingGameOver) {
       let gameOverReason = "BANKRUPT";
 
-      if (finalNetWorth < -1_000_000) {
+      if (finalNetWorth <= -ECONOMIC_CATASTROPHE_LOSS) {
         gameOverReason = "ECONOMIC_CATASTROPHE";
       } else if (
         shortPositions.length > 0 &&
@@ -2778,12 +2727,12 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
   },
 
   triggerNextDay: () => {
-    const { screen, pendingGameOver, showPortfolioBeforeAdvance, holdings } = get();
+    const { screen, pendingGameOver, showPortfolioBeforeAdvance } = get();
     if (screen !== "game") return;
     if (
       !pendingGameOver &&
       showPortfolioBeforeAdvance &&
-      Object.values(holdings).some((qty) => qty > 0)
+      hasPositions(get())
     ) {
       set({ showPortfolio: true, portfolioAdvancePending: true });
       return;
@@ -4238,64 +4187,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     };
   },
 
-  getNetWorth: () => {
-    const {
-      cash,
-      holdings,
-      prices,
-      activeInvestments,
-      ownedLifestyle,
-      lifestylePrices,
-      leveragedPositions,
-      shortPositions,
-      ownedLuxury,
-      creditCardDebt,
-      trustFundBalance,
-    } = get();
-
-    let portfolio = 0;
-    Object.entries(holdings).forEach(([id, qty]) => {
-      portfolio += (prices[id] || 0) * qty;
-    });
-
-    const leveragedValue = leveragedPositions.reduce((sum, pos) => {
-      const currentPrice = prices[pos.assetId] || 0;
-      const positionValue = currentPrice * pos.qty;
-      return sum + (positionValue - pos.debtAmount);
-    }, 0);
-
-    const shortUnrealizedPL = shortPositions.reduce((sum, pos) => {
-      const currentPrice = prices[pos.assetId] || 0;
-      return sum + (pos.cashReceived - currentPrice * pos.qty);
-    }, 0);
-
-    const startupValue = activeInvestments.reduce(
-      (sum, inv) => sum + inv.amount,
-      0,
-    );
-    const lifestyleValue = ownedLifestyle.reduce((sum, owned) => {
-      return sum + (lifestylePrices[owned.assetId] || 0);
-    }, 0);
-    const luxuryValue = ownedLuxury.reduce((sum, id) => {
-      const asset = getLuxuryAsset(id);
-      return sum + (asset?.basePrice || 0);
-    }, 0);
-
-    return (
-      Math.round(
-        (cash +
-          portfolio +
-          leveragedValue +
-          startupValue +
-          lifestyleValue +
-          luxuryValue +
-          trustFundBalance +
-          shortUnrealizedPL -
-          creditCardDebt) *
-          100,
-      ) / 100 || 0
-    );
-  },
+  getNetWorth: () => getBalances(get()).netWorth,
 
   getTotalDebt: () => {
     const { leveragedPositions, creditCardDebt } = get();
@@ -4306,27 +4198,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     return leverageDebt + creditCardDebt;
   },
 
-  getPortfolioValue: () => {
-    const {
-      holdings,
-      prices,
-      activeInvestments,
-      ownedLifestyle,
-      lifestylePrices,
-    } = get();
-    let total = 0;
-    Object.entries(holdings).forEach(([id, qty]) => {
-      total += (prices[id] || 0) * qty;
-    });
-    const startupValue = activeInvestments.reduce(
-      (sum, inv) => sum + inv.amount,
-      0,
-    );
-    const lifestyleValue = ownedLifestyle.reduce((sum, owned) => {
-      return sum + (lifestylePrices[owned.assetId] || 0);
-    }, 0);
-    return total + startupValue + lifestyleValue;
-  },
+  getPortfolioValue: () => getBalances(get()).portfolio,
 
   getPriceChange: (id: string) => {
     const { prices, prevPrices } = get();
@@ -4336,45 +4208,11 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     return ((curr - prev) / prev) * 100;
   },
 
-  getPortfolioChange: () => {
-    const { holdings, prices } = get();
-    const portfolioValue = get().getPortfolioValue();
-    if (portfolioValue === 0) return 0;
-
-    let weightedChange = 0;
-    Object.entries(holdings).forEach(([id, qty]) => {
-      if (qty > 0) {
-        const currentValue = (prices[id] || 0) * qty;
-        const weight = currentValue / portfolioValue;
-        const priceChange = get().getInvestmentChange(id);
-        weightedChange += weight * priceChange;
-      }
-    });
-    return weightedChange;
-  },
-
-  getInvestmentChange: (id: string) => {
-    const { costBasis, prices } = get();
-    const basis = costBasis[id];
-    if (!basis || basis.totalQty === 0) return 0;
-
-    const avgCost = basis.totalCost / basis.totalQty;
-    const currentPrice = prices[id] || 0;
-    if (avgCost === 0) return 0;
-
-    return ((currentPrice - avgCost) / avgCost) * 100;
-  },
-
   getAvgCost: (id: string) => {
     const { costBasis } = get();
     const basis = costBasis[id];
     if (!basis || basis.totalQty === 0) return 0;
     return basis.totalCost / basis.totalQty;
-  },
-
-  getTotalPortfolioChange: () => {
-    const currentNetWorth = get().getNetWorth();
-    return (currentNetWorth / 50000) * 100;
   },
 
   increaseWifeHeat: (amount: number) => {

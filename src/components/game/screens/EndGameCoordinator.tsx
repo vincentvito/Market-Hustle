@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useRef } from 'react'
 import { useGame } from '@/hooks/useGame'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStripeCheckout } from '@/hooks/useStripeCheckout'
-import { getEndGameMessage, type MarginCallContext } from '@/lib/game/endGameMessages'
+import { getEndGameMessage } from '@/lib/game/endGameMessages'
 import { ASSETS } from '@/lib/game/assets'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { ProUpgradeDialog } from '@/components/game/ui/ProUpgradeDialog'
@@ -33,12 +33,14 @@ export function EndGameCoordinator() {
   const actualTier = profile?.tier ?? 'free'
 
   const username = useGame((state) => state.username)
+  const savedScoreName = useGame((state) => state.savedScoreName)
   const leveragedPositions = useGame((state) => state.leveragedPositions)
   const shortPositions = useGame((state) => state.shortPositions)
   const prices = useGame((state) => state.prices)
   const cash = useGame((state) => state.cash)
 
   const roomId = useRoom(state => state.roomId)
+  const roomStartingCash = useRoom(state => state.roomSettings?.startingCash)
   const roomCode = useRoom(state => state.roomCode)
   const roomStatus = useRoom(state => state.roomStatus)
   const submitRoomResult = useRoom(state => state.submitResult)
@@ -52,36 +54,26 @@ export function EndGameCoordinator() {
 
   const { checkout, loading: checkoutLoading, error: checkoutError } = useStripeCheckout()
 
-  const rankFetchCount = useRef(0)
   useEffect(() => {
-    if (!username || roomId) return
-    rankFetchCount.current += 1
+    if (!savedScoreName || roomId) return
+    const controller = new AbortController()
+    const params = new URLSearchParams({
+      username: savedScoreName,
+      score: String(Math.round(getNetWorth())),
+      duration: String(gameDuration),
+    })
     setLeaderboardLoading(true)
-
-    const delay = rankFetchCount.current > 1 ? 1500 : 600
-
-    const timer = setTimeout(async () => {
-      try {
-        const score = getNetWorth()
-        const params = new URLSearchParams({
-          username,
-          score: String(Math.round(score)),
-          duration: String(gameDuration),
-        })
-        const res = await fetch(`/api/leaderboard/rank?${params}`)
-        if (res.ok) {
-          const data = await res.json()
-          setLeaderboardRank(data)
+    fetch(`/api/leaderboard/rank?${params}`, { signal: controller.signal, cache: 'no-store' })
+      .then(res => res.ok ? res.json() : null)
+      .then((rank: LeaderboardRank | null) => {
+        if (!controller.signal.aborted && rank && rank.dailyTotal >= rank.dailyRank && rank.allTimeTotal >= rank.allTimeRank) {
+          setLeaderboardRank(rank)
         }
-      } catch {
-        // Rank fetch failed
-      } finally {
-        setLeaderboardLoading(false)
-      }
-    }, delay)
-
-    return () => clearTimeout(timer)
-  }, [username, gameDuration, getNetWorth, roomId])
+      })
+      .catch(() => { /* The score was saved even if the ranking is unavailable. */ })
+      .finally(() => { if (!controller.signal.aborted) setLeaderboardLoading(false) })
+    return () => controller.abort()
+  }, [savedScoreName, gameDuration, getNetWorth, roomId])
 
   useEffect(() => {
     if (!roomId || roomSubmittedRef.current) return
@@ -149,21 +141,10 @@ export function EndGameCoordinator() {
     }
   }, [actualTier, outcome, gameOverReason, leveragedPositions, shortPositions, prices, cash])
 
-  const marginCallContext = useMemo((): MarginCallContext | undefined => {
-    if (!lossBreakdown) return undefined
-
-    const worstLeveraged = lossBreakdown.leveragedLosses.length > 0
-      ? [...lossBreakdown.leveragedLosses].sort((a, b) => a.pl - b.pl)[0]
-      : undefined
-
-    const worstShort = lossBreakdown.shortLosses.length > 0
-      ? [...lossBreakdown.shortLosses].sort((a, b) => a.pl - b.pl)[0]
-      : undefined
-
-    return { worstLeveraged, worstShort }
-  }, [lossBreakdown])
-
-  const message = getEndGameMessage(reason, marginCallContext)
+  const worstPosition = lossBreakdown && [
+    ...lossBreakdown.leveragedLosses, ...lossBreakdown.shortLosses,
+  ].sort((a, b) => a.pl - b.pl)[0]
+  const message = getEndGameMessage(reason, netWorth, worstPosition)
 
   const handlePlayAgain = () => {
     if (roomId) {
@@ -197,6 +178,7 @@ export function EndGameCoordinator() {
   const props: EndGameProps = {
     outcome,
     message,
+    startingCash: roomId ? roomStartingCash ?? STARTING_CAPITAL : STARTING_CAPITAL,
     netWorth,
     profitPercent,
     daysSurvived,

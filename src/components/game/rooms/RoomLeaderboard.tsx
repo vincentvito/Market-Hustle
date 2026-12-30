@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { formatNetWorth } from '@/lib/utils/formatMoney'
+import { getLossEnding } from '@/lib/game/endGameMessages'
 import { useRoom } from '@/hooks/useRoom'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -49,6 +50,7 @@ export function RoomLeaderboard() {
           const isYou = result.userId === user?.id
           const rank = result.rank ?? 0
           const isTop3 = rank > 0 && rank <= 3
+          const ending = getLossEnding(result.outcome, result.finalNetWorth)
 
           return (
             <div
@@ -71,7 +73,7 @@ export function RoomLeaderboard() {
                   {isYou && <span className="text-mh-text-dim ml-1">(you)</span>}
                 </div>
                 <div className="text-mh-text-dim text-xs">
-                  Day {result.daysSurvived} &middot; {result.outcome.replaceAll('_', ' ').toLowerCase()}
+                  Day {result.daysSurvived} &middot; {(ending?.title ?? result.outcome.replaceAll('_', ' ')).toLowerCase()}
                 </div>
               </div>
               <span className={`font-mono text-sm ${
