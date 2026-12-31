@@ -143,7 +143,7 @@ export function NewsPanel() {
         disabled={!ordered.length}
         onClick={() => setReading(true)}
         data-scene={newsScene(ordered[0]?.headline)}
-        className="flex flex-col justify-center gap-1 shrink-0 text-left arcade-news arcade-frame"
+        className="flex flex-col justify-start gap-1 shrink-0 text-left arcade-news arcade-frame"
       >
         <span
           key={day}

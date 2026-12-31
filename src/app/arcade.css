@@ -286,7 +286,9 @@
   --scene: 0%;
   padding: 8px max(10px, 1.3%);
   height: var(--news-height);
-  font: 400 clamp(19px, 2.85dvh, 29px)/1 var(--pixel);
+  /* Keep the smaller cap glyphs legible without increasing the line spacing. */
+  font: 400 clamp(27px, 4dvh, 40px)/.78 var(--pixel);
+  font-variant-caps: all-small-caps;
   text-shadow: 0 2px 2px #00112d, 0 0 4px #00112d;
 }
 .arcade-news[data-scene=oil] { --scene: 33.333%; }
@@ -440,7 +442,7 @@
 @media (max-width: 950px) {
   .arcade-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
   .arcade-game { padding-inline: 8px; }
-  .arcade-news { font-size: 21px; }
+  .arcade-news { font-size: 30px; }
 }
 @media (max-width: 660px), (max-width: 950px) and (min-height: 561px) {
   .arcade-hud-end:has(.arcade-hud-room) {
@@ -465,7 +467,7 @@
     background-image: linear-gradient(90deg, #030c24fb, #020b20bb 54%, transparent 100%), url(/arcade/news.webp);
     background-size: auto, auto 400%;
   }
-  .arcade-news { font-size: clamp(18px, 2.4dvh, 19px); padding-block: 6px; }
+  .arcade-news { font-size: clamp(26px, 3.4dvh, 27px); line-height: .74; padding-block: 6px; }
   .arcade-news .news-preview { width: 85%; }
   .arcade-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -498,7 +500,7 @@
 @media (max-height: 420px) and (orientation: landscape) {
   .arcade-game { --actions-height: 43px; --news-base: 59px; }
   .arcade-stats { font-size: 18px; }
-  .arcade-news { font-size: 17px; padding-block: 4px; gap: 0; }
+  .arcade-news { font-size: 24px; line-height: .71; padding-block: 4px; gap: 0; }
   .arcade-actions { padding: 4px 8px; }
   .arcade-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .arcade-quote { font-size: min(11cqw, 23cqh); }
