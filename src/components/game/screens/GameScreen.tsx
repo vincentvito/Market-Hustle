@@ -63,7 +63,7 @@ export function GameScreen() {
   const [showTutorial, setShowTutorial] = useState(false)
   const [showOffshoreTrust, setShowOffshoreTrust] = useState(false)
   const [showCreditCards, setShowCreditCards] = useState(false)
-  const [portfolioTarget, setPortfolioTarget] = useState<{ positionId?: string }>()
+  const [portfolioPositionId, setPortfolioPositionId] = useState<string>()
   const lastAdvanceTapRef = useRef(0)
 
   // DEV: Shift+E to skip to end screen
@@ -117,7 +117,7 @@ export function GameScreen() {
 
   const handlePortfolioAssetSelect = (assetId: string, positionId?: string) => {
     setShowPortfolio(false)
-    setPortfolioTarget({ positionId })
+    setPortfolioPositionId(positionId)
     selectAsset(assetId)
   }
 
@@ -256,9 +256,9 @@ export function GameScreen() {
         <TradeSheet
           key={selectedAsset.id}
           asset={selectedAsset}
-          portfolioTarget={portfolioTarget}
+          positionId={portfolioPositionId}
           onClose={() => {
-            setPortfolioTarget(undefined)
+            setPortfolioPositionId(undefined)
             selectAsset(null)
           }}
         />
