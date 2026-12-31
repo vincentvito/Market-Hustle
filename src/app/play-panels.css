@@ -720,7 +720,7 @@ dialog.menu-dialog[open]:has(.play-trade):focus-within { margin-block: auto; }
   .trade-orders .menu-options button { font-size: 16px; }
   .trade-orders .arcade-key { flex-direction: column; min-height: 42px; gap: 0; }
   .trade-orders .arcade-key span { font-size: 16px; }
-  .trade-total { display: block; }
+  .trade-total { display: block; text-align: center; }
   .trade-separator { display: none; }
 }
 
