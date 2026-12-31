@@ -4,7 +4,7 @@ import { liquidationOptions } from "@/lib/game/liquidation";
 import { quoteMargin, quotePurchase, quoteSale, quoteShort, roundMoney, settleMargin, tradeValue, validOrder } from "@/lib/game/trades";
 import { formatTradeAmount, formatTradeResult, formatTradeReturn } from "@/lib/utils/formatMoney";
 import { ECONOMIC_CATASTROPHE_LOSS } from "@/lib/game/endGameMessages";
-import { getAvailableCash, getBalances, getCardInterest, getOwnedLifestyleValue, hasPositions } from "@/lib/game/portfolio";
+import { getAvailableCash, getBalances, getCardInterest, getDailyMarketBudget, getOwnedLifestyleValue, hasPositions } from "@/lib/game/portfolio";
 import {
   EVENTS,
   CATEGORY_WEIGHTS,
@@ -2786,6 +2786,10 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       set({ activeErrorMessage: "NOT ENOUGH CASH" });
       return;
     }
+    if (cost > getDailyMarketBudget(get()).remaining) {
+      set({ activeErrorMessage: "ORDER EXCEEDS TODAY’S MARKET LIMIT" });
+      return;
+    }
 
     const asset = ASSETS.find((a) => a.id === assetId);
 
@@ -2902,6 +2906,10 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       set({ activeErrorMessage: "NOT ENOUGH CASH FOR MARGIN" });
       return;
     }
+    if (totalCost > getDailyMarketBudget(get()).remaining) {
+      set({ activeErrorMessage: "ORDER EXCEEDS TODAY’S MARKET LIMIT" });
+      return;
+    }
 
     const asset = ASSETS.find((a) => a.id === assetId);
 
@@ -2941,6 +2949,10 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const cashReceived = tradeValue(qty, price);
     if (cashReceived > getAvailableCash(get())) {
       set({ activeErrorMessage: "NOT ENOUGH COLLATERAL FOR SHORT" });
+      return;
+    }
+    if (cashReceived > getDailyMarketBudget(get()).remaining) {
+      set({ activeErrorMessage: "ORDER EXCEEDS TODAY’S MARKET LIMIT" });
       return;
     }
 

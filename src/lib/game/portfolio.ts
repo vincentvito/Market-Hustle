@@ -21,6 +21,22 @@ export function getAvailableCash(state: Pick<GameState, 'cash' | 'shortPositions
   return Math.max(0, roundMoney(state.cash - getShortCollateral(state.shortPositions)))
 }
 
+export const BASE_DAILY_MARKET_LIMIT = 10_000_000_000
+
+// Each opening uses its full market value, including any borrowed amount.
+// The saved log keeps today's usage across reloads. Exits never spend or refund it.
+export function getDailyMarketBudget(state: GameState) {
+  const limit = roundMoney(BASE_DAILY_MARKET_LIMIT + Math.max(0, getBalances(state).netWorth))
+  let usedCents = 0
+  for (const trade of state.tradeLog) {
+    if (trade.day !== state.day) continue
+    if (trade.action === 'buy' || trade.action === 'leverage_buy' || trade.action === 'short_sell') {
+      usedCents += Math.round((trade.totalValue ?? 0) * 100)
+    }
+  }
+  return { limit, remaining: Math.max(0, Math.round(limit * 100) - usedCents) / 100 }
+}
+
 export function getOwnedLifestyleValue(
   item: OwnedLifestyleItem,
   lifestylePrices: Record<string, number>,

@@ -302,6 +302,7 @@ test('Settings contains the guide, replays the tutorial and persists play option
   await help.click()
   await guide.getByRole('button', { name: 'Strategies' }).click()
   await expect(guide).toContainText('Trading on margin')
+  await expect(guide).toContainText('$10B a day plus your positive net worth')
   await page.keyboard.press('Escape')
   await expect(help).toBeFocused()
   await dialog.getByRole('button', { name: 'Career' }).click()
@@ -988,4 +989,59 @@ test('margin shows the full loss beside Close and regular Sell quotes only the s
     { action: 'leverage_close', profitLoss: -14000 },
     { action: 'sell', profitLoss: -140 },
   ])
+})
+
+test('the market limit sizes orders across assets and survives a reload and a close', async ({ page }) => {
+  await setup(page, true, 'pro')
+  await page.getByRole('button', { name: 'PLAY', exact: true }).click()
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await page.locator('#tutorial-next-day').waitFor()
+  await page.evaluate(() => {
+    const key = 'mh-active-run-v1:local-test'
+    const run = JSON.parse(localStorage.getItem(key)!)
+    Object.assign(run.market, { cash: 20_000_000_000, creditCardDebt: 0 })
+    Object.assign(run.market.prices, { tesla: 100, gold: 2000 })
+    localStorage.setItem(key, JSON.stringify(run))
+  })
+  const resume = async () => {
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.getByText('RESUME · DAY 1').click()
+  }
+  const ticket = page.locator('.play-trade')
+  const tesla = page.locator('.arcade-tile').filter({ hasText: 'TESLA' })
+  const gold = page.locator('.arcade-tile').filter({ hasText: 'GOLD' })
+  await resume()
+  await tesla.click()
+  const buy = ticket.getByLabel('Buy quantity')
+  await expect(buy).toHaveAttribute('max', '200000000')
+  await ticket.getByRole('button', { name: '10×' }).click()
+  await ticket.getByLabel('Buy MAX').click()
+  await expect(buy).toHaveValue('300000000')
+  await expect(ticket.locator('.trade-buy p')).toContainText('$30,000,000,000')
+  for (const [width, height] of [[320, 568], [568, 320], [390, 844]]) {
+    await page.setViewportSize({ width, height })
+    await expect(ticket.locator('.trade-buy .arcade-key')).toBeInViewport({ ratio: 1 })
+    await expect(ticket.locator('.trade-sell .arcade-key')).toBeInViewport({ ratio: 1 })
+  }
+  await ticket.getByLabel('Buy 50%').click()
+  await ticket.locator('.trade-buy .arcade-key').click()
+
+  await resume()
+  await gold.click()
+  // The $15B margin purchase leaves $15B for new orders, including shorts.
+  await expect(buy).toHaveAttribute('max', '750000000')
+  await ticket.getByRole('button', { name: 'Short', exact: true }).click()
+  await ticket.getByLabel('Short MAX').click()
+  await expect(ticket.getByLabel('Short quantity')).toHaveValue('750000000')
+  await ticket.locator('.trade-sell .arcade-key').click()
+  await tesla.click()
+  await expect(ticket.getByLabel('Buy MAX')).toBeDisabled()
+  await ticket.getByRole('button', { name: 'Short', exact: true }).click()
+  await expect(ticket.getByLabel('Short MAX')).toBeDisabled()
+  await ticket.getByRole('button', { name: 'Close position' }).click()
+  await expect(buy).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await gold.click()
+  await ticket.getByRole('button', { name: 'Cover', exact: true }).click()
+  await expect(buy).toBeDisabled()
 })

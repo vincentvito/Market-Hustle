@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
 import { useGame } from '@/hooks/useGame'
+import { BASE_DAILY_MARKET_LIMIT } from '@/lib/game/portfolio'
+import { formatBalance } from '@/lib/utils/formatMoney'
 import { ArcadeDialog } from './ArcadePanel'
 import { AssetSprite } from './AssetSprite'
 import { capture } from '@/lib/posthog'
@@ -25,6 +27,7 @@ const GUIDE = {
   ],
   Strategies: [
     ['tesla', 'Trading on margin', 'At 10×, a 5% price drop costs half your down payment. Close settles the loan. Any shortfall comes from cash, then your card.'],
+    ['btc', 'Daily market limit', `Buys and shorts share ${formatBalance(BASE_DAILY_MARKET_LIMIT)} a day plus your positive net worth. The full trade counts, including borrowed money. Closing a position doesn’t refill the limit.`],
     ['miami_condo', 'Collect rent', 'Buy property for recurring income. You earn rent each day you own it.'],
     ['biotech', 'Back a startup', 'A startup can return ten times your investment. It can also go to zero.'],
     ['pe_capitol_consulting', 'Buy private equity', 'Unlock lobbying and other ways to move the market. Each scheme has a 20% chance to backfire.'],

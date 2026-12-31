@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { useGame } from '@/hooks/useGame'
 import { resolveDivorce, resolveSEC } from '@/lib/game/encounters'
+import { getDailyMarketBudget } from '@/lib/game/portfolio'
 import { getScriptedGame } from '@/lib/game/scriptedGames'
 import { ANGEL_STARTUPS } from '@/lib/game/startups'
 
@@ -101,6 +102,68 @@ test('a series of fractional trades can be sold in full', () => {
   game().sell('btc', 0.1)
   expect(game().holdings.btc).toBe(0)
   expect(game().costBasis.btc).toBeUndefined()
+})
+
+test('one daily market limit covers regular buys, full margin exposure and shorts across assets', () => {
+  useGame.setState({
+    cash: 5_000_000_000, creditCardDebt: 0,
+    prices: { ...game().prices, tesla: 100, oil: 50, gold: 2000, btc: 50000 },
+  })
+  expect(getDailyMarketBudget(game())).toEqual({ limit: 15_000_000_000, remaining: 15_000_000_000 })
+  game().buy('tesla', 10_000_000)
+  game().buyWithLeverage('oil', 260_000_000, 10)
+  expect(getDailyMarketBudget(game()).remaining).toBe(1_000_000_000)
+  game().shortSell('gold', 500_000.01)
+  expect(game().shortPositions).toHaveLength(0)
+  expect(game().activeErrorMessage).toContain('MARKET LIMIT')
+  game().shortSell('gold', 500_000)
+  expect(getDailyMarketBudget(game()).remaining).toBe(0)
+
+  const cash = game().cash
+  for (const order of [
+    () => game().buy('btc', 0.001),
+    () => game().buyWithLeverage('btc', 0.001, 10),
+    () => game().shortSell('btc', 0.001),
+  ]) {
+    useGame.setState({ activeErrorMessage: null })
+    order()
+    expect(game().activeErrorMessage).toContain('MARKET LIMIT')
+    expect(game().cash).toBe(cash)
+    expect(game().tradeLog).toHaveLength(3)
+  }
+
+  game().coverShort(game().shortPositions[0].id)
+  game().closeLeveragedPosition(game().leveragedPositions[0].id)
+  game().sell('tesla', 10_000_000)
+  expect(game().cash).toBe(5_000_000_000)
+  expect(getDailyMarketBudget(game()).remaining).toBe(0)
+  game().nextDay()
+  expect(getDailyMarketBudget(game()).remaining).toBe(10_000_000_000 + game().getNetWorth())
+})
+
+test('borrowing does not inflate the limit and a negative balance retains the base allowance', () => {
+  useGame.setState({ cash: 10, creditCardDebt: 20 })
+  expect(getDailyMarketBudget(game()).limit).toBe(10_000_000_000)
+  useGame.setState({ cash: 1_000_000_000, creditCardDebt: 0 })
+  game().borrowCreditCardDebt(500_000_000)
+  expect(game().cash).toBe(1_500_000_000)
+  expect(getDailyMarketBudget(game()).limit).toBe(11_000_000_000)
+})
+
+test('the last cent is tradable, and company purchases do not use market capacity', () => {
+  useGame.setState({
+    cash: 1_000_000_000, creditCardDebt: 0, prices: { ...game().prices, gold: 1 },
+    tradeLog: [
+      { assetId: 'pe_smokeys_on_k', assetName: 'BBQ', action: 'buy_pe', category: 'private_equity', day: 1, totalValue: 500_000 },
+      { assetId: 'oil', assetName: 'Oil', action: 'leverage_buy', category: 'stock', day: 1, totalValue: 10_999_999_999.99 },
+    ],
+  })
+  expect(getDailyMarketBudget(game()).remaining).toBe(0.01)
+  game().buy('gold', 0.02)
+  expect(game().tradeLog).toHaveLength(2)
+  game().buy('gold', 0.01)
+  expect(game().holdings.gold).toBe(0.01)
+  expect(getDailyMarketBudget(game()).remaining).toBe(0)
 })
 
 test('replaying news leaves the original market effects intact', () => {

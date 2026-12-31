@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { tradeScale } from '@/lib/game/assets'
-import { getAvailableCash } from '@/lib/game/portfolio'
+import { getAvailableCash, getDailyMarketBudget } from '@/lib/game/portfolio'
 import { quoteMargin, quotePurchase, quoteSale, quoteShort, settleMargin, tradeValue } from '@/lib/game/trades'
 import { formatTradeAmount as money, formatTradeResult, formatTradeReturn } from '@/lib/utils/formatMoney'
 import { useGame } from '@/hooks/useGame'
@@ -81,8 +81,9 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
   const change = game.getPriceChange(id)
   const scale = tradeScale(id)
   const available = getAvailableCash(game)
+  const { remaining } = getDailyMarketBudget(game)
   const affordable = (budget: number) => price > 0
-    ? Math.floor(Math.floor(budget * 100 + 1e-6) * scale / Math.round(price * 100)) : 0
+    ? Math.floor(Math.round(Math.min(budget, remaining) * 100) * scale / Math.round(price * 100)) : 0
   const maxBuy = affordable(available * leverage)
   const maxSell = short ? affordable(available) : Math.round(owned * scale)
   const buyQty = Math.min(maxBuy, buyTicks) / scale
