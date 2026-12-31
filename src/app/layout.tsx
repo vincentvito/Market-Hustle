@@ -34,10 +34,23 @@ const jersey10 = localFont({
 export const metadata: Metadata = {
   title: 'Market Hustle',
   description: 'Buy low. Sell high. Don\'t go broke.',
+  applicationName: 'Market Hustle',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
     title: 'Market Hustle',
+  },
+  icons: {
+    icon: [
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
+  },
+  other: {
+    'apple-mobile-web-app-capable': 'yes',
   },
 }
 

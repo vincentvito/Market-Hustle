@@ -8,6 +8,7 @@ import { useSoloRun } from '@/hooks/useSoloRun'
 import { toast } from 'sonner'
 import { Scanlines } from './ui/Scanlines'
 import { TitleScreen } from './screens/TitleScreen'
+import { AddToHomeScreenPrompt } from '@/components/AddToHomeScreenPrompt'
 import type { LeaderboardEntry } from '@/lib/game/leaderboard'
 import type { GameDuration } from '@/lib/game/types'
 
@@ -100,6 +101,7 @@ export function MarketHustle({ initialLeaderboards }: MarketHustleProps) {
       {!showRoomHub && (screen === 'gameover' || screen === 'win') && <EndGameCoordinator />}
 
       {showSettings && <SettingsPanel inGame={screen === 'game'} onSave={save} saveFailed={saveFailed} />}
+      <AddToHomeScreenPrompt active={!showRoomHub && screen === 'title' && ready && !showSettings} />
       <AchievementToast />
       <DailyLimitModal />
       <AnonymousLimitModal />

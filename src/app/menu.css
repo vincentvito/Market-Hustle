@@ -419,3 +419,120 @@
   text-transform: uppercase;
   font-size: 21px;
 }
+
+/* Add to Home Screen notification banner */
+.a2hs-banner {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)), 400px);
+  --panel: linear-gradient(#082a40, #04182c 58%, #031225);
+  --line: #58eac6;
+  padding: 10px 12px;
+  color: #d3e2f6;
+  box-shadow: 0 8px 24px #000814cc;
+  text-align: left;
+}
+.a2hs-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.a2hs-icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 1px solid #28546b;
+  clip-path: var(--step);
+}
+.a2hs-content {
+  flex: 1;
+  min-width: 0;
+}
+.a2hs-title {
+  font: 400 22px/.95 var(--pixel);
+  text-transform: uppercase;
+  color: var(--cream);
+  letter-spacing: .03em;
+  margin: 0 0 3px;
+}
+.a2hs-copy {
+  font: 400 12.5px/1.35 var(--font-inter), sans-serif;
+  color: #c7daee;
+  margin: 0;
+}
+.a2hs-copy strong {
+  color: var(--mint);
+  font-weight: 600;
+}
+.a2hs-inline-icon {
+  display: inline-block;
+  vertical-align: -2px;
+  color: var(--mint);
+}
+.a2hs-close {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  --panel: #04152aec;
+  --line: #8ceee0;
+  color: var(--cream);
+}
+.a2hs-action {
+  margin-top: 8px;
+  width: 100%;
+  min-height: 36px;
+  font-size: 22px;
+  text-transform: uppercase;
+}
+.a2hs-toggle {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid #224158;
+  width: 100%;
+  font-size: 12.5px;
+}
+.a2hs-toggle > span:last-child {
+  min-width: 48px;
+  font-size: 19px;
+  line-height: 1.25;
+}
+.a2hs-banner button:not(:disabled):is(:hover, :focus-visible) {
+  filter: brightness(1.22);
+  --line: white;
+}
+.a2hs-banner button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .a2hs-banner {
+    animation: a2hs-in .2s ease-out;
+  }
+  @keyframes a2hs-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -10px);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+}
+@media (max-height: 440px) {
+  .a2hs-banner {
+    padding: 7px 10px;
+  }
+  .a2hs-icon {
+    display: none;
+  }
+  .a2hs-toggle {
+    margin-top: 5px;
+    padding-top: 5px;
+  }
+}
