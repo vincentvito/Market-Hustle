@@ -1,7 +1,5 @@
 import { isDev } from '@/lib/env'
 
-export type GameTheme = 'arcade'
-
 export type UserTier = 'free' | 'pro'
 
 export type GameDuration = 30 | 45 | 60
@@ -56,7 +54,9 @@ export interface UserState {
   // Settings
   selectedDuration: GameDuration
   layoutVersion: number
-  selectedTheme?: GameTheme
+  selectedTheme?: 'arcade'
+  reduceMotion: boolean
+  showScanlines: boolean
 }
 
 export const DEFAULT_USER_STATE: UserState = {
@@ -73,6 +73,8 @@ export const DEFAULT_USER_STATE: UserState = {
   selectedDuration: 30,
   layoutVersion: 1,
   selectedTheme: 'arcade',
+  reduceMotion: false,
+  showScanlines: true,
 }
 
 export const GUEST_TOTAL_LIMIT = 3           // IP-based total game cap for non-logged-in users (must register after 3)

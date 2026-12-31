@@ -49,7 +49,10 @@ export function MarketHustle({ initialLeaderboards }: MarketHustleProps) {
   const startGame = useGame(state => state.startGame)
   const scenarioLoaded = useRef(false)
   const showRoomHub = useRoom(state => state.showRoomHub)
-  const { ready, savedDay, savedDuration, resume } = useSoloRun()
+  const { ready, savedDay, savedDuration, resume, save, saveFailed } = useSoloRun()
+  const showScanlines = useGame(state => state.showScanlines)
+  const reduceMotion = useGame(state => state.reduceMotion)
+  const showSettings = useGame(state => state.showSettings)
   const startError = useGame(state => state.startError)
 
   function showIntro(duration?: GameDuration) {
@@ -81,13 +84,13 @@ export function MarketHustle({ initialLeaderboards }: MarketHustleProps) {
   }, [ready, savedDay, setPreloadedScenario, startGame])
 
   return (
-    <div className="h-full w-full flex flex-col" onClickCapture={event => {
+    <div className="h-full w-full flex flex-col" data-reduce-motion={reduceMotion || undefined} onClickCapture={event => {
       // WebKit doesn't focus clicked buttons. Give native dialogs a return target.
       if (event.target instanceof Element) {
         event.target.closest<HTMLButtonElement>('button[aria-haspopup="dialog"]')?.focus({ preventScroll: true })
       }
     }}>
-      <Scanlines />
+      {showScanlines && <Scanlines />}
       {showRoomHub && <RoomLobby />}
       {!showRoomHub && screen === 'title' && (
         <TitleScreen initialLeaderboards={initialLeaderboards} ready={ready} savedDay={savedDay} onResume={resume} onIntro={showIntro} />
@@ -96,7 +99,7 @@ export function MarketHustle({ initialLeaderboards }: MarketHustleProps) {
       {!showRoomHub && screen === 'game' && <GameScreen />}
       {!showRoomHub && (screen === 'gameover' || screen === 'win') && <EndGameCoordinator />}
 
-      <SettingsPanel />
+      {showSettings && <SettingsPanel inGame={screen === 'game'} onSave={save} saveFailed={saveFailed} />}
       <AchievementToast />
       <DailyLimitModal />
       <AnonymousLimitModal />

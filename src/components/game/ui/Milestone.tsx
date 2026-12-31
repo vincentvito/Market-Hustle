@@ -42,7 +42,8 @@ export function MilestoneBanner({ milestone }: { milestone: MilestoneDefinition 
     state.pendingEncounter ||
     state.pendingElection ||
     state.pendingLiquidation ||
-    state.showPortfolio
+    state.showPortfolio ||
+    state.showSettings
   ))
   const remainingRef = useRef(duration)
   const startedAtRef = useRef<number | null>(null)

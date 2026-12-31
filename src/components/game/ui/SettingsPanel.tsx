@@ -1,15 +1,16 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useGame } from '@/hooks/useGame'
+import { useRoom } from '@/hooks/useRoom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStripeCheckout } from '@/hooks/useStripeCheckout'
 import { loadUserState } from '@/lib/game/persistence'
-import type { UserState } from '@/lib/game/userState'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { ArcadeDialog } from './ArcadePanel'
 import { GameLengthOptions } from './GameLengthDialog'
+import { HowToPlayModal } from './HowToPlayModal'
 import { ProUpgradeDialog } from './ProUpgradeDialog'
 
 function formatCurrency(value: number): string {
@@ -21,15 +22,82 @@ function formatCurrency(value: number): string {
   return `${sign}$${abs.toFixed(0)}`
 }
 
-const TABS = ['Play', 'Career', 'Account'] as const
+const MENU_TABS = ['Play', 'Career', 'Account'] as const
+const GAME_TABS = ['Game', 'Options', 'Career'] as const
 
-export function SettingsPanel() {
-  const showSettings = useGame(state => state.showSettings)
-  if (!showSettings) return null
-  return <SettingsDialog />
+interface SettingsProps {
+  inGame: boolean
+  onSave: () => boolean
+  saveFailed: boolean
 }
 
-function SettingsDialog() {
+function GameControls({ onSave, saveFailed, onHelp }: Omit<SettingsProps, 'inGame'> & { onHelp: () => void }) {
+  const day = useGame(state => state.day)
+  const duration = useGame(state => state.gameDuration)
+  const setShowSettings = useGame(state => state.setShowSettings)
+  const roomId = useRoom(state => state.roomId)
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  const [saved, setSaved] = useState(false)
+
+  function mainMenu() {
+    if (roomId) {
+      setConfirmLeave(true)
+    } else if (onSave()) {
+      useGame.setState({ showSettings: false, screen: 'title' })
+    }
+  }
+
+  return (
+    <div className="menu-stack settings-game">
+      <div className="settings-progress">
+        <span className="menu-label">Day {day} of {duration}</span>
+        {roomId ? <p>Room games can’t be saved.</p> : (
+          <p role="status" className={saveFailed ? 'menu-error' : saved ? 'text-mh-profit-green' : undefined}>
+            {saveFailed ? 'Couldn’t save. Keep this tab open and try again.'
+              : saved ? 'Game saved in this browser.' : 'Autosaves in this browser.'}
+          </p>
+        )}
+      </div>
+      <button className="arcade-key" onClick={() => setShowSettings(false)}>Resume game</button>
+      <div className="settings-row">
+        {!roomId && <button className="arcade-frame menu-secondary" onClick={() => setSaved(onSave())}>Save game</button>}
+        <button className="arcade-frame menu-secondary" onClick={mainMenu} aria-haspopup={roomId ? 'dialog' : undefined}>Main menu</button>
+      </div>
+      <div className="settings-row settings-guides">
+        <button className="menu-link" aria-haspopup="dialog" onClick={onHelp}>How to play</button>
+        <button className="menu-link" onClick={() => useGame.setState({ showSettings: false, showTutorial: true })}>Replay tutorial</button>
+      </div>
+      {confirmLeave && (
+        <ArcadeDialog title="Leave room?" art="rooms" onClose={() => setConfirmLeave(false)}>
+          <div className="menu-stack">
+            <p className="menu-lead">Returning to the main menu ends this room game. You won’t be able to resume it.</p>
+            <button className="arcade-key" onClick={() => setConfirmLeave(false)}>Keep playing</button>
+            <button className="arcade-frame menu-secondary" onClick={() => {
+              useGame.setState({ showSettings: false, screen: 'title' })
+              void useRoom.getState().leaveRoom()
+            }}>Leave room</button>
+          </div>
+        </ArcadeDialog>
+      )}
+    </div>
+  )
+}
+
+function Preference({ label, description, checked, onChange }: {
+  label: string
+  description: string
+  checked: boolean
+  onChange: (value: boolean) => void
+}) {
+  return (
+    <button className="menu-recap" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}>
+      <span><span className="menu-label">{label}</span><span className="settings-description">{description}</span></span>
+      <span aria-hidden="true">{checked ? 'ON' : 'OFF'}</span>
+    </button>
+  )
+}
+
+export function SettingsPanel({ inGame, onSave, saveFailed }: SettingsProps) {
   const {
     setShowSettings,
     userTier,
@@ -37,6 +105,9 @@ function SettingsDialog() {
     setSelectedDuration,
     showPortfolioBeforeAdvance,
     setShowPortfolioBeforeAdvance,
+    reduceMotion,
+    showScanlines,
+    setDisplayPreference,
   } = useGame(useShallow(state => ({
     setShowSettings: state.setShowSettings,
     userTier: state.userTier,
@@ -44,18 +115,18 @@ function SettingsDialog() {
     setSelectedDuration: state.setSelectedDuration,
     showPortfolioBeforeAdvance: state.showPortfolioBeforeAdvance,
     setShowPortfolioBeforeAdvance: state.setShowPortfolioBeforeAdvance,
+    reduceMotion: state.reduceMotion,
+    showScanlines: state.showScanlines,
+    setDisplayPreference: state.setDisplayPreference,
   })))
   const { user, profile, signOut, loading: authLoading, updateSettings } = useAuth()
   const { checkout, loading: checkoutLoading, error: checkoutError } = useStripeCheckout()
-  const [tab, setTab] = useState<typeof TABS[number]>('Play')
-  const [userStats, setUserStats] = useState<UserState | null>(null)
+  const tabs = inGame ? GAME_TABS : MENU_TABS
+  const [tab, setTab] = useState<typeof tabs[number]>(tabs[0])
+  const [userStats] = useState(loadUserState)
+  const [showHelp, setShowHelp] = useState(false)
   const [authReason, setAuthReason] = useState<'login' | 'upgrade' | null>(null)
   const [showUpgrade, setShowUpgrade] = useState(false)
-
-  useEffect(() => {
-    setTab('Play')
-    setUserStats(loadUserState())
-  }, [])
 
   const handleDurationChange = (duration: 30 | 45 | 60) => {
     if (duration > 30 && userTier !== 'pro') {
@@ -79,31 +150,31 @@ function SettingsDialog() {
 
   return (
     <>
-      <ArcadeDialog title="Settings" art="settings" onClose={() => setShowSettings(false)}>
+      <ArcadeDialog title="Settings" art="settings" className="settings-panel" onClose={() => setShowSettings(false)}>
         <div className="menu-options menu-tabs" role="group" aria-label="Settings section">
-          {TABS.map(name => (
+          {tabs.map(name => (
             <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>
           ))}
         </div>
-        {tab === 'Play' && (
-          <div className="menu-stack">
-            <fieldset>
-              <legend className="menu-label">Default game length</legend>
-              <GameLengthOptions value={selectedDuration} onChange={handleDurationChange} showProLabels={userTier !== 'pro'} />
-            </fieldset>
-            <button
-              className="menu-recap"
-              role="switch"
-              aria-checked={showPortfolioBeforeAdvance}
-              onClick={() => setShowPortfolioBeforeAdvance(!showPortfolioBeforeAdvance)}
-            >
-              <span>
-                <span className="menu-label">Portfolio recap</span>
-                Review your positions before advancing a day.
-              </span>
-              <span aria-hidden="true">{showPortfolioBeforeAdvance ? 'ON' : 'OFF'}</span>
-            </button>
-            <button className="arcade-key" onClick={() => setShowSettings(false)}>Done</button>
+        {tab === 'Game' && <GameControls onSave={onSave} saveFailed={saveFailed} onHelp={() => setShowHelp(true)} />}
+        {(tab === 'Play' || tab === 'Options') && (
+          <div className="menu-stack settings-options">
+            {!inGame && (
+              <fieldset>
+                <legend className="menu-label">Default game length</legend>
+                <GameLengthOptions value={selectedDuration} onChange={handleDurationChange} showProLabels={userTier !== 'pro'} />
+              </fieldset>
+            )}
+            <Preference label="Portfolio recap" description="Review holdings before the next day."
+              checked={showPortfolioBeforeAdvance} onChange={setShowPortfolioBeforeAdvance} />
+            <Preference label="Reduce motion" description="Limit animated effects."
+              checked={reduceMotion} onChange={value => setDisplayPreference('reduceMotion', value)} />
+            <Preference label="Scanlines" description="Show faint horizontal lines."
+              checked={showScanlines} onChange={value => setDisplayPreference('showScanlines', value)} />
+            <div className="settings-row">
+              {!inGame && <button className="arcade-frame menu-secondary" aria-haspopup="dialog" onClick={() => setShowHelp(true)}>How to play</button>}
+              <button className="arcade-key" onClick={() => setShowSettings(false)}>{inGame ? 'Resume game' : 'Done'}</button>
+            </div>
           </div>
         )}
         {tab === 'Career' && (
@@ -141,7 +212,7 @@ function SettingsDialog() {
                 <li>Great Financial Crisis (2007–2009)</li>
               </ul>
             </details>
-            <button className="arcade-key" onClick={() => setShowSettings(false)}>Done</button>
+            <button className="arcade-key" onClick={() => setShowSettings(false)}>{inGame ? 'Resume game' : 'Done'}</button>
           </div>
         )}
         {tab === 'Account' && (
@@ -163,6 +234,7 @@ function SettingsDialog() {
           </div>
         )}
       </ArcadeDialog>
+      {showHelp && <HowToPlayModal onClose={() => setShowHelp(false)} />}
       {showUpgrade && (
         <ProUpgradeDialog
           isOpen={showUpgrade}

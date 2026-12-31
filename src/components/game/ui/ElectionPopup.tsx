@@ -12,7 +12,7 @@ function VoteCountingPhase({ onComplete }: { onComplete: () => void }) {
   const [tick, setTick] = useState(0)
 
   useEffect(() => {
-    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reduced = useGame.getState().reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (reduced) {
       const timeout = setTimeout(() => {
         onComplete()

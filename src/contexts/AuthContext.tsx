@@ -40,7 +40,7 @@ interface AuthContextType {
   verifyOtp: (email: string, token: string) => Promise<{ error: Error | null }>
   signOut: () => Promise<void>
   refreshProfile: () => Promise<Profile | null>
-  updateSettings: (settings: { theme?: string; duration?: number }) => Promise<void>
+  updateSettings: (settings: { duration: number }) => Promise<void>
   migrateLocalStats: () => Promise<void>
   incrementGamesPlayed: () => Promise<void>
   recordGameEnd: (finalNetWorth: number, isWin: boolean, gameData?: GameResultData) => Promise<void>
@@ -231,7 +231,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(null)
   }
 
-  const updateSettings = async (settings: { theme?: string; duration?: number }) => {
+  const updateSettings = async (settings: { duration: number }) => {
     if (!user) return
 
     try {
@@ -242,10 +242,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       })
 
       if (res.ok) {
-        const updates: Record<string, unknown> = {}
-        if (settings.theme !== undefined) updates.selected_theme = settings.theme
-        if (settings.duration !== undefined) updates.selected_duration = settings.duration
-        setProfile((prev) => (prev ? ({ ...prev, ...updates } as Profile) : null))
+        setProfile(prev => prev ? { ...prev, selected_duration: settings.duration } : null)
       } else {
         console.error('Error updating settings:', await res.text())
       }

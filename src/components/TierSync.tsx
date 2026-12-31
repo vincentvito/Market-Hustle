@@ -11,7 +11,6 @@ export function TierSync() {
   const setUserTier = useGame(state => state.setUserTier)
   const setIsLoggedIn = useGame(state => state.setIsLoggedIn)
   const setUsername = useGame(state => state.setUsername)
-  const setSelectedTheme = useGame(state => state.setSelectedTheme)
   const setSelectedDuration = useGame(state => state.setSelectedDuration)
   const initializeFromStorage = useGame(state => state.initializeFromStorage)
   const syncFromSupabase = useGame(state => state.syncFromSupabase)
@@ -40,7 +39,6 @@ export function TierSync() {
       if (profile.username) {
         setUsername(profile.username)
       }
-      setSelectedTheme('arcade')
       if (profile.selected_duration === 30 || (profile.tier === 'pro' && (profile.selected_duration === 45 || profile.selected_duration === 60))) {
         setSelectedDuration(profile.selected_duration)
       }
@@ -73,7 +71,6 @@ export function TierSync() {
     setUserTier,
     setIsLoggedIn,
     setUsername,
-    setSelectedTheme,
     setSelectedDuration,
     syncFromSupabase,
   ])

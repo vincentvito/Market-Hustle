@@ -467,6 +467,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
   activeErrorMessage: null,
 
   showSettings: false,
+  showTutorial: false,
   pendingAchievement: null,
 
   showActionsModal: false,
@@ -3325,9 +3326,9 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     }),
   setShowPortfolioBeforeAdvance: (show: boolean) => {
     set({ showPortfolioBeforeAdvance: show });
-    if (typeof window !== "undefined") {
+    try {
       localStorage.setItem("showPortfolioBeforeAdvance", String(show));
-    }
+    } catch { /* Keep the preference for this session if storage is unavailable. */ }
   },
   confirmAdvance: () => {
     if (get().screen !== "game") return;

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
 import { useGame } from '@/hooks/useGame'
 import { ArcadeDialog } from './ArcadePanel'
 import { AssetSprite } from './AssetSprite'
@@ -34,14 +34,14 @@ const GUIDE = {
 export function HowToPlayModal({ onClose }: { onClose: () => void }) {
   const [chapter, setChapter] = useState<keyof typeof GUIDE>('Basics')
   return (
-    <ArcadeDialog art="guide" title="How to play" onClose={onClose}>
+    <ArcadeDialog art="guide" title="How to play" className="settings-guide" onClose={onClose}>
       <div className="menu-options menu-tabs" role="group" aria-label="Guide chapter">
         {(['Basics', 'Strategies'] as const).map(name => (
           <button key={name} aria-pressed={chapter === name} onClick={() => setChapter(name)}>{name}</button>
         ))}
       </div>
       <div className="menu-stack">
-        <ol className="menu-rows">
+        <ol key={chapter} className="menu-rows" tabIndex={0} aria-label={chapter}>
           {GUIDE[chapter].map(([sprite, title, text]) => (
             <li key={sprite}>
               <AssetSprite id={sprite} />
@@ -254,8 +254,12 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
     }
   }, [step])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     lastRectRef.current = null
+    // On replay the market may already be scrolled past the first quote.
+    if (step.targetId === 'tutorial-price-section') {
+      document.getElementById(step.targetId)?.scrollIntoView({ block: 'nearest' })
+    }
     let rafId = 0
     const schedule = () => {
       cancelAnimationFrame(rafId)
@@ -368,6 +372,22 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
 
       <div
         ref={tooltipRef}
+        role="dialog"
+        aria-label={step.title}
+        aria-modal={!isInteractiveStep}
+        onKeyDown={event => {
+          if (isInteractiveStep) return
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            handleSkip()
+          } else if (event.key === 'Tab') {
+            // Only Skip and Next (or the final Start button) are available during a step.
+            event.preventDefault()
+            const buttons = event.currentTarget.querySelectorAll('button')
+            const next = event.target === buttons[0] && buttons.length > 1 ? buttons[1] : buttons[0]
+            next.focus()
+          }
+        }}
         className="game-tutorial absolute bg-[#1a2634] border border-mh-border p-4 rounded-lg max-w-[280px] font-mono"
         style={{
           width: 'min(280px, 100% - 32px)',
@@ -392,6 +412,7 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
                 </span>
               </div>
               <button
+                autoFocus
                 onClick={handleNext}
                 className="tutorial-continue py-2 px-4 text-xs bg-mh-accent-blue/20 text-mh-accent-blue border border-mh-accent-blue rounded hover:bg-mh-accent-blue/30 transition-colors"
               >
@@ -450,6 +471,7 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
               </button>
               {!isInteractiveStep && (
                 <button
+                  autoFocus
                   onClick={handleNext}
                   className="tutorial-continue flex-1 py-2 text-xs bg-mh-accent-blue/20 text-mh-accent-blue border border-mh-accent-blue rounded hover:bg-mh-accent-blue/30 transition-colors"
                 >

@@ -13,7 +13,6 @@ import { ArcadeDialog } from '../ui/ArcadePanel'
 import { GameLengthDialog } from '../ui/GameLengthDialog'
 import { isIntroSeen } from './IntroScreen'
 import { AuthModal } from '@/components/auth/AuthModal'
-import { HowToPlayModal } from '../ui/HowToPlayModal'
 import { ProUpgradeDialog } from '../ui/ProUpgradeDialog'
 import { useStripeCheckout } from '@/hooks/useStripeCheckout'
 import { getActiveRoom } from '@/hooks/useRoom'
@@ -74,7 +73,6 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume, on
   const [leaderboardDuration, setLeaderboardDuration] = useState<30 | 45 | 60>(30)
   const [leaderboardLoading, setLeaderboardLoading] = useState(false)
   const [authReason, setAuthReason] = useState<'login' | 'upgrade' | null>(null)
-  const [showHowToPlay, setShowHowToPlay] = useState(false)
   const [showUpgrade, setShowUpgrade] = useState(false)
   const { checkout, loading: checkoutLoading, error: checkoutError } = useStripeCheckout()
   const userTier = useGame(state => state.userTier)
@@ -227,7 +225,6 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume, on
               <button aria-haspopup="dialog" onClick={() => setActiveSection('rooms')}>ROOMS</button>
             )}
             <button aria-haspopup="dialog" onClick={() => setActiveSection('leaderboards')}>LEADERBOARDS</button>
-            <button aria-haspopup="dialog" onClick={() => setShowHowToPlay(true)}>HOW TO PLAY</button>
             {userTier !== 'pro' && (
               <button aria-haspopup="dialog" disabled={!ready || starting} onClick={() => setShowUpgrade(true)}>UPGRADE</button>
             )}
@@ -358,7 +355,6 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume, on
         </ArcadeDialog>
       )}
 
-      {showHowToPlay && <HowToPlayModal onClose={() => setShowHowToPlay(false)} />}
       {showUpgrade && (
         <ProUpgradeDialog
           isOpen={showUpgrade}

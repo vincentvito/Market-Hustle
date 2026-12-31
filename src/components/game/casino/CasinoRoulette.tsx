@@ -36,7 +36,7 @@ function RouletteSpinner({
     resultRef.current = result
     const targetNumber = result.spinResult ?? 0
 
-    const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reducedMotion = useGame.getState().reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (reducedMotion) {
       setDisplayNumber(targetNumber)
       setPhase('done')

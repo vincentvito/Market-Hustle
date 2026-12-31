@@ -18,7 +18,7 @@ import { LiquidationSelectionOverlay } from '../ui/LiquidationSelectionOverlay'
 import { InvestmentResultOverlay } from '../ui/InvestmentResultOverlay'
 import { AssetGrid } from '../trading/AssetGrid'
 import { TradeSheet } from '../trading/TradeSheet'
-import { HowToPlayModal, InteractiveTutorial, isTutorialSeen } from '../ui/HowToPlayModal'
+import { InteractiveTutorial, isTutorialSeen } from '../ui/HowToPlayModal'
 import { TradeFeedback } from '../ui/TradeFeedback'
 import { ActionsModal } from '../ui/ActionsModal'
 import { GiftsModal } from '../ui/GiftsModal'
@@ -30,6 +30,8 @@ export function GameScreen() {
     triggerNextDay,
     selectAsset,
     setShowPortfolio,
+    setShowSettings,
+    showTutorial,
     selectedAsset: selectedAssetId,
     getNetWorth,
     leveragedPositions,
@@ -46,6 +48,8 @@ export function GameScreen() {
     triggerNextDay: state.triggerNextDay,
     selectAsset: state.selectAsset,
     setShowPortfolio: state.setShowPortfolio,
+    setShowSettings: state.setShowSettings,
+    showTutorial: state.showTutorial,
     selectedAsset: state.selectedAsset,
     getNetWorth: state.getNetWorth,
     leveragedPositions: state.leveragedPositions,
@@ -59,12 +63,21 @@ export function GameScreen() {
     day: state.day,
     gameDuration: state.gameDuration,
   })))
-  const [showHelp, setShowHelp] = useState(false)
-  const [showTutorial, setShowTutorial] = useState(false)
   const [showOffshoreTrust, setShowOffshoreTrust] = useState(false)
   const [showCreditCards, setShowCreditCards] = useState(false)
   const [portfolioPositionId, setPortfolioPositionId] = useState<string>()
   const lastAdvanceTapRef = useRef(0)
+
+  useEffect(() => {
+    const openSettings = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat || event.defaultPrevented || showTutorial ||
+          document.fullscreenElement || document.querySelector('dialog[open]')) return
+      event.preventDefault()
+      setShowSettings(true)
+    }
+    window.addEventListener('keydown', openSettings)
+    return () => window.removeEventListener('keydown', openSettings)
+  }, [setShowSettings, showTutorial])
 
   // DEV: Shift+E to skip to end screen
   useEffect(() => {
@@ -81,7 +94,7 @@ export function GameScreen() {
   // Show interactive tutorial on first game only + preload modal artwork during idle time
   useEffect(() => {
     if (!isTutorialSeen()) {
-      setShowTutorial(true)
+      useGame.setState({ showTutorial: true })
     }
     const preload = () => {
       for (const src of [
@@ -150,8 +163,7 @@ export function GameScreen() {
   return (
     <div className="bg-mh-bg flex flex-col h-full relative arcade-game">
       <TradeFeedback />
-      {showHelp && <HowToPlayModal onClose={() => setShowHelp(false)} />}
-      {showTutorial && <InteractiveTutorial onClose={() => setShowTutorial(false)} />}
+      {showTutorial && <InteractiveTutorial onClose={() => useGame.setState({ showTutorial: false })} />}
       <ActionsModal />
       <GiftsModal />
       <ArcadeHud onDebtClick={() => setShowCreditCards(true)} />
@@ -194,13 +206,13 @@ export function GameScreen() {
       <div className="arcade-actions arcade-frame">
         <button
           type="button"
-          aria-label="How to Play"
+          aria-label="Settings"
           aria-haspopup="dialog"
-          onClick={() => setShowHelp(true)}
-          className="flex w-10 sm:w-12 h-12 items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded text-base font-mono flex-shrink-0"
-          title="How to Play"
+          onClick={() => setShowSettings(true)}
+          className="h-12 w-10 sm:w-12 flex items-center justify-center text-mh-text-dim hover:text-mh-text-bright cursor-pointer bg-transparent border-2 border-mh-border rounded flex-shrink-0"
+          title="Settings"
         >
-          ?
+          <ArcadeIcon icon="settings" />
         </button>
 
         <button

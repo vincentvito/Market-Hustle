@@ -93,6 +93,7 @@ export function ArcadeHud({ onDebtClick }: { onDebtClick: () => void }) {
 }
 
 const paths = {
+  settings: 'M8.5 1h3l.5 2.4 1.3.6 2.1-1.4 2 2L16 6.7l.6 1.3 2.4.5v3l-2.4.5-.6 1.3 1.4 2.1-2 2-2.1-1.4-1.3.6-.5 2.4h-3L8 16.6 6.7 16l-2.1 1.4-2-2L4 13.3 3.4 12 1 11.5v-3L3.4 8 4 6.7 2.6 4.6l2-2L6.7 4 8 3.4z M13 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   bank: 'M1 7h18L10 2z M4 9v7m4-9v9m4-9v9m4-9v9M2 16h16M1 19h18',
   card: 'M2 4h16v13H2zM2 8h16M5 13h5',
   target: 'M10 0v5m0 10v5M0 10h5m10 0h5M8 10h4M10 3a7 7 0 1 1 0 14 7 7 0 1 1 0-14',

@@ -11,6 +11,7 @@ export function useSoloRun() {
   const roomId = useRoom(state => state.roomId)
   const key = loading || roomId ? null : activeRunKey(user?.id)
   const [slot, setSlot] = useState<{ key: string; day?: number; duration?: GameDuration } | null>(null)
+  const [saveFailed, setSaveFailed] = useState(false)
   const previousKey = useRef<string | null>(null)
 
   useEffect(() => {
@@ -34,7 +35,9 @@ export function useSoloRun() {
           localStorage.removeItem(previousKey.current)
         }
         previousKey.current = key
+        setSaveFailed(false)
       } catch {
+        setSaveFailed(true)
         toast.error('Can’t save on this device. Keep this tab open to finish.', { id: 'run-storage' })
       }
     }
@@ -58,6 +61,27 @@ export function useSoloRun() {
     }
   }, [key])
 
+  // Verify a manual save through the same reader Resume uses before leaving the board.
+  function save() {
+    const state = useGame.getState()
+    if (!key || useRoom.getState().roomId || state.screen !== 'game' || !state.runId) {
+      setSaveFailed(true)
+      return false
+    }
+    try {
+      saveRun(key, state)
+      const run = readRun(key)
+      if (run?.runId === state.runId && run.market.day === state.day) {
+        setSlot({ key, day: run.market.day, duration: run.market.gameDuration })
+        setSaveFailed(false)
+        toast.dismiss('run-storage')
+        return true
+      }
+    } catch { /* The browser may block storage or run out of space. */ }
+    setSaveFailed(true)
+    return false
+  }
+
   function resume() {
     if (!key || useGame.getState().startingGame) return
     const run = readRun(key)
@@ -78,5 +102,5 @@ export function useSoloRun() {
   }
 
   const ready = slot?.key === key
-  return { ready, savedDay: ready ? slot.day : undefined, savedDuration: ready ? slot.duration : undefined, resume }
+  return { ready, savedDay: ready ? slot.day : undefined, savedDuration: ready ? slot.duration : undefined, resume, save, saveFailed }
 }

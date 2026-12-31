@@ -11,15 +11,18 @@ type TabType = 'stocks' | 'properties' | 'private_equity'
 
 export function AssetGrid() {
   const pendingLifestyleAssetId = useGame(state => state.pendingLifestyleAssetId)
-  const [activeTab, setActiveTab] = useState<TabType>('stocks')
+  const [selectedTab, setSelectedTab] = useState<TabType>('stocks')
+  // The walkthrough needs a live stock quote. Restore the player's tab when it ends.
+  const showTutorial = useGame(state => state.showTutorial)
+  const activeTab = showTutorial ? 'stocks' : selectedTab
 
   useEffect(() => {
     if (pendingLifestyleAssetId) {
       const asset = LIFESTYLE_ASSETS.find(a => a.id === pendingLifestyleAssetId)
       if (asset?.category === 'property') {
-        setActiveTab('properties')
+        setSelectedTab('properties')
       } else if (asset?.category === 'private_equity') {
-        setActiveTab('private_equity')
+        setSelectedTab('private_equity')
       }
     }
   }, [pendingLifestyleAssetId])
@@ -36,7 +39,7 @@ export function AssetGrid() {
         {tabs.map(({ id, label }) => (
           <button
             key={id}
-            onClick={() => setActiveTab(id)}
+            onClick={() => setSelectedTab(id)}
             aria-pressed={activeTab === id}
             className={activeTab === id ? 'is-active' : ''}
           >

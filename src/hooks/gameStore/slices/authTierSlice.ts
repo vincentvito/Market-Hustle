@@ -17,7 +17,8 @@ export const createAuthTierSlice: AuthTierSliceCreator = (set, get) => ({
   isLoggedIn: false,
   username: null,
   selectedDuration: 30,
-  selectedTheme: 'arcade',
+  reduceMotion: false,
+  showScanlines: true,
   showDailyLimitModal: false,
   showAnonymousLimitModal: false,
   gamesRemaining: Infinity,
@@ -71,24 +72,14 @@ export const createAuthTierSlice: AuthTierSliceCreator = (set, get) => ({
     set({ selectedDuration: validDuration })
   },
 
-  setSelectedTheme: (_theme) => {
-    const userState = loadUserState()
-    saveUserState({ ...userState, selectedTheme: 'arcade' })
-
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', 'arcade')
-    }
-
-    set({ selectedTheme: 'arcade' })
+  setDisplayPreference: (key, value) => {
+    saveUserState({ ...loadUserState(), [key]: value })
+    set({ [key]: value })
   },
 
   initializeFromStorage: () => {
     const userState = loadUserState()
     const { isLoggedIn } = get()
-
-    if (typeof document !== 'undefined') {
-      document.documentElement.dataset.theme = 'arcade'
-    }
 
     // At init time, isLoggedIn may not be set yet (TierSync will update it)
     const remaining = getRemainingGames(userState, isLoggedIn)
@@ -103,7 +94,8 @@ export const createAuthTierSlice: AuthTierSliceCreator = (set, get) => ({
       ...(isLoggedIn ? {} : { userTier: 'free' as const }),
       username: savedUsername,
       selectedDuration: userState.selectedDuration ?? 30,
-      selectedTheme: 'arcade',
+      reduceMotion: userState.reduceMotion === true,
+      showScanlines: userState.showScanlines !== false,
       gamesRemaining: remaining,
       limitType,
     })

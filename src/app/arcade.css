@@ -1,4 +1,4 @@
-/* The title fills the window. Keep unrelated routes and legacy game layouts constrained. */
+/* Let the game fill the window while keeping unrelated routes constrained. */
 .phone-container:has(.arcade-title, .arcade-intro, .arcade-game, .menu-page) {
   width: 100%;
   max-width: none;
@@ -359,6 +359,16 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .arcade-tile:hover .arcade-sprite { transform: translateY(-3px); }
 }
+
+[data-reduce-motion] *,
+[data-reduce-motion] *::before,
+[data-reduce-motion] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+[data-reduce-motion] .milestone-burst { display: none; }
+[data-reduce-motion] .arcade-tile:hover .arcade-sprite { transform: none; }
+
 .arcade-quote {
   display: flex;
   flex-direction: column;
