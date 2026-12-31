@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { toCanvas } from 'html-to-image'
-import { formatCompact } from '@/lib/utils/formatMoney'
 import { InlineUsernameInput } from './InlineUsernameInput'
 import type { EndGameProps } from './types'
 
@@ -147,9 +146,9 @@ export function ArcadeResults({
               <summary className="menu-link cursor-pointer">Position losses</summary>
               <ul className="menu-rows menu-scores">
                 {[...lossBreakdown.leveragedLosses, ...lossBreakdown.shortLosses].map((loss, i) => (
-                  <li key={i}>{loss.name} · {loss.leverage ? `${loss.leverage}×` : 'Short'}<output data-loss>{formatCompact(loss.pl)}</output></li>
+                  <li key={i}>{loss.name} · {loss.leverage ? `${loss.leverage}×` : 'Short'}<output data-loss>{dollars.format(loss.pl)}</output></li>
                 ))}
-                <li>Cash remaining<output>{formatCompact(lossBreakdown.cashRemaining)}</output></li>
+                <li>Cash remaining<output>{dollars.format(lossBreakdown.cashRemaining)}</output></li>
               </ul>
             </details>
           )}

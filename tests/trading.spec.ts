@@ -196,3 +196,200 @@ test('forced liquidation with funds locked in angel startup rolls shortfall into
   expect(game().creditCardDebt).toBeGreaterThanOrEqual(13_000)
   expect(game().activeInvestments).toHaveLength(1)
 })
+
+for (const [leverage, close, loss, percentage, equity] of [
+  [2, 95, -5000, -10, 45000],
+  [5, 85, -15000, -75, 5000],
+  [10, 94, -6000, -60, 4000],
+  [10, 90, -10000, -100, 0],
+  [10, 86, -14000, -140, -4000],
+  [10, 115, 15000, 150, 25000],
+] as const) {
+  test(`${leverage}× at $100 closing at $${close} reconciles profit, borrowing, equity and cash`, () => {
+    useGame.setState({ prices: { ...game().prices, tesla: 100 } })
+    game().buyWithLeverage('tesla', 1000, leverage)
+    const position = game().leveragedPositions[0]
+    expect(game().cash).toBe(50000 - 100000 / leverage)
+    expect(game().getTotalDebt()).toBe(50000 + 100000 - 100000 / leverage)
+    expect(game().getNetWorth()).toBe(0)
+    useGame.setState({ prices: { ...game().prices, tesla: close } })
+    expect(game().getPortfolioValue()).toBe(equity)
+    expect(game().getNetWorth()).toBe(loss)
+    game().closeLeveragedPosition(position.id)
+    expect(game().cash).toBe(50000 + loss)
+    expect(game().getNetWorth()).toBe(loss)
+    expect(game().getTotalDebt()).toBe(50000)
+    expect(game().tradeLog.at(-1)).toMatchObject({ action: 'leverage_close', profitLoss: loss, totalValue: close * 1000 })
+    expect(game().activeSellToast?.profitLossPct).toBeCloseTo(percentage)
+    expect(game().activeSellToast?.message).toContain(loss < 0 ? '−$' : '+$')
+  })
+}
+
+test('a leveraged loss uses the down payment once and adds only the unpaid amount to card debt', () => {
+  useGame.setState({ cash: 11000, prices: { ...game().prices, tesla: 100 } })
+  game().buyWithLeverage('tesla', 1000, 10)
+  useGame.setState({ prices: { ...game().prices, tesla: 86 } })
+  const before = game().getNetWorth()
+  const id = game().leveragedPositions[0].id
+  game().closeLeveragedPosition(id)
+  game().closeLeveragedPosition(id)
+  expect(game().cash).toBe(0)
+  expect(game().creditCardDebt).toBe(53000)
+  expect(game().getNetWorth()).toBe(before)
+  expect(game().activeSellToast?.message).toContain('−$14,000 loss (−140.0%)')
+  expect(game().activeSellToast?.message).toContain('$3,000 added to card')
+})
+
+test('flat trades, including fractional and half-cent amounts, never change the score', () => {
+  for (const [asset, price, qty] of [['tesla', 101.33, 1], ['coffee', 4.25, 1], ['btc', 43216.73, 0.021], ['gold', 1943.5, 0.01]] as const) {
+    useGame.setState({ prices: { ...game().prices, [asset]: price } })
+    for (const leverage of [1, 2, 5, 10] as const) {
+      game().buyWithLeverage(asset, qty, leverage)
+      expect(game().getNetWorth()).toBe(0)
+      if (leverage === 1) game().sell(asset, qty)
+      else game().closeLeveragedPosition(game().leveragedPositions[0].id)
+      expect(game().cash).toBe(50000)
+      expect(game().tradeLog.at(-1)?.profitLoss).toBe(0)
+      expect(game().activeSellToast?.profitLossPct).toBe(0)
+    }
+    game().shortSell(asset, qty)
+    expect(game().getPortfolioValue()).toBe(0)
+    game().coverShort(game().shortPositions[0].id)
+    expect(game().cash).toBe(50000)
+    expect(game().tradeLog.at(-1)?.profitLoss).toBe(0)
+  }
+})
+
+test('partial sales, shorts and multiple loans on the same asset have independent returns', () => {
+  useGame.setState({ prices: { ...game().prices, tesla: 100 } })
+  game().buy('tesla', 10)
+  game().buyWithLeverage('tesla', 1000, 10)
+  game().shortSell('tesla', 10)
+  useGame.setState({ prices: { ...game().prices, tesla: 80 } })
+  game().buy('tesla', 10)
+  game().buyWithLeverage('tesla', 100, 2)
+  useGame.setState({ prices: { ...game().prices, tesla: 86 } })
+  const before = game().getNetWorth()
+  expect(before).toBe(-80 - 14000 + 140 + 600)
+  game().sell('tesla', 1)
+  expect(game().tradeLog.at(-1)?.profitLoss).toBe(-4)
+  expect(game().getAvgCost('tesla')).toBe(90)
+  game().closeLeveragedPosition(game().leveragedPositions[1].id)
+  expect(game().tradeLog.at(-1)?.profitLoss).toBe(600)
+  game().closeLeveragedPosition(game().leveragedPositions[0].id)
+  expect(game().tradeLog.at(-1)?.profitLoss).toBe(-14000)
+  game().coverShort(game().shortPositions[0].id)
+  expect(game().tradeLog.at(-1)?.profitLoss).toBe(140)
+  game().sell('tesla', 19)
+  expect(game().getNetWorth()).toBe(before)
+  expect(game().getPortfolioValue()).toBe(0)
+})
+
+test('zero free cash does not liquidate a position that still has positive equity', () => {
+  useGame.setState({ prices: { ...game().prices, nasdaq: 100 }, creditCardDebt: 200000 })
+  game().buyWithLeverage('nasdaq', 1000, 2)
+  expect(game().cash).toBe(0)
+  game().nextDay()
+  expect(game().getPortfolioValue()).toBeGreaterThan(0)
+  expect(game().getNetWorth()).toBeLessThan(0)
+  expect(game().pendingGameOver).toBeNull()
+})
+
+test('an adverse short move is a signed loss in the close receipt, log and score', () => {
+  useGame.setState({ prices: { ...game().prices, gold: 1900.05 } })
+  game().shortSell('gold', 0.1)
+  useGame.setState({ prices: { ...game().prices, gold: 2101.55 } })
+  expect(game().getPortfolioValue()).toBe(-20.15)
+  game().coverShort(game().shortPositions[0].id)
+  expect(game().getNetWorth()).toBe(-20.15)
+  expect(game().tradeLog.at(-1)?.profitLoss).toBe(-20.15)
+  expect(game().activeSellToast?.message).toContain('−$20.15 loss')
+})
+
+test('seizing all assets settles underwater loans and losing shorts before charging the fine', () => {
+  useGame.setState({ cash: 12000, creditCardDebt: 0, prices: { ...game().prices, tesla: 100, oil: 100 } })
+  game().buyWithLeverage('tesla', 1000, 10)
+  game().shortSell('oil', 10)
+  useGame.setState({ prices: { ...game().prices, tesla: 86, oil: 120 }, pendingEncounter: { type: 'sec' } })
+  expect(game().getNetWorth()).toBe(-2200)
+  game().confirmEncounterResult({ headline: 'Fine', liquidationRequired: 5000 }, 'sec')
+  expect(game().getNetWorth()).toBe(-7200)
+  expect(game().creditCardDebt).toBe(7200)
+  expect(game().pendingGameOver?.netWorth).toBe(-7200)
+})
+
+test('liquidation pays only margin equity even when a selection is stale or submitted twice', () => {
+  useGame.setState({ cash: 11000, creditCardDebt: 0, prices: { ...game().prices, tesla: 100 } })
+  game().buyWithLeverage('tesla', 1000, 10)
+  useGame.setState({
+    prices: { ...game().prices, tesla: 94 },
+    pendingEncounter: { type: 'sec', skipNextDayOnResolve: true },
+  })
+  game().confirmEncounterResult({ headline: 'Fine', liquidationRequired: 3500 }, 'sec')
+  const selected = { type: 'leveraged' as const, id: game().leveragedPositions[0].id, currentValue: 94000, quantity: 1000 }
+  game().confirmLiquidationSelection([selected, selected])
+  expect(game().cash).toBe(1500)
+  expect(game().leveragedPositions).toHaveLength(0)
+  expect(game().getNetWorth()).toBe(1500)
+})
+
+test('repaying a card cannot spend short collateral or clear more debt than the cash paid', () => {
+  useGame.setState({ prices: { ...game().prices, tesla: 100 } })
+  game().shortSell('tesla', 400)
+  game().setCreditCardDebt(0)
+  expect(game().cash).toBe(40000)
+  expect(game().creditCardDebt).toBe(40000)
+  expect(game().getNetWorth()).toBe(0)
+  game().buyWithLeverage('tesla', 1, 10)
+  expect(game().leveragedPositions).toHaveLength(0)
+})
+
+test('selling to invest releases short collateral once and realizes the exact loss', () => {
+  useGame.setState({ cash: 20000, creditCardDebt: 0, prices: { ...game().prices, tesla: 100 } })
+  game().shortSell('tesla', 150)
+  useGame.setState({ prices: { ...game().prices, tesla: 110 }, pendingStartupOffer: ANGEL_STARTUPS[0] })
+  game().liquidateForStartup(10000)
+  game().confirmLiquidationSelection([{ type: 'short', id: game().shortPositions[0].id, currentValue: 13500, quantity: 150 }])
+  expect(game().cash).toBe(8500)
+  expect(game().shortPositions).toHaveLength(0)
+  expect(game().getNetWorth()).toBe(18500)
+})
+
+test('splitting a flat fractional order never manufactures a profit or a loss', () => {
+  for (const [asset, price, tick] of [['gold', 1943.5, 0.01], ['btc', 43123.45, 0.001]] as const) {
+    useGame.setState({ prices: { ...game().prices, [asset]: price } })
+    for (let i = 0; i < 10; i++) {
+      game().buy(asset, tick)
+      expect(game().getNetWorth()).toBe(0)
+    }
+    for (const qty of [3 * tick, 2 * tick, 5 * tick]) {
+      game().sell(asset, qty)
+      expect(game().tradeLog.at(-1)?.profitLoss).toBe(0)
+      expect(game().getNetWorth()).toBe(0)
+    }
+    expect(game().cash).toBe(50000)
+  }
+})
+
+test('card interest rounds half cents once and stays separate from a margin loan', () => {
+  useGame.setState({ creditCardDebt: 70, prices: { ...game().prices, tesla: 100 } })
+  game().buyWithLeverage('tesla', 100, 10)
+  game().nextDay()
+  expect(game().creditCardDebt).toBe(71.23)
+  expect(game().getTotalDebt()).toBe(9071.23)
+  const before = game().getNetWorth()
+  game().closeLeveragedPosition(game().leveragedPositions[0].id)
+  expect(game().getNetWorth()).toBe(before)
+})
+
+test('old saves with fractional-cent loans close at their marked equity', () => {
+  useGame.setState({
+    prices: { ...game().prices, gold: 1903.55 },
+    leveragedPositions: [{ id: 'legacy', assetId: 'gold', entryPrice: 2003.55, qty: 0.1, leverage: 5, purchaseDay: 1, debtAmount: 160.284 }],
+  })
+  const before = game().getNetWorth()
+  expect(before).toBe(30.08)
+  game().closeLeveragedPosition('legacy')
+  expect(game().getNetWorth()).toBe(before)
+  expect(game().tradeLog.at(-1)?.profitLoss).toBe(-10)
+})

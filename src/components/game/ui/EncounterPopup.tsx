@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { GameDialog } from './ArcadePanel'
+import { getAvailableCash } from '@/lib/game/portfolio'
 import { useGame } from '@/hooks/useGame'
 import { ENCOUNTERS, getDivorceDescription, resolveSEC, resolveDivorce, resolveShitcoin, resolveKidney, resolveRoulette, resolveTax } from '@/lib/game/encounters'
 import type { EncounterResult } from '@/lib/game/encounters'
@@ -174,7 +175,8 @@ function RouletteSpinner({
 }
 
 export function EncounterPopup() {
-  const { pendingEncounter, cash, encounterState, confirmEncounterResult, getNetWorth, trustFundBalance } = useGame()
+  const cash = useGame(getAvailableCash)
+  const { pendingEncounter, encounterState, confirmEncounterResult, getNetWorth, trustFundBalance } = useGame()
   const [rouletteStep, setRouletteStep] = useState<'choose' | 'bet' | 'color' | 'spinning'>('choose')
   const [rouletteBet, setRouletteBet] = useState<number>(0)
   const [rouletteColor, setRouletteColor] = useState<RouletteColor | null>(null)

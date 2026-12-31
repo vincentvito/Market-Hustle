@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type CSSProperties } from 'react'
+import { getAvailableCash, getCardInterest } from '@/lib/game/portfolio'
 import { useGame } from '@/hooks/useGame'
 import { GameDialog } from './ArcadePanel'
 
@@ -8,6 +9,7 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 const format = money.format
 
 export function TransferDialog({ account, onClose }: { account: 'vault' | 'credit'; onClose: () => void }) {
+  const availableCash = useGame(getAvailableCash)
   const { cash, creditCardDebt, trustFundBalance, getNetWorth, setCreditCardDebt, borrowCreditCardDebt, depositToTrust, withdrawFromTrust } = useGame()
   const credit = account === 'credit'
   const [outflow, setOutflow] = useState(!credit || creditCardDebt > 0)
@@ -15,8 +17,8 @@ export function TransferDialog({ account, onClose }: { account: 'vault' | 'credi
   const modes = credit ? ['Repay', 'Borrow'] : ['Deposit', 'Withdraw']
   const action = modes[outflow ? 0 : 1]
   const available = credit
-    ? (outflow ? Math.min(cash, creditCardDebt) : getNetWorth() - creditCardDebt)
-    : (outflow ? cash : trustFundBalance)
+    ? (outflow ? Math.min(availableCash, creditCardDebt) : getNetWorth() - creditCardDebt)
+    : (outflow ? availableCash : trustFundBalance)
   const max = Math.max(0, available)
   const step = max >= 10000 ? 100 : max >= 1000 ? 10 : max >= 1 ? 1 : .01
   const ticks = Math.ceil(max / step)
@@ -49,8 +51,8 @@ export function TransferDialog({ account, onClose }: { account: 'vault' | 'credi
             <span className={credit ? 'play-balance play-danger' : 'play-balance'}>{format(credit ? creditCardDebt : trustFundBalance)}</span>
           </div>
           <div>
-            <span className="menu-label">Cash</span>
-            <span className="play-balance">{format(cash)}</span>
+            <span className="menu-label">{availableCash < cash ? 'Available' : 'Cash'}</span>
+            <span className="play-balance">{format(availableCash)}</span>
           </div>
         </div>
         <div className="menu-options" role="group" aria-label="Transfer type">
@@ -85,7 +87,7 @@ export function TransferDialog({ account, onClose }: { account: 'vault' | 'credi
         <div className="play-projection play-inset">
           <p className="play-split">Cash after transfer<strong>{format(cashAfter)}</strong></p>
           <p className="play-split">{credit ? 'New debt' : 'New trust balance'}<strong>{format(credit ? debtAfter : trustAfter)}</strong></p>
-          {credit && <p className="play-split">New daily interest<span className="play-danger">{format(debtAfter * 0.0175)}</span></p>}
+          {credit && <p className="play-split">New daily interest<span className="play-danger">{format(getCardInterest(debtAfter))}</span></p>}
         </div>
         <div className="play-controls">
           <button className="arcade-frame menu-secondary" onClick={onClose}>Cancel</button>

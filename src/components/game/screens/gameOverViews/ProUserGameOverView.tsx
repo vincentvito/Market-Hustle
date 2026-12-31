@@ -2,6 +2,7 @@
 
 import { useGame } from '@/hooks/useGame'
 import { ASSETS } from '@/lib/game/assets'
+import { quoteMargin, quoteShort } from '@/lib/game/trades'
 
 const GAME_OVER_MESSAGES: Record<string, { title: string; emoji: string; flavor: string }> = {
   BANKRUPT: {
@@ -51,17 +52,13 @@ export function ProUserGameOverView() {
   const netWorth = getNetWorth()
 
   const leveragedLosses = leveragedPositions.map(pos => {
-    const currentValue = pos.qty * (prices[pos.assetId] || pos.entryPrice)
-    const equity = currentValue - pos.debtAmount
-    const originalEquity = pos.qty * pos.entryPrice / pos.leverage
-    const pl = equity - originalEquity
+    const { equity, profitLoss: pl } = quoteMargin(pos, prices[pos.assetId] ?? pos.entryPrice)
     const asset = ASSETS.find(a => a.id === pos.assetId)
     return { name: asset?.name || pos.assetId, pl, leverage: pos.leverage, isUnderwater: equity < 0 }
   }).filter(p => p.pl < 0)
 
   const shortLosses = shortPositions.map(pos => {
-    const currentLiability = pos.qty * (prices[pos.assetId] || pos.entryPrice)
-    const pl = pos.cashReceived - currentLiability
+    const { profitLoss: pl } = quoteShort(pos, prices[pos.assetId] ?? pos.entryPrice)
     const asset = ASSETS.find(a => a.id === pos.assetId)
     return { name: asset?.name || pos.assetId, pl }
   }).filter(p => p.pl < 0)

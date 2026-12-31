@@ -45,6 +45,23 @@ export function formatTradePrice(price: number): string {
   return price.toLocaleString('en-US', { maximumFractionDigits: 2 })
 }
 
+// Keep the full amount on trade previews and receipts, even above $1M.
+export function formatTradeAmount(amount: number, signed = false) {
+  const sign = amount < 0 ? '−' : signed && amount > 0 ? '+' : ''
+  return sign + '$' + formatTradePrice(Math.abs(amount))
+}
+
+export function formatTradeReturn(percent: number, showPlus = true) {
+  const magnitude = Math.abs(percent)
+  const value = magnitude > 0 && magnitude < 0.1 ? magnitude.toPrecision(1) : magnitude.toFixed(1)
+  return (percent < 0 ? '−' : showPlus ? '+' : '') + value + '%'
+}
+
+export function formatTradeResult(amount: number) {
+  if (amount === 0) return 'Break even'
+  return formatTradeAmount(amount, true) + (amount < 0 ? ' loss' : ' profit')
+}
+
 export function formatPrice(p: number): string {
   if (p >= 1_000_000) return `${(p / 1_000_000).toFixed(1)}M`
   if (p >= 1000) return `${(p / 1000).toFixed(1)}K`

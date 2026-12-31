@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { DealDialog } from './DealDialog'
 import { formatBalance, formatCompact } from '@/lib/utils/formatMoney'
+import { getShortCollateral } from '@/lib/game/portfolio'
+import { roundMoney } from '@/lib/game/trades'
 import { useGame } from '@/hooks/useGame'
 import type { Startup } from '@/lib/game/types'
 
@@ -14,7 +16,7 @@ function getRiskProfile(startup: Startup, hasPrivateJet: boolean): { failRate: n
 }
 
 export function StartupOfferOverlay() {
-  const { pendingStartupOffer, cash, investInStartup, dismissStartupOffer, liquidateForStartup, getNetWorth, ownedLuxury } = useGame()
+  const { pendingStartupOffer, cash: totalCash, shortPositions, investInStartup, dismissStartupOffer, liquidateForStartup, getNetWorth, ownedLuxury } = useGame()
   const [confirmingAmount, setConfirmingAmount] = useState<number | null>(null)
 
   if (!pendingStartupOffer) return null
@@ -24,6 +26,8 @@ export function StartupOfferOverlay() {
 
   const amounts = tier === 'angel' ? [10000, 20000, 50000] : [100000, 200000, 500000]
   const netWorth = getNetWorth()
+  const cash = roundMoney(totalCash - getShortCollateral(shortPositions))
+  const cashLabel = shortPositions.length ? 'Available' : 'Cash'
 
   const handleInvest = (amount: number) => {
     if (amount <= cash) {
@@ -60,7 +64,7 @@ export function StartupOfferOverlay() {
         </>
       ) : (
         <>
-          <p className="play-split deal-cash">Invest <span>Cash {formatBalance(cash)}</span></p>
+          <p className="play-split deal-cash">Invest <span>{cashLabel} {formatBalance(cash)}</span></p>
           <div className="deal-amounts" role="group" aria-label="Invest">
             {amounts.map(amount => (
               <button
@@ -81,7 +85,7 @@ export function StartupOfferOverlay() {
       {confirmingAmount !== null ? (
         <div className="play-projection">
           <p className="play-split">Investment<strong>{formatBalance(confirmingAmount)}</strong></p>
-          <p className="play-split">Cash<strong>{formatBalance(cash)}</strong></p>
+          <p className="play-split">{cashLabel}<strong>{formatBalance(cash)}</strong></p>
           <p className="play-split">Need to sell<strong className="play-danger">{formatBalance(confirmingAmount - cash)}</strong></p>
         </div>
       ) : (

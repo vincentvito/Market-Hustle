@@ -3,7 +3,7 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useGame } from '@/hooks/useGame'
 import { ASSETS } from '@/lib/game/assets'
-import { formatTradePrice } from '@/lib/utils/formatMoney'
+import { formatTradePrice, formatTradeReturn } from '@/lib/utils/formatMoney'
 import { AssetSprite } from '../ui/AssetSprite'
 
 export function ArcadeMarket() {
@@ -38,7 +38,7 @@ export function ArcadeMarket() {
               <span data-long={name.length > 10 || undefined}>{name}</span>
               <span className="arcade-price" data-long={price.length > 8 || undefined}>${price}</span>
               <span className="arcade-change" data-sign={Math.sign(change)}>
-                {change > 0 ? '+' : ''}{change.toFixed(1)}%
+                {formatTradeReturn(change)}
               </span>
             </span>
             {(owned > 0 || short || margin) && (

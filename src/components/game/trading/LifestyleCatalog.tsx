@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
+import { getAvailableCash } from '@/lib/game/portfolio'
 import { useGame } from '@/hooks/useGame'
 import { PROPERTIES, PRIVATE_EQUITY, LUXURY_ASSETS, RISK_TIER_COLORS, RISK_TIER_LABELS } from '@/lib/game/lifestyleAssets'
 import { AssetSprite } from '../ui/AssetSprite'
@@ -40,11 +41,11 @@ interface LifestyleCatalogProps {
 }
 
 export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {}) {
+  const cash = useGame(getAvailableCash)
   const {
     lifestylePrices,
     ownedLifestyle,
     ownedLuxury,
-    cash,
     buyLifestyle,
     sellLifestyle,
     buyLuxuryAsset,

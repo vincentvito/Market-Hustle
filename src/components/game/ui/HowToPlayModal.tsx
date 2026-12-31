@@ -24,6 +24,7 @@ const GUIDE = {
     ['btc', 'Finish above $0', 'Your net worth is cash plus assets minus debt. At zero you break even.'],
   ],
   Strategies: [
+    ['tesla', 'Trading on margin', 'At 10×, a 5% price drop costs half your down payment. Close settles the loan. Any shortfall comes from cash, then your card.'],
     ['miami_condo', 'Collect rent', 'Buy property for recurring income. You earn rent each day you own it.'],
     ['biotech', 'Back a startup', 'A startup can return ten times your investment. It can also go to zero.'],
     ['pe_capitol_consulting', 'Buy private equity', 'Unlock lobbying and other ways to move the market. Each scheme has a 20% chance to backfire.'],

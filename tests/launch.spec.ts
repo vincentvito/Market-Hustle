@@ -491,6 +491,51 @@ test('Pro trades respect short collateral and focus the selected portfolio posit
   await expect(asset).not.toContainText(/SHORT|MARGIN/)
 })
 
+test('opening an asset keeps the selected margin exit and both orders in view', async ({ page }) => {
+  await setup(page, true, 'pro')
+  await page.getByRole('button', { name: 'PLAY', exact: true }).click()
+  await page.getByRole('button', { name: 'Start game' }).click()
+  const asset = page.locator('.arcade-tile').filter({ hasText: 'EMERGING' })
+  const ticket = page.locator('.play-trade')
+  const buy = ticket.locator('.trade-buy .arcade-key')
+  const chart = ticket.getByRole('img', { name: 'Price history' })
+  const exit = ticket.getByRole('button', { name: 'Close position' })
+  const position = ticket.getByRole('listitem')
+
+  for (const level of ['5×', '10×']) {
+    await asset.click()
+    await ticket.getByRole('button', { name: level, exact: true }).click()
+    await ticket.getByLabel('Buy 25%').click()
+    await buy.click()
+  }
+  await asset.click()
+  await expect(position).toContainText('5× margin')
+  await ticket.getByRole('button', { name: 'Next position' }).click()
+  await expect(position).toContainText('10× margin')
+  await expect(position).toContainText('2/2')
+  for (const [width, height] of [[320, 568], [568, 320], [390, 844], [1280, 720]]) {
+    await page.setViewportSize({ width, height })
+    const name = (await ticket.locator('.trade-name').boundingBox())!
+    const price = (await ticket.locator('.trade-price').boundingBox())!
+    expect(Math.abs(name.y + name.height / 2 - price.y - price.height / 2)).toBeLessThan(1)
+    await expect(ticket.locator('.menu-close')).toBeInViewport({ ratio: 1 })
+    for (const control of [chart, exit, buy, ticket.locator('.trade-sell .arcade-key')]) {
+      await expect(control).toBeInViewport({ ratio: 1 })
+    }
+    expect(await ticket.locator('.menu-body').evaluate(el =>
+      el.scrollTop === 0 && el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth
+    )).toBe(true)
+  }
+  await ticket.getByRole('button', { name: 'Previous position' }).click()
+  await expect(position).toContainText('5× margin')
+  await exit.click()
+  await expect(position).toContainText('10× margin')
+  await expect(ticket.getByRole('button', { name: 'Next position' })).toHaveCount(0)
+  await exit.click()
+  await expect(position).toHaveCount(0)
+  await expect(buy).toBeEnabled()
+})
+
 test('portfolio shows a fractional holding and opens the trade to sell it', async ({ page }) => {
   await setup(page)
   await page.locator('.arcade-menu button').first().click()
@@ -592,4 +637,80 @@ test('leaderboards formats negative scores cleanly and keeps career length indep
   await expect(settingsDialog).toBeVisible()
   await expect(settingsDialog.getByRole('button', { name: '30 days' })).toHaveAttribute('aria-pressed', 'true')
   await expect(settingsDialog.getByRole('button', { name: '60 days' })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('margin shows the full loss beside Close and regular Sell quotes only the selected shares', async ({ page }) => {
+  await setup(page, true, 'pro')
+  await page.getByRole('button', { name: 'PLAY', exact: true }).click()
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await page.locator('#tutorial-next-day').waitFor()
+  const key = 'mh-active-run-v1:local-test'
+  const asset = page.locator('.arcade-tile').filter({ hasText: 'TESLA' })
+  const ticket = page.locator('.play-trade')
+  const row = ticket.getByRole('listitem')
+  const sell = ticket.locator('.trade-sell .arcade-key')
+  const close = ticket.getByRole('button', { name: 'Close position' })
+  const score = page.locator('.arcade-score-value')
+
+  // Use the real order controls, then replay a deterministic overnight fall.
+  await page.evaluate(key => {
+    const run = JSON.parse(localStorage.getItem(key)!)
+    Object.assign(run.market, {
+      cash: 10000, creditCardDebt: 0, holdings: { tesla: 10 },
+      costBasis: { tesla: { totalQty: 10, totalCost: 1000 } },
+    })
+    run.market.prices.tesla = 100
+    localStorage.setItem(key, JSON.stringify(run))
+  }, key)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByText('RESUME · DAY 1').click()
+  await asset.click()
+  await ticket.getByRole('button', { name: '10×' }).click()
+  await ticket.getByLabel('Buy MAX').click()
+  await expect(ticket.locator('.trade-buy')).toContainText('Debt $90,000')
+  await expect(ticket.locator('.trade-buy p')).toContainText('1000 × $100 = $100,000 ($10,000 down)')
+  await ticket.locator('.trade-buy .arcade-key').click()
+  await expect(score).toHaveText('$11,000')
+  await page.evaluate(key => {
+    const run = JSON.parse(localStorage.getItem(key)!)
+    const m = run.market
+    m.day = 2
+    m.previousDayNetWorth = 11000
+    m.prevPrices.tesla = 100
+    m.prices.tesla = 86
+    localStorage.setItem(key, JSON.stringify(run))
+  }, key)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByText('RESUME · DAY 2').click()
+  await expect(score).toHaveText('-$3,140')
+  await expect(page.locator('.arcade-score-change')).toContainText('-$14,140')
+  await page.getByRole('button', { name: /^Portfolio/i }).click()
+  await expect(page.locator('.play-portfolio')).toContainText('−$140 (−14.0%)')
+  const margin = page.locator('.play-portfolio').getByRole('button', { name: /10× margin/ })
+  await expect(margin).toContainText('−$14,000 (−140.0%)')
+  await expect(margin).toContainText('$4,000 due on close')
+  await margin.click()
+  await expect(row).toBeFocused()
+  await expect(row).toContainText('−$14,000 loss (−140.0%)')
+  await expect(row).toContainText('$4,000 due on close')
+  await expect(row).toContainText('$4,000 goes on card')
+  await expect(close).toBeInViewport({ ratio: 1 })
+  await expect(ticket.locator('.trade-sell')).toContainText('10 regular · $860 · −$140 total')
+  await expect(sell).toContainText('SELL 1 · −$14 loss')
+  await ticket.getByLabel('Sell ALL').click()
+  await expect(sell).toContainText('SELL 10 · −$140 loss')
+  await expect(row).toContainText('−$14,000 loss')
+  await close.click()
+  await expect(page.locator('[data-sonner-toast]').last()).toContainText('−$14,000 loss (−140.0%)')
+  await expect(close).toHaveCount(0)
+  await expect(score).toHaveText('-$3,140')
+  await expect(page.locator('#tutorial-debt span')).toHaveText('$4,000')
+  await sell.click()
+  await expect(score).toHaveText('-$3,140')
+  const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).market, key)
+  expect(saved).toMatchObject({ cash: 860, creditCardDebt: 4000, leveragedPositions: [], holdings: { tesla: 0 } })
+  expect(saved.tradeLog.slice(-2)).toMatchObject([
+    { action: 'leverage_close', profitLoss: -14000 },
+    { action: 'sell', profitLoss: -140 },
+  ])
 })

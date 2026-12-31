@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { getAvailableCash } from '@/lib/game/portfolio'
 import { useGame } from '@/hooks/useGame'
 import { LUXURY_ASSETS } from '@/lib/game/lifestyleAssets'
 import { GameDialog } from './ArcadePanel'
@@ -21,7 +22,8 @@ function formatPrice(value: number): string {
 }
 
 export function ActionsTabBuy() {
-  const { cash, ownedLuxury, buyLuxuryAsset, sellLuxuryAsset, setShowGiftsModal, wifeSuspicion, pendingLuxuryAssetId, setPendingLuxuryAsset } = useGame()
+  const cash = useGame(getAvailableCash)
+  const { ownedLuxury, buyLuxuryAsset, sellLuxuryAsset, setShowGiftsModal, wifeSuspicion, pendingLuxuryAssetId, setPendingLuxuryAsset } = useGame()
   const [sellConfirmAsset, setSellConfirmAsset] = useState<LuxuryAsset | null>(() => {
     if (pendingLuxuryAssetId && ownedLuxury.includes(pendingLuxuryAssetId)) {
       return LUXURY_ASSETS.find(a => a.id === pendingLuxuryAssetId) ?? null

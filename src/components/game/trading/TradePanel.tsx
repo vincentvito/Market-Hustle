@@ -2,27 +2,18 @@
 
 import { useCallback, useRef, useEffect, useState } from 'react'
 import { useGame } from '@/hooks/useGame'
+import { getAvailableCash } from '@/lib/game/portfolio'
+import { quotePurchase, quoteSale } from '@/lib/game/trades'
+import { formatTradeAmount, formatTradeResult } from '@/lib/utils/formatMoney'
 
 interface TradePanelProps {
   assetId: string
   price: number
 }
 
-function formatCost(value: number): string {
-  if (value >= 1_000_000_000) {
-    return `$${(value / 1_000_000_000).toFixed(1)}B`
-  }
-  if (value >= 1_000_000) {
-    return `$${(value / 1_000_000).toFixed(1)}M`
-  }
-  if (value >= 1_000) {
-    return `$${(value / 1_000).toFixed(1)}K`
-  }
-  return `$${value.toFixed(0)}`
-}
-
 export function TradePanel({ assetId, price }: TradePanelProps) {
-  const { buyQty, setBuyQty, holdings, cash, buy, sell, costBasis, prices } = useGame()
+  const { buyQty, setBuyQty, holdings, buy, sell, costBasis } = useGame()
+  const cash = useGame(getAvailableCash)
   const owned = holdings[assetId] || 0
   const maxBuy = Math.max(1, Math.floor(cash / price))
   const sliderRef = useRef<HTMLDivElement>(null)
@@ -101,9 +92,9 @@ export function TradePanel({ assetId, price }: TradePanelProps) {
     }
   }, [handleMove, handleEnd])
 
-  const cost = buyQty * price
-  const canBuy = cash >= price
-  const canSell = owned >= 1
+  const { value: cost } = quotePurchase(buyQty, price, 1, owned)
+  const canBuy = cash >= cost
+  const canSell = owned > 0
   const sellQty = Math.min(buyQty, owned)
 
   return (
@@ -152,7 +143,7 @@ export function TradePanel({ assetId, price }: TradePanelProps) {
               QTY: {buyQty}
             </span>
             <span className="text-mh-text-dim text-sm ml-2">
-              → {formatCost(cost)}
+              → {formatTradeAmount(cost)}
             </span>
           </div>
           <button
@@ -178,10 +169,8 @@ export function TradePanel({ assetId, price }: TradePanelProps) {
             if (!canSell) return `SELL 0`
             const basis = costBasis[assetId]
             if (basis && basis.totalQty > 0 && sellQty > 0) {
-              const avgCost = basis.totalCost / basis.totalQty
-              const profitLoss = (price - avgCost) * sellQty
-              const sign = profitLoss >= 0 ? '+' : ''
-              return <>SELL {sellQty} · <span style={{ color: profitLoss >= 0 ? '#00d4aa' : '#ff4757' }}>{sign}{formatCost(Math.abs(profitLoss))} {profitLoss >= 0 ? 'profit' : 'loss'}</span></>
+              const { profitLoss } = quoteSale(owned, sellQty, price, basis)
+              return <>SELL {sellQty} · <span style={{ color: profitLoss >= 0 ? '#00d4aa' : '#ff4757' }}>{formatTradeResult(profitLoss)}</span></>
             }
             return `SELL ${sellQty}`
           })()}

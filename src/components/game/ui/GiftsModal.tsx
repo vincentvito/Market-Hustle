@@ -2,6 +2,7 @@
 
 import { AssetSprite } from './AssetSprite'
 import { GameDialog } from './ArcadePanel'
+import { getAvailableCash } from '@/lib/game/portfolio'
 import { useGame } from '@/hooks/useGame'
 import { GIFTS } from '@/lib/game/gifts'
 import { formatCompact } from '@/lib/utils/formatMoney'
@@ -13,7 +14,8 @@ export function GiftsModal() {
 }
 
 function GiftsDialog() {
-  const { setShowGiftsModal, wifeSuspicion, wifeSuspicionFrozenUntilDay, day, cash, buyGift } = useGame()
+  const cash = useGame(getAvailableCash)
+  const { setShowGiftsModal, wifeSuspicion, wifeSuspicionFrozenUntilDay, day, buyGift } = useGame()
 
   // Color-coded warnings based on suspicion level
   const getSuspicionColor = (suspicion: number) => {

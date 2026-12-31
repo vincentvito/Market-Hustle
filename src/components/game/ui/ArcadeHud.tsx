@@ -82,7 +82,7 @@ export function ArcadeHud({ onDebtClick }: { onDebtClick: () => void }) {
       <div className="arcade-stats">
         <div className="arcade-frame" id="tutorial-cash">CASH<span>{balance(cash)}</span></div>
         <button className="arcade-frame" id="tutorial-debt" aria-haspopup="dialog" onClick={onDebtClick}>
-          DEBT<span>{balance(creditCardDebt)}</span>
+          {game.leveragedPositions.length ? 'CARD DEBT' : 'DEBT'}<span>{balance(creditCardDebt)}</span>
         </button>
         <button className="arcade-frame" aria-haspopup="dialog" onClick={() => setShowPortfolio(true)}>
           PORTFOLIO<span>{balance(portfolio)}</span>

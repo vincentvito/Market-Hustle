@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useStripeCheckout } from '@/hooks/useStripeCheckout'
 import { getEndGameMessage } from '@/lib/game/endGameMessages'
 import { ASSETS } from '@/lib/game/assets'
+import { quoteMargin, quoteShort } from '@/lib/game/trades'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { ProUpgradeDialog } from '@/components/game/ui/ProUpgradeDialog'
 import { GameLengthDialog } from '../ui/GameLengthDialog'
@@ -106,6 +107,7 @@ export function EndGameCoordinator() {
     if (actualTier !== 'pro' || outcome !== 'loss') return undefined
 
     const showBreakdown =
+      gameOverReason === 'IN_DEBT' ||
       gameOverReason === 'MARGIN_CALLED' ||
       gameOverReason === 'SHORT_SQUEEZED' ||
       gameOverReason === 'BANKRUPT' ||
@@ -115,10 +117,7 @@ export function EndGameCoordinator() {
 
     const leveragedLosses = leveragedPositions
       .map((pos) => {
-        const currentValue = pos.qty * (prices[pos.assetId] || pos.entryPrice)
-        const equity = currentValue - pos.debtAmount
-        const originalEquity = (pos.qty * pos.entryPrice) / pos.leverage
-        const pl = equity - originalEquity
+        const { equity, profitLoss: pl } = quoteMargin(pos, prices[pos.assetId] ?? pos.entryPrice)
         const asset = ASSETS.find((a) => a.id === pos.assetId)
         return {
           name: asset?.name || pos.assetId,
@@ -131,8 +130,7 @@ export function EndGameCoordinator() {
 
     const shortLosses = shortPositions
       .map((pos) => {
-        const currentLiability = pos.qty * (prices[pos.assetId] || pos.entryPrice)
-        const pl = pos.cashReceived - currentLiability
+        const { profitLoss: pl } = quoteShort(pos, prices[pos.assetId] ?? pos.entryPrice)
         const asset = ASSETS.find((a) => a.id === pos.assetId)
         return { name: asset?.name || pos.assetId, pl }
       })

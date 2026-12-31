@@ -3,8 +3,9 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { tradeScale } from '@/lib/game/assets'
 import { getAvailableCash } from '@/lib/game/portfolio'
-import { formatPrice, formatTradePrice } from '@/lib/utils/formatMoney'
-import { useGame, type GameStore } from '@/hooks/useGame'
+import { quoteMargin, quotePurchase, quoteSale, quoteShort, settleMargin, tradeValue } from '@/lib/game/trades'
+import { formatTradeAmount as money, formatTradeResult, formatTradeReturn } from '@/lib/utils/formatMoney'
+import { useGame } from '@/hooks/useGame'
 import { useUserDetails } from '@/hooks/useUserDetails'
 import { useStripeCheckout } from '@/hooks/useStripeCheckout'
 import { CandlestickChart } from '../charts/CandlestickChart'
@@ -18,16 +19,6 @@ interface TradeSheetProps {
   asset: Asset
   positionId?: string
   onClose: () => void
-}
-
-function formatCost(value: number): string {
-  if (value >= 1_000_000_000) {
-    return `$${(value / 1_000_000_000).toFixed(1)}B`
-  }
-  if (value >= 1_000_000) {
-    return `$${(value / 1_000_000).toFixed(1)}M`
-  }
-  return `$${formatTradePrice(value)}`
 }
 
 // Use whole ticks so BTC (0.001) and gold (0.01) never pick up fractional dust.
@@ -107,8 +98,13 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
   const maxSell = short ? affordable(available) : Math.round(owned * scale)
   const buyQty = Math.min(maxBuy, buyTicks) / scale
   const sellQty = Math.min(maxSell, sellTicks) / scale
-  const avgCost = game.getAvgCost(id)
-  const profit = Math.round((price - avgCost) * sellQty * 100) / 100
+  const purchase = quotePurchase(buyQty, price, leverage, owned)
+  const sale = quoteSale(owned, short ? 0 : sellQty, price, game.costBasis[id])
+  const margin = game.leveragedPositions.filter(pos => pos.assetId === id)
+  const shorts = game.shortPositions.filter(pos => pos.assetId === id)
+  const positions = [...margin, ...shorts]
+  const holding = quoteSale(owned, owned, price, game.costBasis[id])
+  const locked = !!game.pendingGameOver
 
   function handleBuy() {
     if (!buyQty) return
@@ -124,31 +120,86 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
     onClose()
   }
 
+  // Keep the position and its exit action together, even with many lots of one asset.
+  const [activeId, setActiveId] = useState(positionId)
+  const index = Math.max(0, positions.findIndex(pos => pos.id === activeId))
+  const position = positions[index]
+  const loan = position && 'leverage' in position ? quoteMargin(position, price) : null
+  const result = position && 'cashReceived' in position ? quoteShort(position, price) : loan
+  const settlement = loan && settleMargin(game.cash, loan.equity)
+  const cannotCover = !!result && !loan && result.profitLoss < -game.cash
   const selectedPosition = useRef<HTMLLIElement>(null)
   useLayoutEffect(() => {
-    // Portfolio shortcuts should land on the requested position, even on a short screen.
-    selectedPosition.current?.focus({ preventScroll: true })
-    selectedPosition.current?.scrollIntoView({ block: 'nearest' })
+    if (positionId) selectedPosition.current?.focus({ preventScroll: true })
   }, [positionId])
+
+  function stepPosition(direction: number) {
+    setActiveId(positions[(index + direction + positions.length) % positions.length].id)
+  }
+
+  const title = (
+    <>
+      <span className="trade-name" data-long={name.length > 8}><AssetSprite id={id} />{name}</span>
+      <strong className="trade-price">{money(price)}</strong>
+      <span className={`trade-change ${change < 0 ? 'play-danger' : 'text-mh-accent-blue'}`}>
+        <span>Today</span>
+        {change > 0 ? '▲' : change < 0 ? '▼' : '•'} {formatTradeReturn(change)}
+      </span>
+    </>
+  )
 
   return (
     <>
-      <GameDialog title={<><AssetSprite id={id} />{name}</>} art="market" className="play-trade" onClose={onClose}>
-        <div className="trade-asset">
-          <div className="play-split trade-price">
-            <strong>${formatTradePrice(price)}</strong>
-            <span className={change < 0 ? 'play-danger' : 'text-mh-accent-blue'}>
-              {change > 0 ? '▲' : change < 0 ? '▼' : '•'} {change > 0 ? '+' : ''}{change.toFixed(1)}%
-            </span>
-          </div>
-          {!!candles?.length && <CandlestickChart candles={candles} maxDays={game.gameDuration} />}
-        </div>
+      <GameDialog title={title} art="market" className="play-trade" onClose={onClose}>
+        {!!candles?.length && <CandlestickChart candles={candles} maxDays={game.gameDuration} />}
+
+        {isPro && position && result && (
+          <ul className="trade-positions play-inset" aria-label="Open positions">
+            <li ref={selectedPosition} tabIndex={-1} aria-posinset={index + 1} aria-setsize={positions.length}>
+              <div aria-live="polite" aria-atomic="true">
+                <div className="trade-entry">
+                  <strong>{'leverage' in position ? `${position.leverage}× margin` : 'Short'}</strong>
+                  <span>{position.qty.toLocaleString('en-US')} @ {money(position.entryPrice)}</span>
+                </div>
+                <div className="trade-result" data-sign={Math.sign(result.profitLoss)}>
+                  {formatTradeResult(result.profitLoss)} <span>({formatTradeReturn(result.profitLossPct)})</span>
+                </div>
+                {loan && settlement && (
+                  <>
+                    <div>Down&nbsp;{money(loan.downPayment)} · Debt&nbsp;{money(loan.debtAmount)}</div>
+                    <div className={loan.equity < 0 ? 'play-danger' : 'text-mh-text-bright'}>
+                      {loan.equity < 0
+                        ? `${money(-loan.equity)} due on close`
+                        : `${money(loan.equity)} back on close`}
+                      {settlement.addedDebt > 0 && <div>{money(settlement.addedDebt)} goes on card</div>}
+                    </div>
+                  </>
+                )}
+                {cannotCover && <div className="play-danger">Insufficient cash to cover</div>}
+              </div>
+              <div className="trade-exit">
+                {positions.length > 1 && (
+                  <div className="trade-pager">
+                    <button aria-label="Previous position" onClick={() => stepPosition(-1)}>‹</button>
+                    <span>{index + 1}/{positions.length}</span>
+                    <button aria-label="Next position" onClick={() => stepPosition(1)}>›</button>
+                  </div>
+                )}
+                <button className="arcade-key" key={position.id}
+                  disabled={locked || cannotCover}
+                  onClick={() => loan ? game.closeLeveragedPosition(position.id) : game.coverShort(position.id)}>
+                  {loan ? 'Close position' : 'Cover'}
+                </button>
+              </div>
+            </li>
+          </ul>
+        )}
 
         <div className="trade-orders">
           <section className="trade-order trade-buy">
             <div className="play-split">
               <span className="menu-label">Buy</span>
-              <span>Cash {formatCost(game.cash)} · Max&nbsp;{maxBuy / scale}</span>
+              <span>{available < game.cash ? 'Available' : 'Cash'} {money(available)} · Max&nbsp;{maxBuy / scale}</span>
             </div>
             <div className="trade-modes" role="group" aria-label="Leverage">
               <span>Margin</span>
@@ -166,20 +217,27 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
                 </button>
               ))}
               {!isPro && <span className="trade-pro">Pro</span>}
-              {leverage > 1 && <span>Debt {formatCost(buyQty * price * (1 - 1 / leverage))}</span>}
+              {leverage > 1 && <span>Debt {money(purchase.debtAmount)}</span>}
             </div>
             <OrderSize side="Buy" max={maxBuy} scale={scale} ticks={Math.min(maxBuy, buyTicks)} onChange={setBuyTicks} />
             <p>
-              {buyQty} × ${formatTradePrice(price)} = <strong>{formatCost(buyQty * price)}</strong>
-              {leverage > 1 && ` (${formatCost(buyQty * price / leverage)} down)`}
+              {buyQty} × {money(price)} = <strong>{money(purchase.value)}</strong>
+              {leverage > 1 && <span> ({money(purchase.downPayment)}&nbsp;down)</span>}
             </p>
-            <button onClick={handleBuy} disabled={!buyQty} className="arcade-key">Buy</button>
+            <button onClick={handleBuy} disabled={!buyQty || locked} className="arcade-key">Buy</button>
           </section>
 
           <section className="trade-order trade-sell">
             <div className="play-split">
               <span className="menu-label">{short ? 'Short' : 'Sell'}</span>
-              <span>{short ? `Max ${maxSell / scale}` : `Own ${owned} · ${formatCost(owned * price)}`}</span>
+              <span>
+                {short ? `Max ${maxSell / scale}` : `${owned} ${margin.length ? 'regular' : 'owned'} · ${money(holding.value)}`}
+                {!short && !!holding.profitLoss && (
+                  <span className={`trade-total ${holding.profitLoss < 0 ? 'play-danger' : 'text-mh-profit-green'}`}>
+                    <span className="trade-separator"> · </span>{money(holding.profitLoss, true)} total
+                  </span>
+                )}
+              </span>
             </div>
             <div className="trade-modes" role="group" aria-label="Sell mode">
               <button aria-pressed={!short} onClick={() => { setShortMode(false); setSellTicks(1) }}>Regular</button>
@@ -191,20 +249,15 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
               {!isPro && <span className="trade-pro">Pro</span>}
             </div>
             <OrderSize side={short ? 'Short' : 'Sell'} max={maxSell} scale={scale} ticks={Math.min(maxSell, sellTicks)} onChange={setSellTicks} />
-            <p>{sellQty} × ${formatTradePrice(price)} = <strong>{formatCost(sellQty * price)}</strong></p>
-            <button onClick={handleSell} disabled={!sellQty} className="arcade-key arcade-sell">
-              {short ? 'SHORT' : 'SELL'}
-              {!short && avgCost > 0 && sellQty > 0 && (
-                profit === 0 ? ' · BREAK EVEN' : (
-                  <span>
-                    {' · '}{profit > 0 ? '+' : '−'}{formatCost(Math.abs(profit))} {profit > 0 ? 'profit' : 'loss'}
-                  </span>
-                )
+            <p>{sellQty} × {money(price)} = <strong>{money(short ? tradeValue(sellQty, price) : sale.value)}</strong></p>
+            <button onClick={handleSell} disabled={!sellQty || locked} className="arcade-key arcade-sell">
+              {short ? 'SHORT' : sellQty > 0 ? `SELL ${sellQty}` : 'SELL'}
+              {!short && game.costBasis[id] && sellQty > 0 && (
+                <span><span className="trade-separator"> · </span>{sale.profitLoss === 0 ? 'BREAK EVEN' : formatTradeResult(sale.profitLoss)}</span>
               )}
             </button>
           </section>
         </div>
-        {isPro && <Positions game={game} id={id} positionId={positionId} selectedPosition={selectedPosition} />}
       </GameDialog>
 
       <ProUpgradeDialog
@@ -219,53 +272,4 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
       <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} onVerified={checkout} />
     </>
   )
-}
-
-function Positions({ game, id, positionId, selectedPosition }: {
-  game: GameStore
-  id: string
-  positionId?: string
-  selectedPosition: React.RefObject<HTMLLIElement>
-}) {
-  const price = game.prices[id]
-  const groups = [
-    { title: 'Leveraged positions', list: game.leveragedPositions },
-    { title: 'Open shorts', list: game.shortPositions },
-  ]
-  return groups.map(({ title, list }) => {
-    const positions = list.filter(p => p.assetId === id)
-    if (!positions.length) return null
-    const hasUnderwaterPosition = positions.some(p => 'debtAmount' in p && p.qty * price < p.debtAmount)
-    return (
-      <section key={title} className={`play-inset mt-3${hasUnderwaterPosition ? ' play-loss' : ''}`}>
-        <h4 className="menu-label">{title}</h4>
-        <ul className="menu-rows">
-          {positions.map(pos => {
-            const margin = 'leverage' in pos
-            const value = pos.qty * price
-            const paid = margin ? pos.qty * pos.entryPrice / pos.leverage : pos.cashReceived
-            const gain = margin ? value - pos.debtAmount - paid : paid - value
-            const percent = paid && Math.round(gain * 100) ? Math.round(gain / paid * 1000) / 10 : 0
-            const underwater = margin && value < pos.debtAmount
-            return (
-              <li key={pos.id} ref={pos.id === positionId ? selectedPosition : null}
-                tabIndex={-1} className="justify-between gap-2 text-xs">
-                <span className="text-mh-text-dim">
-                  {margin && `${pos.leverage}x: `}{pos.qty} @ ${formatPrice(pos.entryPrice)}
-                </span>
-                <span className={underwater ? 'play-danger animate-pulse' : percent >= 0 ? 'text-mh-profit-green' : 'play-danger'}>
-                  {percent >= 0 ? '+' : ''}{percent.toFixed(1)}%
-                </span>
-                <button aria-label={margin ? 'Close position' : 'Cover'}
-                  onClick={() => margin ? game.closeLeveragedPosition(pos.id) : game.coverShort(pos.id)}
-                  className="arcade-frame menu-secondary !w-auto !min-h-[32px] px-3 !text-[19px]">
-                  {margin ? 'Close' : 'Cover'}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-    )
-  })
 }

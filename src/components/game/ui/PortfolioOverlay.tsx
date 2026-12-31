@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react'
 import { useGame } from '@/hooks/useGame'
-import { formatBalance as money } from '@/lib/utils/formatMoney'
+import { quoteMargin, quoteSale, quoteShort } from '@/lib/game/trades'
+import { formatBalance as money, formatTradeAmount, formatTradeReturn } from '@/lib/utils/formatMoney'
 import { ASSETS } from '@/lib/game/assets'
 import { getLifestyleAsset, getLuxuryAsset, getPEAbilities } from '@/lib/game/lifestyleAssets'
 import { getBalances, getOwnedLifestyleValue, hasPositions } from '@/lib/game/portfolio'
@@ -12,11 +13,19 @@ import { AssetSprite } from './AssetSprite'
 
 function Gain({ amount, cost }: { amount: number; cost?: number }) {
   const cents = Math.round(amount * 100)
-  const percent = cost && cost > 0 ? Math.abs(amount / cost) * 100 : 0
+  const percent = cost && cost > 0 ? amount / cost * 100 : 0
   return (
     <span className="portfolio-gain" data-sign={Math.sign(cents)}>
       {cents === 0 && cost ? 'Break even' : money(amount, true)}
-      {cents !== 0 && percent > 0 && <> <span>({percent < 0.1 ? '<0.1' : percent.toFixed(1)}%)</span></>}
+      {cents !== 0 && percent !== 0 && <> <span>({formatTradeReturn(percent, false)})</span></>}
+    </span>
+  )
+}
+
+function PositionResult({ profitLoss, profitLossPct }: { profitLoss: number; profitLossPct: number }) {
+  return (
+    <span className="portfolio-gain" data-sign={Math.sign(profitLoss)}>
+      {profitLoss === 0 ? 'Break even' : <>{formatTradeAmount(profitLoss, true)} <span>({formatTradeReturn(profitLossPct, false)})</span></>}
     </span>
   )
 }
@@ -104,9 +113,10 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
     const qty = holdings[id]
     const price = prices[id]
     const avg = getAvgCost(id)
-    return { id, name, qty, price, avg, value: price * qty, gain: avg ? (price - avg) * qty : 0 }
+    const sale = quoteSale(qty, qty, price, game.costBasis[id])
+    return { id, name, qty, price, avg, sale, value: sale.value }
   }).sort((a, b) => b.value - a.value)
-  const marketGain = market.reduce((sum, item) => sum + item.gain, 0)
+  const marketGain = market.reduce((sum, item) => sum + item.sale.profitLoss, 0)
   const lifestyle = ownedLifestyle.flatMap(owned => {
     const asset = getLifestyleAsset(owned.assetId)
     return asset ? [{ ...owned, asset, value: getOwnedLifestyleValue(owned, lifestylePrices, asset.basePrice) }] : []
@@ -137,25 +147,28 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
 
         <Group title="Market" count={market.length} label={market.length > 1
           ? <>Since purchase <Gain amount={marketGain} /></> : 'Value & return'}>
-          {market.map(({ id, name, qty, price, avg, value, gain }) => (
+          {market.map(({ id, name, qty, price, avg, sale, value }) => (
             <Holding key={id} sprite={id} name={name} badge={'×' + qty.toLocaleString('en-US')}
               detail={<UnitPrices average={avg} price={price} />}
-              value={money(value)} result={avg > 0 && <Gain amount={gain} cost={qty * avg} />}
+              value={money(value)} result={avg > 0 && <PositionResult {...sale} />}
               onOpen={() => onSelectAsset(id)} />
           ))}
         </Group>
 
-        <Group title="Margin" count={leveragedPositions.length} label="Equity after debt">
+        <Group title="Margin" count={leveragedPositions.length} label="Gain / loss on cash down">
           {leveragedPositions.map(pos => {
             const asset = ASSETS.find(a => a.id === pos.assetId)
             if (!asset) return null
-            const equity = pos.qty * prices[pos.assetId] - pos.debtAmount
-            const down = pos.qty * pos.entryPrice / pos.leverage
+            const result = quoteMargin(pos, prices[pos.assetId])
+            const { downPayment, debtAmount, equity } = result
             return (
               <Holding key={pos.id} sprite={asset.id} name={asset.name} badge={pos.leverage + '× margin'}
-                detail={<>{pos.qty.toLocaleString('en-US')} at {money(pos.entryPrice)}<br />Debt {money(pos.debtAmount)}</>}
-                value={equity < 0 ? <span className="play-danger">{money(equity)}</span> : money(equity)}
-                result={<><Gain amount={equity - down} cost={down} />{equity < 0 && <span className="play-danger">Underwater</span>}</>}
+                detail={<>{pos.qty.toLocaleString('en-US')} at {formatTradeAmount(pos.entryPrice)}<br />
+                  {formatTradeAmount(downPayment)} down<br />Debt {formatTradeAmount(debtAmount)}</>}
+                value={<PositionResult {...result} />}
+                result={equity < 0
+                  ? <span className="play-danger">{formatTradeAmount(-equity)} due on close</span>
+                  : <span>{formatTradeAmount(equity)} back on close</span>}
                 onOpen={() => onSelectAsset(asset.id, pos.id)} />
             )
           })}
@@ -165,12 +178,12 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
           {shortPositions.map(pos => {
             const asset = ASSETS.find(a => a.id === pos.assetId)
             if (!asset) return null
-            const cover = pos.qty * prices[pos.assetId]
+            const result = quoteShort(pos, prices[pos.assetId])
             return (
               <Holding key={pos.id} sprite={asset.id} name={asset.name}
                 detail={<>{pos.qty.toLocaleString('en-US')} at {money(pos.entryPrice)}<br />Sold for {money(pos.cashReceived)}</>}
-                value={<Gain amount={pos.cashReceived - cover} cost={pos.cashReceived} />}
-                result={<span>Cover {money(cover)}</span>}
+                value={<PositionResult {...result} />}
+                result={<span>Cover {formatTradeAmount(result.value)}</span>}
                 onOpen={() => onSelectAsset(asset.id, pos.id)} />
             )
           })}

@@ -1,5 +1,6 @@
 'use client'
 
+import { getAvailableCash } from '@/lib/game/portfolio'
 import { useGame } from '@/hooks/useGame'
 import { getPresidentialAbilities } from '@/lib/game/presidentialAbilities'
 import { AssetSprite } from './AssetSprite'
@@ -49,8 +50,8 @@ function formatEffects(ability: PresidentialAbility): string {
 }
 
 export function PresidentialToolkit() {
+  const cash = useGame(getAvailableCash)
   const {
-    cash,
     executePresidentialAbility,
     canExecutePresidentialAbility,
     usedPresidentialAbilities,

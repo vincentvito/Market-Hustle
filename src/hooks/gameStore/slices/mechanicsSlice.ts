@@ -1,7 +1,10 @@
 import type { MechanicsSliceCreator, PendingScore } from "../types";
 import { ASSETS } from "@/lib/game/assets";
+import { liquidationOptions } from "@/lib/game/liquidation";
+import { quoteMargin, quotePurchase, quoteSale, quoteShort, roundMoney, settleMargin, tradeValue, validOrder } from "@/lib/game/trades";
+import { formatTradeAmount, formatTradeResult, formatTradeReturn } from "@/lib/utils/formatMoney";
 import { ECONOMIC_CATASTROPHE_LOSS } from "@/lib/game/endGameMessages";
-import { getAvailableCash, getBalances, getOwnedLifestyleValue, hasPositions } from "@/lib/game/portfolio";
+import { getAvailableCash, getBalances, getCardInterest, getOwnedLifestyleValue, hasPositions } from "@/lib/game/portfolio";
 import {
   EVENTS,
   CATEGORY_WEIGHTS,
@@ -786,7 +789,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
         capture("game_started", {
           duration: duration,
           is_multiplayer: !!useRoom.getState().roomId,
-          starting_cash: 100000,
+          starting_cash: options?.cash ?? 50000,
           tier: effectiveTier,
           is_scripted: !!activeScript,
         });
@@ -2242,11 +2245,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const hasMajorEvent = hasMajorEventToday(todayNewsItems);
     const gameLength = get().gameDuration;
 
-    let currentPortfolioValue = 0;
-    Object.entries(holdings).forEach(([id, qty]) => {
-      currentPortfolioValue += (prices[id] || 0) * qty;
-    });
-    const currentNetWorth = cash + currentPortfolioValue;
+    const currentNetWorth = get().getNetWorth();
 
     if (
       !isScripted &&
@@ -2350,8 +2349,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     });
 
     // Compute rounded daily interest and roll negative cash into card debt BEFORE net worth checks.
-    const dailyInterest = creditCardDebt * 0.0175;
-    let newCreditCardDebt = Math.round((creditCardDebt + dailyInterest) * 100) / 100;
+    let newCreditCardDebt = roundMoney(creditCardDebt + getCardInterest(creditCardDebt));
     let currentCash = Math.round((cash + cashChange) * 100) / 100;
     if (currentCash < 0) {
       newCreditCardDebt = Math.round((newCreditCardDebt + Math.abs(currentCash)) * 100) / 100;
@@ -2359,7 +2357,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     }
 
     const { trustFundBalance } = get();
-    const { portfolio: portfolioValue, netWorth: nw } = getBalances({
+    const { netWorth: nw } = getBalances({
       prices: newPrices,
       lifestylePrices: newLifestylePrices,
       cash: currentCash,
@@ -2372,26 +2370,6 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       ownedLifestyle: updatedOwnedLifestyle,
       ownedLuxury,
     });
-    const lifestyleValue = updatedOwnedLifestyle.reduce(
-      (sum, item) => sum + getOwnedLifestyleValue(item, newLifestylePrices),
-      0,
-    );
-    const luxuryValue = ownedLuxury.reduce((sum, id) => {
-      const asset = getLuxuryAsset(id);
-      return sum + (asset?.basePrice || 0);
-    }, 0);
-    const leveragedValue = leveragedPositions.reduce(
-      (sum, pos) => sum + ((newPrices[pos.assetId] || 0) * pos.qty - pos.debtAmount),
-      0,
-    );
-    const shortUnrealizedPL = shortPositions.reduce(
-      (sum, pos) => sum + (pos.cashReceived - (newPrices[pos.assetId] || 0) * pos.qty),
-      0,
-    );
-    const rawMarketPortfolio = Object.entries(holdings).reduce(
-      (sum, [id, qty]) => sum + (newPrices[id] || 0) * qty,
-      0,
-    );
 
     let newHasReached1M = hasReached1M;
     if (!hasReached1M && nw >= 1000000) {
@@ -2741,23 +2719,9 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       directorState: updatedDirectorState,
     });
 
-    const finalNetWorth = get().getNetWorth();
-
-    const finalCash = get().cash;
-    const hasLeverageOrShort = shortPositions.length > 0 || leveragedPositions.length > 0;
-    const liquidAssetsAfterLoss =
-      finalCash +
-      Math.min(0, shortUnrealizedPL) +
-      Math.min(0, leveragedValue) +
-      Math.max(0, rawMarketPortfolio) +
-      lifestyleValue +
-      luxuryValue;
-    // Trigger deferred liquidation/bankruptcy when all non-trust liquidity is exhausted.
-    if (
-      finalNetWorth < 0 &&
-      ((finalCash <= 0 && rawMarketPortfolio <= 0) || (hasLeverageOrShort && liquidAssetsAfterLoss <= 0)) &&
-      !get().pendingGameOver
-    ) {
+    // A cash balance of zero can still leave positive equity to sell.
+    const { netWorth: finalNetWorth, liquidAssets } = getBalances(get());
+    if (finalNetWorth < 0 && liquidAssets <= 0 && !get().pendingGameOver) {
       let gameOverReason = "BANKRUPT";
 
       if (finalNetWorth <= -ECONOMIC_CATASTROPHE_LOSS) {
@@ -2814,14 +2778,14 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const { cash, prices, holdings, costBasis } = get();
     const availableCash = getAvailableCash(get());
     const price = prices[assetId];
-    const cost = qty * price;
+    if (!validOrder(assetId, qty, price)) return;
+    const { value: cost } = quotePurchase(qty, price, 1, holdings[assetId]);
 
-    if (cost > availableCash + 1e-8) {
+    if (cost > availableCash) {
       set({ activeErrorMessage: "NOT ENOUGH CASH" });
       return;
     }
 
-    if (qty <= 0) return;
     const asset = ASSETS.find((a) => a.id === assetId);
 
     const existingBasis = costBasis[assetId] || { totalCost: 0, totalQty: 0 };
@@ -2829,7 +2793,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const newCostBasis = {
       ...costBasis,
       [assetId]: {
-        totalCost: existingBasis.totalCost + cost,
+        totalCost: roundMoney(existingBasis.totalCost + cost),
         totalQty: newQty,
       },
     };
@@ -2859,18 +2823,15 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const { cash, holdings, prices, costBasis } = get();
     const owned = holdings[assetId] || 0;
 
-    if (qty > owned || qty <= 0) {
+    if (qty > owned || !validOrder(assetId, qty, prices[assetId])) {
       set({ activeErrorMessage: "NOTHING TO SELL" });
       return;
     }
 
     const price = prices[assetId];
-    const revenue = qty * price;
+    const { value: revenue, profitLoss, profitLossPct, remainingCost } =
+      quoteSale(owned, qty, price, costBasis[assetId]);
     const asset = ASSETS.find((a) => a.id === assetId);
-
-    const avgCost = get().getAvgCost(assetId) || price;
-    const profitLoss = Math.round((price - avgCost) * qty * 100) / 100;
-    const profitLossPct = profitLoss === 0 ? 0 : ((price - avgCost) / avgCost) * 100;
 
     let emoji: string;
     if (profitLossPct >= 50) emoji = "🚀";
@@ -2881,10 +2842,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     else if (profitLossPct > -50) emoji = "💸";
     else emoji = "🔥";
 
-    const plSign = profitLoss < 0 ? "-" : "+";
-    const plFormatted = `${plSign}$${Math.abs(profitLoss).toLocaleString("en-US")}`;
-    const pctFormatted = `${profitLossPct >= 0 ? "+" : ""}${profitLossPct.toFixed(0)}%`;
-    const tradeMessage = `${emoji} SOLD ${qty} ${asset?.name}: ${plFormatted} (${pctFormatted})`;
+    const tradeMessage = `${emoji} SOLD ${qty} ${asset?.name}: ${formatTradeResult(profitLoss)} (${formatTradeReturn(profitLossPct)})`;
 
     const remainingQty = Math.round((owned - qty) * 1000) / 1000;
     const newCostBasis = { ...costBasis };
@@ -2893,7 +2851,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       delete newCostBasis[assetId];
     } else {
       newCostBasis[assetId] = {
-        totalCost: avgCost * remainingQty,
+        totalCost: remainingCost,
         totalQty: remainingQty,
       };
     }
@@ -2936,11 +2894,10 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const { cash, prices, leveragedPositions, day } = get();
     const availableCash = getAvailableCash(get());
     const price = prices[assetId];
-    const totalCost = qty * price;
-    const downPayment = totalCost / leverage; // e.g., 10x = 10% down
-    const debtAmount = totalCost - downPayment;
+    if (!validOrder(assetId, qty, price) || ![2, 5, 10].includes(leverage)) return;
+    const { value: totalCost, downPayment, debtAmount } = quotePurchase(qty, price, leverage);
 
-    if (Math.round(downPayment * 100) > Math.round(availableCash * 100)) {
+    if (downPayment > availableCash) {
       set({ activeErrorMessage: "NOT ENOUGH CASH FOR MARGIN" });
       return;
     }
@@ -2977,22 +2934,15 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
   shortSell: (assetId: string, qty: number) => {
     if (get().pendingGameOver) return;
-    const { cash, prices, shortPositions, day } = get();
+    const { prices, shortPositions, day } = get();
     const price = prices[assetId];
-    const positionValue = qty * price;
-
-    const totalShortProceeds = shortPositions.reduce(
-      (sum, pos) => sum + pos.cashReceived,
-      0,
-    );
-    const totalExposureAfter = totalShortProceeds + positionValue;
-
-    if (totalExposureAfter > cash + 1e-8) {
+    if (!validOrder(assetId, qty, price)) return;
+    const cashReceived = tradeValue(qty, price);
+    if (cashReceived > getAvailableCash(get())) {
       set({ activeErrorMessage: "NOT ENOUGH COLLATERAL FOR SHORT" });
       return;
     }
 
-    const cashReceived = Math.round(positionValue * 100) / 100;
     const asset = ASSETS.find((a) => a.id === assetId);
 
     const newPosition: ShortPosition = {
@@ -3016,7 +2966,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       category: "stock",
       quantity: qty,
       price,
-      totalValue: positionValue,
+      totalValue: cashReceived,
     });
   },
 
@@ -3028,12 +2978,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
     const currentPrice = prices[position.assetId];
     if (currentPrice == null) return;
-    const coverCost = position.qty * currentPrice;
-    const profitLoss = position.cashReceived - coverCost;
-    const profitLossPct =
-      position.cashReceived > 0
-        ? (profitLoss / position.cashReceived) * 100
-        : 0;
+    const { value: coverCost, profitLoss, profitLossPct } = quoteShort(position, currentPrice);
 
     if (profitLoss < 0 && Math.abs(profitLoss) > cash) {
       set({ activeErrorMessage: "NOT ENOUGH CASH TO COVER LOSSES" });
@@ -3047,9 +2992,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     }
 
     const asset = ASSETS.find((a) => a.id === position.assetId);
-    const plSign = profitLoss >= 0 ? "+" : "";
-    const emoji = profitLoss >= 0 ? "📈" : "📉";
-    const tradeMessage = `${emoji} COVERED ${position.qty} ${asset?.name}: ${plSign}$${Math.abs(profitLoss).toLocaleString("en-US")}`;
+    const tradeMessage = `COVERED ${position.qty} ${asset?.name}: ${formatTradeResult(profitLoss)} (${formatTradeReturn(profitLossPct)})`;
 
     const newShortPositions = shortPositions.filter((p) => p.id !== positionId);
 
@@ -3083,13 +3026,8 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
     const currentPrice = prices[position.assetId];
     if (currentPrice == null) return;
-    const saleProceeds = position.qty * currentPrice;
-    const afterDebt = saleProceeds - position.debtAmount;
-    const originalDownPayment =
-      (position.qty * position.entryPrice) / position.leverage;
-    const profitLoss = afterDebt - originalDownPayment;
-    const profitLossPct =
-      originalDownPayment > 0 ? (profitLoss / originalDownPayment) * 100 : 0;
+    const { value: saleProceeds, equity, profitLoss, profitLossPct } = quoteMargin(position, currentPrice);
+    const { cashAfter, addedDebt } = settleMargin(cash, equity);
 
     if (profitLoss < 0) {
       const heatIncrease = Math.min(15, Math.abs(profitLoss) / 10000);
@@ -3101,25 +3039,13 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     set({ fbiHeat: newFBIHeat });
 
     const asset = ASSETS.find((a) => a.id === position.assetId);
-    const plSign = profitLoss >= 0 ? "+" : "";
-    const emoji = profitLoss >= 0 ? "🚀" : "💸";
-
-    const newPositions = leveragedPositions.filter((p) => p.id !== positionId);
-
-    const warningMessage = afterDebt < 0 ? " (UNDERWATER!)" : "";
-    const tradeMessage = `${emoji} CLOSED ${position.leverage}x ${asset?.name}: ${plSign}$${Math.abs(profitLoss).toLocaleString("en-US")}${warningMessage}`;
-
-    const rawCashAfter = cash + afterDebt;
-    const nextCash = rawCashAfter < 0 ? 0 : Math.round(rawCashAfter * 100) / 100;
-    const nextDebt =
-      rawCashAfter < 0
-        ? Math.round((creditCardDebt + Math.abs(rawCashAfter)) * 100) / 100
-        : creditCardDebt;
+    const warning = addedDebt > 0 ? ` · ${formatTradeAmount(addedDebt)} added to card` : "";
+    const tradeMessage = `CLOSED ${position.leverage}× ${asset?.name}: ${formatTradeResult(profitLoss)} (${formatTradeReturn(profitLossPct)})${warning}`;
 
     set({
-      cash: nextCash,
-      creditCardDebt: nextDebt,
-      leveragedPositions: newPositions,
+      cash: cashAfter,
+      creditCardDebt: roundMoney(creditCardDebt + addedDebt),
+      leveragedPositions: leveragedPositions.filter((p) => p.id !== positionId),
       activeSellToast: {
         message: tradeMessage,
         profitLossPct,
@@ -3203,8 +3129,8 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
   },
 
   liquidateForStartup: (amount: number) => {
-    const { pendingStartupOffer, cash } = get();
-    if (!pendingStartupOffer || amount <= cash) return;
+    const { pendingStartupOffer } = get();
+    if (!pendingStartupOffer || amount <= getAvailableCash(get())) return;
 
     set({
       pendingLiquidation: {
@@ -3483,7 +3409,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       return;
     }
 
-    if (cash < gift.cost) {
+    if (getAvailableCash(get()) < gift.cost) {
       set({ activeErrorMessage: "NOT ENOUGH CASH" });
       return;
     }
@@ -3542,7 +3468,6 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       day,
       queuedStartupOffer,
       holdings,
-      prices,
     } = get();
 
     if (!pendingEncounter) return;
@@ -3572,42 +3497,15 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       if (cash >= amountNeeded) {
         newCash = cash - amountNeeded;
       } else {
-        const {
-          ownedLifestyle,
-          lifestylePrices,
-          leveragedPositions,
-          shortPositions,
-          ownedLuxury,
-          activeInvestments,
-          trustFundBalance,
-          creditCardDebt,
-        } = get();
-        const holdingsValue = Object.entries(holdings).reduce(
-          (sum, [id, qty]) => sum + (prices[id] || 0) * Math.max(0, qty),
-          0,
-        );
-        const lifestyleValue = ownedLifestyle.reduce((sum, item) => {
-          const asset = LIFESTYLE_ASSETS.find((a) => a.id === item.assetId);
-          return sum + getOwnedLifestyleValue(item, lifestylePrices, asset?.basePrice ?? 0);
-        }, 0);
-        const luxuryValue = ownedLuxury.reduce(
-          (sum, id) => sum + (getLuxuryAsset(id)?.basePrice || 0),
-          0,
-        );
-        const leveragedValue = leveragedPositions.reduce((sum, pos) => {
-          const equity = (prices[pos.assetId] || 0) * pos.qty - pos.debtAmount;
-          return sum + Math.max(0, equity);
-        }, 0);
-        const shortValue = shortPositions.reduce((sum, pos) => {
-          const profit = pos.cashReceived - (prices[pos.assetId] || 0) * pos.qty;
-          return sum + Math.max(0, profit);
-        }, 0);
-        const seizableAssetsTotal =
-          holdingsValue + lifestyleValue + luxuryValue + leveragedValue + shortValue;
-        const seizableTotal = cash + seizableAssetsTotal;
+        const { activeInvestments, trustFundBalance, creditCardDebt } = get();
+        const seizableTotal = roundMoney(liquidationOptions(get(), false).reduce(
+          (sum, asset) => sum + asset.currentValue, cash,
+        ));
 
         if (seizableTotal < amountNeeded) {
-          const unpaid = Math.round((amountNeeded - seizableTotal) * 100) / 100;
+          // A full seizure closes losing positions too. Carry every remaining
+          // liability into debt before removing the positions from the score.
+          const unpaid = roundMoney(amountNeeded - getBalances(get()).liquidAssets);
           const nextDebt = Math.round((creditCardDebt + unpaid) * 100) / 100;
           const hasLockedFunds = activeInvestments.length > 0 || trustFundBalance > 0;
 
@@ -3723,9 +3621,8 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     // Mid-day encounters (story arc backfire) skip nextDay since day was already processed
     if (pendingEncounter?.skipNextDayOnResolve) {
       // SEC penalty may have caused bankruptcy; nextDay() won't run to check
-      const nw = get().getNetWorth();
-      const c = get().cash;
-      if (nw < 0 && c <= 0 && !Object.values(newHoldings).some(qty => qty > 0) && !get().pendingGameOver) {
+      const { netWorth: nw, liquidAssets } = getBalances(get());
+      if (nw < 0 && liquidAssets <= 0 && !get().pendingGameOver) {
         set({ pendingGameOver: { reason: "BANKRUPT", netWorth: nw } });
       }
       return;
@@ -3768,18 +3665,21 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     const {
       amountNeeded,
       headline,
-      encounterState: newEncounterState,
     } = pendingLiquidation;
 
     let totalLiquidated = 0;
     let newHoldings = { ...holdings };
-    let newCostBasis = { ...costBasis };
+    const newCostBasis = { ...costBasis };
     let newOwnedLifestyle = [...ownedLifestyle];
     let newOwnedLuxury = [...ownedLuxury];
     let newLeveragedPositions = [...leveragedPositions];
     let newShortPositions = [...shortPositions];
 
-    selectedAssets.forEach((asset) => {
+    const options = liquidationOptions(get(), pendingLiquidation.reason === "startup_investment");
+    // Process each owned position once and reprice it from the store.
+    for (const asset of options) {
+      const selected = selectedAssets.find((item) => item.type === asset.type && item.id === asset.id);
+      if (!selected) continue;
       if (asset.type === "luxury") {
         newOwnedLuxury = newOwnedLuxury.filter((id) => id !== asset.id);
         totalLiquidated += asset.currentValue;
@@ -3799,27 +3699,30 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       } else {
         const currentQty = newHoldings[asset.id] || 0;
         const price = prices[asset.id] || 0;
-        const qtyToSell = Math.min(asset.quantity, currentQty);
+        const qtyToSell = Math.min(selected.quantity, currentQty);
+        if (!validOrder(asset.id, qtyToSell, price)) continue;
+        const sale = quoteSale(currentQty, qtyToSell, price, newCostBasis[asset.id]);
         const remQty = Math.round((currentQty - qtyToSell) * 1000) / 1000;
         newHoldings[asset.id] = remQty;
-        totalLiquidated += qtyToSell * price;
+        totalLiquidated += sale.value;
 
         if (remQty <= 0) {
           delete newHoldings[asset.id];
           delete newCostBasis[asset.id];
         } else if (newCostBasis[asset.id] && currentQty > 0) {
           newCostBasis[asset.id] = {
-            totalCost: newCostBasis[asset.id].totalCost * (remQty / currentQty),
+            totalCost: sale.remainingCost,
             totalQty: remQty,
           };
         }
       }
-    });
+    }
 
+    const cashAfterSale = roundMoney(cash + totalLiquidated);
     if (pendingLiquidation.reason === "startup_investment") {
-      const cashAfterSale = cash + totalLiquidated;
+      if (getAvailableCash({ cash: cashAfterSale, shortPositions: newShortPositions }) < amountNeeded) return;
       set({
-        cash: Math.round(cashAfterSale * 100) / 100,
+        cash: cashAfterSale,
         holdings: newHoldings,
         costBasis: newCostBasis,
         ownedLifestyle: newOwnedLifestyle,
@@ -3832,7 +3735,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       get().investInStartup(amountNeeded);
     } else {
       const previousDayNetWorth = get().getNetWorth();
-      const rawCash = cash + totalLiquidated - amountNeeded;
+      const rawCash = roundMoney(cashAfterSale - amountNeeded);
       const nextCash = rawCash < 0 ? 0 : Math.round(rawCash * 100) / 100;
       const nextDebt =
         rawCash < 0
@@ -3857,14 +3760,8 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       });
 
       if (pendingLiquidation.skipNextDayOnResolve) {
-        const nw = get().getNetWorth();
-        const c = get().cash;
-        if (
-          nw < 0 &&
-          c <= 0 &&
-          !Object.values(newHoldings).some((qty) => qty > 0) &&
-          !get().pendingGameOver
-        ) {
+        const { netWorth: nw, liquidAssets } = getBalances(get());
+        if (nw < 0 && liquidAssets <= 0 && !get().pendingGameOver) {
           set({ pendingGameOver: { reason: "BANKRUPT", netWorth: nw } });
         }
         return;
@@ -4379,10 +4276,10 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
   getTotalDebt: () => {
     const { leveragedPositions, creditCardDebt } = get();
     const leverageDebt = leveragedPositions.reduce(
-      (sum, pos) => sum + pos.debtAmount,
+      (sum, pos) => sum + roundMoney(pos.debtAmount),
       0,
     );
-    return leverageDebt + creditCardDebt;
+    return roundMoney(leverageDebt + creditCardDebt);
   },
 
   getPortfolioValue: () => getBalances(get()).portfolio,
@@ -4424,12 +4321,11 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
   setCreditCardDebt: (newDebt: number) => {
     if (get().pendingGameOver) return;
     const { cash, creditCardDebt } = get();
-    const roundedDebt = Math.max(0, Math.round(newDebt * 100) / 100);
-    const repayAmount = creditCardDebt - roundedDebt;
-
+    const repayAmount = Math.min(getAvailableCash(get()), creditCardDebt, roundMoney(creditCardDebt - newDebt));
+    if (repayAmount <= 0) return;
     set({
-      creditCardDebt: roundedDebt,
-      cash: Math.max(0, Math.round((cash - repayAmount) * 100) / 100),
+      creditCardDebt: roundMoney(creditCardDebt - repayAmount),
+      cash: roundMoney(cash - repayAmount),
     });
   },
 

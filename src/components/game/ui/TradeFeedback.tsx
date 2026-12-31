@@ -6,6 +6,7 @@ import { useGame } from '@/hooks/useGame'
 
 export function TradeFeedback() {
   const {
+    selectedAsset,
     activeBuyMessage,
     clearBuyMessage,
     activeSellToast,
@@ -24,6 +25,11 @@ export function TradeFeedback() {
     if (day === 1) toast.dismiss()
     else toast.dismiss('trade')
   }, [day])
+
+  // Reopening a ticket quickly shouldn't leave the previous receipt over its quote.
+  useEffect(() => {
+    if (selectedAsset) toast.dismiss('trade')
+  }, [selectedAsset])
 
   useEffect(() => {
     if (activeBuyMessage) {

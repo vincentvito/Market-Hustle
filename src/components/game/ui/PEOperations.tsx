@@ -1,5 +1,6 @@
 'use client'
 
+import { getAvailableCash } from '@/lib/game/portfolio'
 import { useGame } from '@/hooks/useGame'
 import { getPEAbilities } from '@/lib/game/lifestyleAssets'
 import type { LifestyleAsset } from '@/lib/game/types'
@@ -12,7 +13,8 @@ interface PEOperationsProps {
 }
 
 export function PEOperations({ asset, view }: PEOperationsProps) {
-  const { cash, executePEAbility, canExecutePEAbility, getPEAbilityStatus } = useGame()
+  const cash = useGame(getAvailableCash)
+  const { executePEAbility, canExecutePEAbility, getPEAbilityStatus } = useGame()
   const abilities = getPEAbilities(asset.id)
   if (!abilities.length) return null
 
