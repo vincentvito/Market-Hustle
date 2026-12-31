@@ -155,20 +155,17 @@ export function PortfolioOverlay({ onSelectAsset, onSelectLifestyle, onSelectLux
           ))}
         </Group>
 
-        <Group title="Margin" count={leveragedPositions.length} label="Gain / loss on cash down">
+        <Group title="Margin" count={leveragedPositions.length} label="Gain / loss">
           {leveragedPositions.map(pos => {
             const asset = ASSETS.find(a => a.id === pos.assetId)
             if (!asset) return null
             const result = quoteMargin(pos, prices[pos.assetId])
-            const { downPayment, debtAmount, equity } = result
+            const { equity } = result
             return (
               <Holding key={pos.id} sprite={asset.id} name={asset.name} badge={pos.leverage + '× margin'}
-                detail={<>{pos.qty.toLocaleString('en-US')} at {formatTradeAmount(pos.entryPrice)}<br />
-                  {formatTradeAmount(downPayment)} down<br />Debt {formatTradeAmount(debtAmount)}</>}
+                detail={<>{pos.qty.toLocaleString('en-US')} at {formatTradeAmount(pos.entryPrice)}</>}
                 value={<PositionResult {...result} />}
-                result={equity < 0
-                  ? <span className="play-danger">{formatTradeAmount(-equity)} due on close</span>
-                  : <span>{formatTradeAmount(equity)} back on close</span>}
+                result={equity < 0 && <span className="play-danger">{formatTradeAmount(-equity)} due on close</span>}
                 onOpen={() => onSelectAsset(asset.id, pos.id)} />
             )
           })}

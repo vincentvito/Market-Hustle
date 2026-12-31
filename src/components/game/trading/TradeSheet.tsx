@@ -126,7 +126,7 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
   const position = positions[index]
   const loan = position && 'leverage' in position ? quoteMargin(position, price) : null
   const result = position && 'cashReceived' in position ? quoteShort(position, price) : loan
-  const settlement = loan && settleMargin(game.cash, loan.equity)
+  const settlement = loan && loan.equity < 0 ? settleMargin(game.cash, loan.equity) : null
   const cannotCover = !!result && !loan && result.profitLoss < -game.cash
   const selectedPosition = useRef<HTMLLIElement>(null)
   useLayoutEffect(() => {
@@ -165,15 +165,10 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
                   {formatTradeResult(result.profitLoss)} <span>({formatTradeReturn(result.profitLossPct)})</span>
                 </div>
                 {loan && settlement && (
-                  <>
-                    <div>Down&nbsp;{money(loan.downPayment)} · Debt&nbsp;{money(loan.debtAmount)}</div>
-                    <div className={loan.equity < 0 ? 'play-danger' : 'text-mh-text-bright'}>
-                      {loan.equity < 0
-                        ? `${money(-loan.equity)} due on close`
-                        : `${money(loan.equity)} back on close`}
-                      {settlement.addedDebt > 0 && <div>{money(settlement.addedDebt)} goes on card</div>}
-                    </div>
-                  </>
+                  <div className="play-danger">
+                    {money(-loan.equity)} due on close
+                    {settlement.addedDebt > 0 && <div>{money(settlement.addedDebt)} goes on card</div>}
+                  </div>
                 )}
                 {cannotCover && <div className="play-danger">Insufficient cash to cover</div>}
               </div>

@@ -478,7 +478,12 @@ test('Pro trades respect short collateral and focus the selected portfolio posit
   for (const action of ['Cover', 'Close position']) {
     await page.getByRole('button', { name: /^Portfolio/i }).click()
     const portfolio = page.locator('.play-portfolio')
-    await portfolio.getByRole('button', { name: action === 'Cover' ? /Cover/i : /5× margin/i }).click()
+    const holding = portfolio.getByRole('button', { name: action === 'Cover' ? /Cover/i : /5× margin/i })
+    if (action === 'Close position') {
+      await expect(holding).toContainText('Break even')
+      await expect(holding).not.toContainText(/down|debt|back on close/i)
+    }
+    await holding.click()
     const row = ticket.getByRole('listitem').filter({ has: page.getByRole('button', { name: action }) })
     await expect(row).toBeFocused()
     await expect(row).toContainText('+0.0%')
@@ -510,6 +515,8 @@ test('opening an asset keeps the selected margin exit and both orders in view', 
   }
   await asset.click()
   await expect(position).toContainText('5× margin')
+  await expect(position).toContainText('Break even (+0.0%)')
+  await expect(position).not.toContainText(/down|debt|back on close/i)
   await ticket.getByRole('button', { name: 'Next position' }).click()
   await expect(position).toContainText('10× margin')
   await expect(position).toContainText('2/2')
@@ -692,6 +699,7 @@ test('margin shows the full loss beside Close and regular Sell quotes only the s
   await margin.click()
   await expect(row).toBeFocused()
   await expect(row).toContainText('−$14,000 loss (−140.0%)')
+  await expect(row).not.toContainText(/down|debt|back on close/i)
   await expect(row).toContainText('$4,000 due on close')
   await expect(row).toContainText('$4,000 goes on card')
   await expect(close).toBeInViewport({ ratio: 1 })
