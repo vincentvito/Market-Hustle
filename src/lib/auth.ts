@@ -1,5 +1,7 @@
 import { betterAuth } from 'better-auth'
+import { createAuthEndpoint } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { setSessionCookie } from 'better-auth/cookies'
 import { emailOTP, magicLink } from 'better-auth/plugins'
 import { headers } from 'next/headers'
 import { getDb } from '@/db'
@@ -14,6 +16,46 @@ export interface SessionUser {
 }
 
 const authCache = new WeakMap<object, Map<string, ReturnType<typeof createAuthInstance>>>()
+
+function guestCheckoutSessionPlugin() {
+  return {
+    id: 'guest-checkout-session',
+    endpoints: {
+      createGuestCheckoutSession: createAuthEndpoint(
+        '/stripe/create-guest-session',
+        {
+          method: 'POST',
+          metadata: { SERVER_ONLY: true },
+          body: {
+            '~standard': {
+              version: 1 as const,
+              vendor: 'market-hustle',
+              validate(value: unknown) {
+                if (
+                  value &&
+                  typeof value === 'object' &&
+                  typeof (value as { userId?: unknown }).userId === 'string' &&
+                  (value as { userId: string }).userId.length > 0
+                ) {
+                  return { value: { userId: (value as { userId: string }).userId } }
+                }
+                return { issues: [{ message: 'userId is required' }] }
+              },
+            },
+          },
+        },
+        async (ctx) => {
+          const { userId } = ctx.body as { userId: string }
+          const user = await ctx.context.internalAdapter.findUserById(userId)
+          if (!user) throw new Error('User not found')
+          const session = await ctx.context.internalAdapter.createSession(user.id)
+          await setSessionCookie(ctx, { session, user })
+          return ctx.json({ userId: user.id })
+        }
+      ),
+    },
+  }
+}
 
 function createAuthInstance(
   db: ReturnType<typeof getDb>,
@@ -67,6 +109,7 @@ function createAuthInstance(
           await sendProWelcomeEmail(email, url)
         },
       }),
+      guestCheckoutSessionPlugin(),
     ],
     trustedOrigins: [
       'https://markethustle.game',
@@ -99,6 +142,22 @@ export function getAuth() {
     byKey.set(cacheKey, cached)
   }
   return cached
+}
+
+export async function issueGuestCheckoutSessionCookies(
+  userId: string,
+  requestHeaders: Headers
+): Promise<string[]> {
+  const { headers } = await getAuth().api.createGuestCheckoutSession({
+    body: { userId },
+    headers: requestHeaders,
+    returnHeaders: true,
+  })
+  if (typeof headers.getSetCookie === 'function') {
+    return headers.getSetCookie()
+  }
+  const raw = headers.get('set-cookie')
+  return raw ? [raw] : []
 }
 
 export async function getSessionUser(request?: Request): Promise<SessionUser | null> {

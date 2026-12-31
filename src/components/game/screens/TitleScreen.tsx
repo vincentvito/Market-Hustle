@@ -72,7 +72,7 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume, on
   const [worstLeaderboard, setWorstLeaderboard] = useState<LeaderboardEntry[]>(initialLeaderboards?.worst ?? [])
   const [leaderboardDuration, setLeaderboardDuration] = useState<30 | 45 | 60>(30)
   const [leaderboardLoading, setLeaderboardLoading] = useState(false)
-  const [authReason, setAuthReason] = useState<'login' | 'upgrade' | null>(null)
+  const [showAuthModal, setShowAuthModal] = useState(false)
   const [showUpgrade, setShowUpgrade] = useState(false)
   const { checkout, loading: checkoutLoading, error: checkoutError } = useStripeCheckout()
   const userTier = useGame(state => state.userTier)
@@ -257,7 +257,7 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume, on
               {!user && (
                 <>
                   <span aria-hidden="true" className="text-teal-300">•</span>
-                  <button className="arcade-signin" aria-haspopup="dialog" disabled={!ready || starting} onClick={() => setAuthReason('login')}>SIGN IN</button>
+                  <button className="arcade-signin" aria-haspopup="dialog" disabled={!ready || starting} onClick={() => setShowAuthModal(true)}>SIGN IN</button>
                 </>
               )}
             </div>
@@ -307,7 +307,7 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume, on
             ) : user ? (
               <p className="menu-muted">Choose your username to create or join a room.</p>
             ) : (
-              <button className="arcade-key" onClick={() => setAuthReason('login')}>Sign in to create or join</button>
+              <button className="arcade-key" onClick={() => setShowAuthModal(true)}>Sign in to create or join</button>
             )}
           </div>
         </ArcadeDialog>
@@ -359,18 +359,13 @@ export function TitleScreen({ initialLeaderboards, ready, savedDay, onResume, on
         <ProUpgradeDialog
           isOpen={showUpgrade}
           onClose={() => setShowUpgrade(false)}
-          onCheckout={user ? checkout : () => {
-            setShowUpgrade(false)
-            setAuthReason('upgrade')
-          }}
-          requiresLogin={!user}
+          onCheckout={checkout}
           isWin={false}
           loading={checkoutLoading}
           error={checkoutError}
         />
       )}
-      <AuthModal isOpen={!!authReason} onClose={() => setAuthReason(null)}
-        onVerified={authReason === 'upgrade' ? checkout : undefined} />
+      <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
     </>
   )
 }

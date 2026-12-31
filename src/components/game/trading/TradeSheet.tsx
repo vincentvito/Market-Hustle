@@ -12,7 +12,6 @@ import { CandlestickChart } from '../charts/CandlestickChart'
 import { GameDialog } from '../ui/ArcadePanel'
 import { AssetSprite } from '../ui/AssetSprite'
 import { ProUpgradeDialog } from '../ui/ProUpgradeDialog'
-import { AuthModal } from '@/components/auth/AuthModal'
 import type { Asset, LeverageLevel } from '@/lib/game/types'
 
 interface TradeSheetProps {
@@ -65,19 +64,9 @@ function OrderSize({ side, max, ticks, scale, onChange }: {
 
 export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
   const game = useGame()
-  const { isPro, isLoggedIn } = useUserDetails()
+  const { isPro } = useUserDetails()
   const { checkout, loading: checkoutLoading, error: checkoutError } = useStripeCheckout()
   const [showUpgradeDialog, setShowUpgradeDialog] = useState(false)
-  const [showAuthModal, setShowAuthModal] = useState(false)
-
-  function handleCheckout() {
-    if (!isLoggedIn) {
-      setShowUpgradeDialog(false)
-      setShowAuthModal(true)
-      return
-    }
-    checkout()
-  }
 
   const [multiplier, setMultiplier] = useState<LeverageLevel>(1)
   const [shortMode, setShortMode] = useState(false)
@@ -258,13 +247,11 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
       <ProUpgradeDialog
         isOpen={showUpgradeDialog}
         onClose={() => setShowUpgradeDialog(false)}
-        onCheckout={handleCheckout}
-        requiresLogin={!isLoggedIn}
+        onCheckout={checkout}
         isWin={false}
         loading={checkoutLoading}
         error={checkoutError}
       />
-      <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} onVerified={checkout} />
     </>
   )
 }

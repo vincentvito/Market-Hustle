@@ -125,7 +125,7 @@ export function SettingsPanel({ inGame, onSave, saveFailed }: SettingsProps) {
   const [tab, setTab] = useState<typeof tabs[number]>(tabs[0])
   const [userStats] = useState(loadUserState)
   const [showHelp, setShowHelp] = useState(false)
-  const [authReason, setAuthReason] = useState<'login' | 'upgrade' | null>(null)
+  const [showAuthModal, setShowAuthModal] = useState(false)
   const [showUpgrade, setShowUpgrade] = useState(false)
 
   const handleDurationChange = (duration: 30 | 45 | 60) => {
@@ -227,7 +227,7 @@ export function SettingsPanel({ inGame, onSave, saveFailed }: SettingsProps) {
             ) : (
               <>
                 <p className="menu-lead">Sign in to sync your stats across devices, join rooms and appear on the leaderboards.</p>
-                <button className="arcade-key" onClick={() => setAuthReason('login')}>Sign in / Sign up</button>
+                <button className="arcade-key" onClick={() => setShowAuthModal(true)}>Sign in / Sign up</button>
               </>
             )}
             <button className={user || authLoading ? 'arcade-key' : 'arcade-frame menu-secondary'} onClick={() => setShowSettings(false)}>Done</button>
@@ -239,20 +239,15 @@ export function SettingsPanel({ inGame, onSave, saveFailed }: SettingsProps) {
         <ProUpgradeDialog
           isOpen={showUpgrade}
           onClose={() => setShowUpgrade(false)}
-          onCheckout={user ? checkout : () => {
-            setShowUpgrade(false)
-            setAuthReason('upgrade')
-          }}
-          requiresLogin={!user}
+          onCheckout={checkout}
           isWin={false}
           loading={checkoutLoading}
           error={checkoutError}
         />
       )}
       <AuthModal
-        isOpen={!!authReason}
-        onClose={() => setAuthReason(null)}
-        onVerified={authReason === 'upgrade' ? checkout : undefined}
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
       />
     </>
   )

@@ -39,6 +39,7 @@ interface AuthContextType {
   sendOtp: (email: string) => Promise<{ error: Error | null }>
   verifyOtp: (email: string, token: string) => Promise<{ error: Error | null }>
   signOut: () => Promise<void>
+  refreshSession: (shouldMigrate?: boolean) => Promise<AuthUser | null>
   refreshProfile: () => Promise<Profile | null>
   updateSettings: (settings: { duration: number }) => Promise<void>
   migrateLocalStats: () => Promise<void>
@@ -55,6 +56,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [profileLoading, setProfileLoading] = useState(false)
   const cancelledRef = useRef(false)
+  const userRef = useRef<AuthUser | null>(null)
+  userRef.current = user
 
   const fetchProfile = useCallback(async (): Promise<Profile | null> => {
     try {
@@ -150,13 +153,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [fetchProfile, migrateLocalStats])
 
   const refreshProfile = useCallback(async (): Promise<Profile | null> => {
-    if (!user) return null
+    if (!userRef.current) return null
     const profileData = await fetchProfile()
     if (profileData) {
       setProfile(profileData)
     }
     return profileData
-  }, [user, fetchProfile])
+  }, [fetchProfile])
+
+  const refreshSession = useCallback(async (shouldMigrate = false): Promise<AuthUser | null> => {
+    try {
+      const res = await authClient.getSession()
+      const data = res?.data
+      const signedInUser = (data?.user as AuthUser | undefined) ?? null
+      userRef.current = signedInUser
+      setSession(data?.session ?? null)
+      setUser(signedInUser)
+
+      if (signedInUser) {
+        if (shouldMigrate) {
+          import('@/lib/posthog').then(({ getPostHogClient, capture }) => {
+            const ph = getPostHogClient()
+            ph?.identify(signedInUser.id, { email: signedInUser.email })
+            capture('auth_signed_in')
+          })
+        }
+        await loadProfile(Boolean(shouldMigrate))
+      } else {
+        setProfile(null)
+      }
+      return signedInUser
+    } catch {
+      return null
+    }
+  }, [loadProfile])
 
   useEffect(() => {
     cancelledRef.current = false
@@ -166,17 +196,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .then(async (res) => {
         if (cancelledRef.current) return
         const data = res?.data
+        const signedInUser = (data?.user as AuthUser | undefined) ?? null
+        userRef.current = signedInUser
         setSession(data?.session ?? null)
-        setUser((data?.user as AuthUser | undefined) ?? null)
+        setUser(signedInUser)
 
         // Keep Play and Upgrade gated until the returning player's tier is known.
-        if (data?.user) {
+        if (signedInUser) {
           await loadProfile(false)
         }
         if (!cancelledRef.current) setLoading(false)
       })
       .catch(() => {
         if (!cancelledRef.current) {
+          userRef.current = null
           setSession(null)
           setUser(null)
           setLoading(false)
@@ -207,6 +240,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const signedInUser = (data?.user as AuthUser | undefined) ?? null
     if (!signedInUser) return { error: new Error('Sign-in failed. Please try again.') }
+    userRef.current = signedInUser
     setUser(signedInUser)
     setSession(data ?? null)
 
@@ -226,6 +260,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       getPostHogClient()?.reset()
     })
     await authClient.signOut().catch(() => {})
+    userRef.current = null
     setUser(null)
     setSession(null)
     setProfile(null)
@@ -318,6 +353,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         sendOtp,
         verifyOtp,
         signOut,
+        refreshSession,
         refreshProfile,
         updateSettings,
         migrateLocalStats,

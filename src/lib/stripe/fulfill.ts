@@ -1,11 +1,15 @@
 import type Stripe from 'stripe'
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, gt, isNull, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { profiles, subscriptions, users } from '@/db/schema'
+import { profiles, subscriptions, users, verifications } from '@/db/schema'
 import { getAuth } from '@/lib/auth'
 import { MARKET_HUSTLE_PROJECT } from './server'
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function stripeProvisionedIdentifier(sessionId: string): string {
+  return `stripe-provisioned:${sessionId}`
+}
 
 export function isMarketHustleSession(session: Stripe.Checkout.Session): boolean {
   return session.metadata?.project === MARKET_HUSTLE_PROJECT
@@ -15,7 +19,9 @@ export interface FulfillCheckoutResult {
   status: 'fulfilled' | 'pending' | 'ignored'
   userId?: string
   isNewUser?: boolean
+  provisionedForSession?: boolean
   customerEmail?: string | null
+  customerName?: string | null
 }
 
 async function authUserExists(userId: string): Promise<boolean> {
@@ -66,9 +72,11 @@ export async function fulfillCheckoutSession(
       : session.payment_intent?.id ?? null
   const customerEmail =
     (session.customer_details?.email || session.customer_email || '').trim().toLowerCase() || null
+  const customerName = (session.customer_details?.name || '').trim() || null
 
   let finalUserId: string | null = null
   let isNewUser = false
+  let provisionedForSession = false
 
   if (UUID_RE.test(rawUserId)) {
     if (await authUserExists(rawUserId)) {
@@ -85,6 +93,20 @@ export async function fulfillCheckoutSession(
 
     if (existingId) {
       finalUserId = existingId
+      const [marker] = await db
+        .select({ id: verifications.id })
+        .from(verifications)
+        .where(
+          and(
+            eq(verifications.identifier, stripeProvisionedIdentifier(session.id)),
+            eq(verifications.value, existingId),
+            gt(verifications.expiresAt, new Date())
+          )
+        )
+        .limit(1)
+      if (marker) {
+        provisionedForSession = true
+      }
     } else {
       const now = new Date()
       const newUserId = crypto.randomUUID()
@@ -92,7 +114,7 @@ export async function fulfillCheckoutSession(
         .insert(users)
         .values({
           id: newUserId,
-          name: customerEmail.split('@')[0] || 'trader',
+          name: customerName || customerEmail.split('@')[0] || 'trader',
           email: customerEmail,
           emailVerified: false,
           createdAt: now,
@@ -106,6 +128,17 @@ export async function fulfillCheckoutSession(
       }
       isNewUser = resolvedId === newUserId
       finalUserId = resolvedId
+      if (isNewUser) {
+        provisionedForSession = true
+        await db.insert(verifications).values({
+          id: crypto.randomUUID(),
+          identifier: stripeProvisionedIdentifier(session.id),
+          value: finalUserId,
+          expiresAt: new Date(now.getTime() + 60 * 60 * 1000),
+          createdAt: now,
+          updatedAt: now,
+        })
+      }
     }
   }
 
@@ -135,7 +168,14 @@ export async function fulfillCheckoutSession(
           requestedUserId: finalUserId,
         })
       )
-      return { status: 'fulfilled', userId: existingPi.userId, isNewUser: false, customerEmail }
+      return {
+        status: 'fulfilled',
+        userId: existingPi.userId,
+        isNewUser: false,
+        provisionedForSession: false,
+        customerEmail,
+        customerName,
+      }
     }
   }
 
@@ -185,7 +225,41 @@ export async function fulfillCheckoutSession(
     })
   )
 
-  return { status: 'fulfilled', userId: finalUserId, isNewUser, customerEmail }
+  return {
+    status: 'fulfilled',
+    userId: finalUserId,
+    isNewUser,
+    provisionedForSession,
+    customerEmail,
+    customerName,
+  }
+}
+
+export async function consumeStripeProvisionedMarker(
+  sessionId: string,
+  userId: string
+): Promise<boolean> {
+  const identifier = stripeProvisionedIdentifier(sessionId)
+  const [userRow] = await db
+    .select({ emailVerified: users.emailVerified })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1)
+  const [markerRow] = await db
+    .select({ id: verifications.id })
+    .from(verifications)
+    .where(
+      and(
+        eq(verifications.identifier, identifier),
+        eq(verifications.value, userId),
+        gt(verifications.expiresAt, new Date())
+      )
+    )
+    .limit(1)
+  await db
+    .delete(verifications)
+    .where(and(eq(verifications.identifier, identifier), eq(verifications.value, userId)))
+  return Boolean(userRow && !userRow.emailVerified && markerRow)
 }
 
 export async function reverseProAccess({

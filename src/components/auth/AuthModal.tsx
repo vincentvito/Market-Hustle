@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArcadeDialog } from '@/components/game/ui/ArcadePanel'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -8,14 +8,16 @@ interface AuthModalProps {
   isOpen: boolean
   onClose: () => void
   onVerified?: () => void
+  initialEmail?: string
+  autoSendOtp?: boolean
 }
 
 export function AuthModal({ isOpen, ...props }: AuthModalProps) {
   return isOpen ? <SignInForm {...props} /> : null
 }
 
-function SignInForm({ onClose, onVerified }: Omit<AuthModalProps, 'isOpen'>) {
-  const [email, setEmail] = useState('')
+function SignInForm({ onClose, onVerified, initialEmail, autoSendOtp }: Omit<AuthModalProps, 'isOpen'>) {
+  const [email, setEmail] = useState(initialEmail ?? '')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [otpSent, setOtpSent] = useState(false)
@@ -29,6 +31,29 @@ function SignInForm({ onClose, onVerified }: Omit<AuthModalProps, 'isOpen'>) {
     active.current = true
     return () => { active.current = false }
   }, [])
+
+  const autoSentRef = useRef(false)
+  useEffect(() => {
+    if (!autoSendOtp || !initialEmail || autoSentRef.current) return
+    autoSentRef.current = true
+    setLoading(true)
+    setError(null)
+    sendOtp(initialEmail)
+      .then(({ error: sendError }) => {
+        if (!active.current) return
+        if (sendError) {
+          setError(sendError.message)
+        } else {
+          setOtpSent(true)
+        }
+      })
+      .catch(() => {
+        if (active.current) setError('An unexpected error occurred')
+      })
+      .finally(() => {
+        if (active.current) setLoading(false)
+      })
+  }, [autoSendOtp, initialEmail, sendOtp])
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault()

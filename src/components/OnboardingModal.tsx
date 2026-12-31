@@ -2,15 +2,32 @@
 
 import { ArcadeDialog } from './game/ui/ArcadePanel'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { suggestUsernameCandidate } from '@/lib/usernames'
 
-export function OnboardingModal() {
+interface OnboardingModalProps {
+  suppressed?: boolean
+}
+
+export function OnboardingModal({ suppressed = false }: OnboardingModalProps) {
   const pathname = usePathname()
-  const { needsOnboarding, loading, refreshProfile } = useAuth()
+  const { user, needsOnboarding, loading, refreshProfile } = useAuth()
   const [input, setInput] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const prefilledRef = useRef(false)
+
+  useEffect(() => {
+    if (!needsOnboarding || prefilledRef.current || input) return
+    prefilledRef.current = true
+    const suggested = suggestUsernameCandidate(
+      typeof window !== 'undefined' ? localStorage.getItem('mh_username') : null,
+      user?.name,
+      user?.email
+    )
+    if (suggested) setInput(suggested)
+  }, [needsOnboarding, input, user?.name, user?.email])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInput(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 15))
@@ -53,7 +70,7 @@ export function OnboardingModal() {
     }
   }
 
-  if (loading || !needsOnboarding || pathname === '/onboarding') return null
+  if (suppressed || loading || !needsOnboarding || pathname === '/onboarding') return null
 
   return (
     <ArcadeDialog art="profile" title="Choose a username">

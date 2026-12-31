@@ -1,10 +1,11 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { isMarketHustleSession } from '../src/lib/stripe/fulfill'
 import { stripeCryptoProvider } from '../src/lib/stripe/server'
 import { rateLimit } from '../src/lib/rate-limit'
-import { validateUsername } from '../src/lib/usernames'
+import { suggestUsernameCandidate, validateUsername } from '../src/lib/usernames'
 
 function sanitizeReturnPath(rawNext: string | null | undefined): string {
   const value = rawNext || '/'
@@ -149,5 +150,49 @@ describe('validateUsername', () => {
     assert.equal(validateUsername('bad name').valid, false)
     assert.equal(validateUsername('').valid, false)
     assert.equal(validateUsername(null).valid, false)
+  })
+})
+
+describe('suggestUsernameCandidate', () => {
+  it('prefers saved guest username over Stripe name and email', () => {
+    assert.equal(
+      suggestUsernameCandidate('guest_pro', 'Jane Doe', 'jane.doe@example.com'),
+      'guest_pro'
+    )
+  })
+
+  it('normalizes Stripe customer names and strips email plus tags', () => {
+    assert.equal(suggestUsernameCandidate(null, 'Jane Doe', 'other@example.com'), 'jane_doe')
+    assert.equal(
+      suggestUsernameCandidate(undefined, null, 'matteo.vitali+pro@gmail.com'),
+      'matteo_vitali'
+    )
+  })
+
+  it('skips reserved or too-short candidates and truncates long handles cleanly', () => {
+    assert.equal(suggestUsernameCandidate('admin', 'ab', 'good_handle@example.com'), 'good_handle')
+    assert.equal(suggestUsernameCandidate('admin', 'ab'), '')
+    assert.equal(suggestUsernameCandidate('abcdefghijklmno_extra'), 'abcdefghijklmno')
+    assert.equal(suggestUsernameCandidate('abcdef_ghijklmn_op'), 'abcdef_ghijklmn')
+    assert.equal(suggestUsernameCandidate('abc_def_ghijkl_mn'), 'abc_def_ghijkl')
+  })
+})
+
+describe('verify-session cookie ordering', () => {
+  it('preserves both cleared checkout nonce and appended session cookies', () => {
+    const response = NextResponse.json({ ok: true })
+    response.cookies.set('mh_checkout_nonce', '', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: true,
+      path: '/',
+      maxAge: 0,
+    })
+    response.headers.append('set-cookie', '__Secure-mh.session_token=tok.sig; Path=/; HttpOnly; SameSite=Lax; Secure')
+
+    const cookies = response.headers.getSetCookie()
+    assert.equal(cookies.length, 2)
+    assert.ok(cookies.some((c) => c.startsWith('mh_checkout_nonce=;') && c.includes('Max-Age=0')))
+    assert.ok(cookies.some((c) => c.startsWith('__Secure-mh.session_token=tok.sig;')))
   })
 })

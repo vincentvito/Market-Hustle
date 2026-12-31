@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useEffect, useCallback, Suspense } from 'react'
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArcadePage } from '@/components/game/ui/ArcadePanel'
 import { useAuth } from '@/contexts/AuthContext'
 import { loadUserState, saveUserState, markAsRegistered } from '@/lib/game/persistence'
+import { suggestUsernameCandidate } from '@/lib/usernames'
 
 function OnboardingContent() {
   const router = useRouter()
@@ -16,6 +17,18 @@ function OnboardingContent() {
   const [checking, setChecking] = useState(false)
   const [available, setAvailable] = useState<boolean | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const prefilledRef = useRef(false)
+
+  useEffect(() => {
+    if (!user || profile?.username || prefilledRef.current || username) return
+    prefilledRef.current = true
+    const suggested = suggestUsernameCandidate(
+      typeof window !== 'undefined' ? localStorage.getItem('mh_username') : null,
+      user.name,
+      user.email
+    )
+    if (suggested) setUsername(suggested)
+  }, [user, profile?.username, username])
 
   // Local stats preview
   const [localStats, setLocalStats] = useState<{

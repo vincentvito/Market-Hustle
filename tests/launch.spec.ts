@@ -359,26 +359,125 @@ test('Settings tutorial replay shows a visible stock quote and restores the prev
   expect(calls.starts).toBe(1)
 })
 
-for (const cancel of [true, false]) {
-  test(cancel ? 'cancelled upgrade cannot trigger checkout on normal login' : 'upgrade sign-in still starts one checkout', async ({ page }) => {
-    const calls = await setup(page)
-    await page.getByText('UPGRADE', { exact: true }).click()
-    await page.getByText('Sign in to upgrade').click()
-    if (cancel) {
-      await page.getByLabel('Email', { exact: true }).waitFor()
-      await page.keyboard.press('Escape')
-      await page.getByText('SIGN IN', { exact: true }).click()
-    }
-    await page.locator('input[type=email]').fill(user.email)
-    await page.getByText('Send verification code').click()
-    await page.locator('.menu-code').fill('123456')
-    await page.getByText('Verify code').click()
-    await expect(page.locator('.arcade-account')).toContainText(profile.username)
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    if (!cancel) await expect.poll(() => calls.checkout).toBe(1)
-    expect(calls.checkout).toBe(cancel ? 0 : 1)
+test('guests can start Stripe checkout without signing in first', async ({ page }) => {
+  const calls = await setup(page)
+  await page.getByText('UPGRADE', { exact: true }).click()
+  await page.getByText('Unlock Pro · $17.99').click()
+  await expect.poll(() => calls.checkout).toBe(1)
+  await expect(page.locator('input[type=email]')).toHaveCount(0)
+})
+
+test('guest checkout auto-signs in new buyers, migrates mid-game save, and pre-fills username', async ({ page }) => {
+  let signedIn = false
+  let tier: 'free' | 'pro' = 'free'
+  let currentUsername: string | null = null
+  const setUsernames: string[] = []
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    localStorage.setItem('mh-intro-seen', 'pixel-arcade-v1')
+    localStorage.setItem('mh-tutorial-seen', '1')
   })
-}
+  await page.route('**/ingest/**', route => route.fulfill({ status: 204 }))
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    const reply = (json: unknown, status = 200) => route.fulfill({ json, status })
+    switch (path) {
+      case '/api/auth/get-session':
+        return reply(signedIn ? { user: { ...user, email: 'jane@example.invalid', name: 'Jane Doe' }, session: { userId: user.id } } : null)
+      case '/api/profile':
+        return reply({ profile: { ...profile, tier, username: currentUsername } })
+      case '/api/game/guest-start':
+        return reply({ allowed: true, success: true, remaining: 2 })
+      case '/api/stripe/verify-session':
+        signedIn = true
+        tier = 'pro'
+        currentUsername = null
+        return reply({
+          ok: true,
+          status: 'fulfilled',
+          unlocked: true,
+          autoSignedIn: true,
+          existingAccount: false,
+          requiresEmailSignIn: false,
+          userId: user.id,
+          email: 'jane@example.invalid',
+          customerName: 'Jane Doe',
+        })
+      case '/api/username/set': {
+        const body = route.request().postDataJSON() as { username: string }
+        setUsernames.push(body.username)
+        currentUsername = body.username
+        return reply({ success: true })
+      }
+      default: return reply({ entries: [] })
+    }
+  })
+
+  await page.goto(url!, { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'arcade')
+  await page.locator('.arcade-menu button').first().click()
+  await page.locator('#tutorial-next-day').click()
+  await expect(page.locator('#tutorial-day-counter')).toHaveText('DAY 2/30')
+
+  await page.goto(`${url!}/?payment=success&session_id=cs_test_123`, { waitUntil: 'domcontentloaded' })
+  const dialog = page.getByRole('dialog', { name: 'Welcome to Pro!' })
+  await expect(dialog).toBeVisible()
+  const usernameInput = dialog.getByLabel('Choose your username')
+  await expect(usernameInput).toHaveValue('jane_doe')
+  await dialog.getByRole('button', { name: 'Confirm & start playing' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(setUsernames).toEqual(['jane_doe'])
+  await expect(page.getByText('UPGRADE', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('SIGN IN', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('RESUME · DAY 2')).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('mh-active-run-v1:guest'))).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('mh-active-run-v1:local-test'))).not.toBeNull()
+})
+
+test('guest checkout for an existing email requires OTP verification instead of auto-signing in', async ({ page }) => {
+  let otpSends = 0
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    localStorage.setItem('mh-intro-seen', 'pixel-arcade-v1')
+    localStorage.setItem('mh-tutorial-seen', '1')
+  })
+  await page.route('**/ingest/**', route => route.fulfill({ status: 204 }))
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    const reply = (json: unknown, status = 200) => route.fulfill({ json, status })
+    switch (path) {
+      case '/api/auth/get-session':
+        return reply(null)
+      case '/api/auth/email-otp/send-verification-otp':
+        otpSends++
+        return reply({ success: true })
+      case '/api/stripe/verify-session':
+        return reply({
+          ok: true,
+          status: 'fulfilled',
+          unlocked: true,
+          autoSignedIn: false,
+          existingAccount: true,
+          requiresEmailSignIn: true,
+          userId: null,
+          email: user.email,
+          customerName: null,
+        })
+      default: return reply({ entries: [] })
+    }
+  })
+
+  await page.goto(`${url!}/?payment=success&session_id=cs_test_existing`, { waitUntil: 'domcontentloaded' })
+  const dialog = page.getByRole('dialog', { name: 'Your Pro upgrade is active' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText(user.email)
+  await expect(page.getByText('SIGN IN', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Send verification code' }).click()
+  const otpDialog = page.getByRole('dialog', { name: 'Enter code' })
+  await expect(otpDialog).toBeVisible()
+  await expect(otpDialog).toContainText(user.email)
+  expect(otpSends).toBe(1)
+})
 
 async function finishGuestGame(page: Page, name?: string, netWorth = 5_000) {
   const calls = await setup(page)
@@ -498,8 +597,7 @@ test('cancelling a trade upgrade and signing in ignores stale checkout flags and
   await page.locator('.arcade-menu button').first().click()
   await page.locator('.arcade-tile').first().click()
   await page.getByRole('button', { name: 'Short', exact: true }).click()
-  await page.getByText('Sign in to upgrade').click()
-  await page.locator('input[type=email]').waitFor()
+  await expect(page.getByText('Unlock Pro · $17.99')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.getByText('SIGN IN', { exact: true }).click()
@@ -590,7 +688,7 @@ test('trade panel keeps both orders visible and sizes fractional holdings indepe
   await expect(sellButton).toBeDisabled()
   await expect(leverage.getByRole('button')).toHaveText(['2×', '5×', '10×'])
   await leverage.getByRole('button', { name: '2×' }).click()
-  await expect(page.getByText('Sign in to upgrade')).toBeVisible()
+  await expect(page.getByText('Unlock Pro · $17.99')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(leverage.getByRole('button', { name: '2×' })).toHaveAttribute('aria-pressed', 'false')
 

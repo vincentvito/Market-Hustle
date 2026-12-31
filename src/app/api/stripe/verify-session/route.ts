@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getStripeServer } from '@/lib/stripe/server'
-import { fulfillCheckoutSession, isMarketHustleSession } from '@/lib/stripe/fulfill'
-import { getSessionUser } from '@/lib/auth'
+import {
+  consumeStripeProvisionedMarker,
+  fulfillCheckoutSession,
+  isMarketHustleSession,
+} from '@/lib/stripe/fulfill'
+import { getSessionUser, issueGuestCheckoutSessionCookies } from '@/lib/auth'
 
 const SESSION_ID_RE = /^cs_(test|live)_[A-Za-z0-9_]+$/
 const CHECKOUT_NONCE_COOKIE = 'mh_checkout_nonce'
@@ -25,6 +29,7 @@ export async function POST(request: NextRequest) {
     const user = await getSessionUser(request)
 
     const ownerId = (session.client_reference_id || session.metadata?.user_id || '').trim()
+    let nonceOk = false
     if (ownerId) {
       if (!user) {
         return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
@@ -39,7 +44,7 @@ export async function POST(request: NextRequest) {
         .trim()
         .toLowerCase()
       const userEmail = (user?.email || '').trim().toLowerCase()
-      const nonceOk = Boolean(cookieNonce && sessionNonce && cookieNonce === sessionNonce)
+      nonceOk = Boolean(cookieNonce && sessionNonce && cookieNonce === sessionNonce)
       const emailOk = Boolean(userEmail && sessionEmail && userEmail === sessionEmail)
       if (!nonceOk && !emailOk) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -48,14 +53,42 @@ export async function POST(request: NextRequest) {
 
     const result = await fulfillCheckoutSession(session)
 
+    let sessionCookies: string[] = []
+    let autoSignedIn = false
+    if (
+      result.status === 'fulfilled' &&
+      !user &&
+      !ownerId &&
+      nonceOk &&
+      result.provisionedForSession &&
+      result.userId
+    ) {
+      const canAutoSignIn = await consumeStripeProvisionedMarker(session.id, result.userId)
+      if (canAutoSignIn) {
+        sessionCookies = await issueGuestCheckoutSessionCookies(result.userId, request.headers)
+        autoSignedIn = sessionCookies.length > 0
+      }
+    }
+
+    const requiresEmailSignIn = !user && !autoSignedIn
+    const existingAccount = Boolean(
+      !user && !ownerId && result.status === 'fulfilled' && !result.provisionedForSession
+    )
+
     const response = NextResponse.json({
       ok: true,
       status: result.status,
       unlocked: result.status === 'fulfilled',
-      requiresEmailSignIn: !user,
+      autoSignedIn,
+      existingAccount,
+      requiresEmailSignIn,
+      userId: autoSignedIn ? (result.userId ?? null) : (user?.id ?? null),
       email: result.customerEmail ?? null,
+      customerName: autoSignedIn ? (result.customerName ?? null) : null,
     })
 
+    // Clear checkout nonce cookie BEFORE appending Better Auth Set-Cookie headers,
+    // because NextResponse.cookies.set() overwrites previously appended set-cookie headers.
     if (result.status === 'fulfilled') {
       response.cookies.set(CHECKOUT_NONCE_COOKIE, '', {
         httpOnly: true,
@@ -64,6 +97,10 @@ export async function POST(request: NextRequest) {
         path: '/',
         maxAge: 0,
       })
+    }
+
+    for (const cookie of sessionCookies) {
+      response.headers.append('set-cookie', cookie)
     }
 
     return response

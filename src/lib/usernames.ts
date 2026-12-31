@@ -34,3 +34,44 @@ export function validateUsername(raw: unknown): UsernameValidationResult {
   }
   return { valid: true, normalized }
 }
+
+function normalizeCandidate(candidate: string): string {
+  return candidate
+    .trim()
+    .toLowerCase()
+    .replace(/[\s.\-]+/g, '_')
+    .replace(/[^a-z0-9_]/g, '')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 15)
+    .replace(/_+$/g, '')
+}
+
+export function suggestUsernameCandidate(...sources: Array<string | null | undefined>): string {
+  for (const raw of sources) {
+    if (!raw || typeof raw !== 'string') continue
+    const trimmed = raw.trim()
+    if (!trimmed) continue
+
+    const candidates: string[] = []
+    if (trimmed.includes('@')) {
+      const localPart = trimmed.split('@')[0] || ''
+      if (localPart.includes('+')) {
+        candidates.push(localPart.split('+')[0] || '')
+      }
+      candidates.push(localPart)
+    } else {
+      candidates.push(trimmed)
+    }
+
+    for (const candidate of candidates) {
+      const cleaned = normalizeCandidate(candidate)
+      const check = validateUsername(cleaned)
+      if (check.valid) {
+        return check.normalized
+      }
+    }
+  }
+
+  return ''
+}

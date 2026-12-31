@@ -9,13 +9,12 @@ interface ProUpgradeDialogProps {
   onCheckout: () => void
   isWin: boolean
   loading?: boolean
-  requiresLogin?: boolean
   error?: string | null
   limitMessage?: string
 }
 
 export function ProUpgradeDialog({
-  isOpen, onClose, onCheckout, isWin, loading, requiresLogin, error, limitMessage,
+  isOpen, onClose, onCheckout, isWin, loading, error, limitMessage,
 }: ProUpgradeDialogProps) {
   if (!isOpen) return null
 
@@ -38,7 +37,7 @@ export function ProUpgradeDialog({
           ))}
         </ul>
         <button className="arcade-key" onClick={onCheckout} disabled={loading}>
-          {loading ? 'Redirecting…' : requiresLogin ? 'Sign in to upgrade' : 'Unlock Pro · $17.99'}
+          {loading ? 'Redirecting…' : 'Unlock Pro · $17.99'}
         </button>
         {error && <p className="menu-error" role="alert">{error}</p>}
         <p className="menu-muted">$17.99 once for lifetime access. No recurring fees.</p>
