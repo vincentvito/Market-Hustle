@@ -50,7 +50,7 @@
   justify-content: center;
   width: 46%;
   min-height: 100%;
-  padding: max(24px, env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom));
+  padding: max(24px, var(--safe-top)) 0 max(16px, var(--safe-bottom)) var(--safe-left);
 }
 
 .arcade-brand {
@@ -160,8 +160,7 @@
     isolation: isolate;
     justify-content: flex-start;
     width: 100%;
-    padding-top: max(3dvh, env(safe-area-inset-top));
-    padding-bottom: max(6px, env(safe-area-inset-bottom));
+    padding: max(3dvh, var(--safe-top)) var(--safe-right) max(6px, var(--safe-bottom)) var(--safe-left);
   }
   .arcade-launch::before {
     content: "";
@@ -193,7 +192,7 @@
   width: 100%;
   max-width: 1152px;
   margin: auto;
-  padding: max(env(safe-area-inset-top), var(--gap)) max(2vw, 8px) max(env(safe-area-inset-bottom), var(--gap));
+  padding: max(var(--safe-top), var(--gap)) max(2vw, 8px, var(--safe-right)) max(var(--safe-bottom), var(--gap)) max(2vw, 8px, var(--safe-left));
   gap: var(--gap);
   background: #020c20ed;
 }
@@ -451,7 +450,7 @@
 
 @media (max-width: 950px) {
   .arcade-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
-  .arcade-game { padding-inline: 8px; }
+  .arcade-game { padding-inline: max(8px, var(--safe-left)) max(8px, var(--safe-right)); }
   .arcade-news { font-size: 30px; }
 }
 @media (max-width: 660px), (max-width: 950px) and (min-height: 561px) {
@@ -469,7 +468,7 @@
     --gap: 6px;
     --actions-height: 56px;
     --news-base: clamp(112px, 15dvh, 134px);
-    padding-inline: 5px;
+    padding-inline: max(5px, var(--safe-left)) max(5px, var(--safe-right));
   }
   .arcade-score-change { padding-right: 0; }
   .arcade-stats { font-size: clamp(19px, 5.5vw, 26px); }

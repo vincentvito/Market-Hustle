@@ -11,11 +11,11 @@ export default function GlobalError({
     <html lang="en" data-theme="arcade">
       <body style={{ backgroundColor: '#030d21', color: '#fff7da', margin: 0 }}>
         <div style={{
-          minHeight: '100vh',
+          minHeight: '100dvh',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '1rem'
+          padding: 'max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px))'
         }}>
           <div style={{ textAlign: 'center' }}>
             <h2 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#ff6074', marginBottom: '1rem' }}>

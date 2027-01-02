@@ -124,7 +124,8 @@ function calculateTooltipPosition(
   tooltipWidth: number,
   tooltipHeight: number,
   containerWidth: number,
-  containerHeight: number
+  containerHeight: number,
+  insets = { top: 16, right: 16, bottom: 16, left: 16 }
 ): TooltipPosition {
   const padding = 12
   const arrowSize = 8
@@ -151,10 +152,9 @@ function calculateTooltipPosition(
       break
   }
 
-  // Clamp to container (fixed positioning is relative to .phone-container due to its transform)
-  const viewportPadding = 16
-  left = Math.max(viewportPadding, Math.min(left, containerWidth - tooltipWidth - viewportPadding))
-  top = Math.max(viewportPadding, Math.min(top, containerHeight - tooltipHeight - viewportPadding))
+  // Clamp to container safe area (fixed positioning is relative to .phone-container due to its transform)
+  left = Math.max(insets.left, Math.min(left, containerWidth - tooltipWidth - insets.right))
+  top = Math.max(insets.top, Math.min(top, containerHeight - tooltipHeight - insets.bottom))
 
   return { top, left, arrowPosition: position }
 }
@@ -252,7 +252,15 @@ export function InteractiveTutorial({ onClose }: { onClose: () => void }) {
 
       const tooltipWidth = Math.min(280, containerWidth - 32)
       const tooltipHeight = tooltipRef.current?.offsetHeight ?? 160
-      const pos = calculateTooltipPosition(rect, step.position, tooltipWidth, tooltipHeight, containerWidth, containerHeight)
+      const gameEl = document.querySelector('.arcade-game')
+      const gameStyle = gameEl ? getComputedStyle(gameEl) : null
+      const insets = {
+        top: Math.max(16, (parseFloat(gameStyle?.paddingTop ?? '') || 0) + 4),
+        right: Math.max(16, (parseFloat(gameStyle?.paddingRight ?? '') || 0) + 4),
+        bottom: Math.max(16, (parseFloat(gameStyle?.paddingBottom ?? '') || 0) + 4),
+        left: Math.max(16, (parseFloat(gameStyle?.paddingLeft ?? '') || 0) + 4),
+      }
+      const pos = calculateTooltipPosition(rect, step.position, tooltipWidth, tooltipHeight, containerWidth, containerHeight, insets)
       setTooltipPos(pos)
     }
   }, [step])

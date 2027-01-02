@@ -37,7 +37,7 @@ export function AchievementToast() {
     <TopLayerHost>
     <div
       className={`
-        fixed top-4 left-1/2 -translate-x-1/2 z-[400]
+        fixed left-1/2 -translate-x-1/2 z-[400]
         play-achievement border-2 border-mh-news
         px-5 py-3 shadow-lg
         transition-all duration-300

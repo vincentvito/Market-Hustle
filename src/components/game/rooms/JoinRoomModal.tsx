@@ -37,7 +37,11 @@ export function JoinRoomModal({ isOpen, onClose, onJoined, initialCode = '' }: J
   }
 
   return (
-    <div className="fixed inset-0 bg-black/80 z-[9999] flex items-center justify-center p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 bg-black/80 z-[9999] flex items-center justify-center p-4"
+      style={{ padding: 'max(1rem, var(--safe-top, 0px)) max(1rem, var(--safe-right, 0px)) max(1rem, var(--safe-bottom, 0px)) max(1rem, var(--safe-left, 0px))' }}
+      onClick={onClose}
+    >
       <div
         className="bg-mh-bg border border-mh-border rounded-lg p-6 max-w-sm w-full"
         onClick={e => e.stopPropagation()}

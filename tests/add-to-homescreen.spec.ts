@@ -42,6 +42,9 @@ test('serves PWA manifest, icons, service worker, and head metadata', async ({ p
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png')
   await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute('content', 'yes')
   await expect(page.locator('meta[name="mobile-web-app-capable"]')).toHaveAttribute('content', 'yes')
+  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'default')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#030d21')
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark')
 })
 
 test('shows iOS Add to Home Screen notification above PLAY on mobile viewports', async ({ browser }) => {
@@ -204,4 +207,233 @@ test('does not show Add to Home Screen notification on desktop', async ({ page }
   await page.goto(url!, { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(700)
   await expect(page.getByRole('region', { name: 'Add to Home Screen' })).toHaveCount(0)
+})
+
+test('renders crisp unblurred HUD, visible notifications, and safe-area-aligned UI across all screens in iOS Home Screen mode', async ({ browser }) => {
+  const context = await browser.newContext({
+    userAgent: IOS_UA,
+    viewport: { width: 390, height: 844 },
+  })
+  const page = await context.newPage()
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
+  })
+  await stubApis(page)
+
+  const setInsets = async (insets: { top: number; right: number; bottom: number; left: number }) => {
+    await page.evaluate(({ top, right, bottom, left }) => {
+      const root = document.documentElement.style
+      root.setProperty('--safe-inset-top', `${top}px`)
+      root.setProperty('--safe-inset-right', `${right}px`)
+      root.setProperty('--safe-inset-bottom', `${bottom}px`)
+      root.setProperty('--safe-inset-left', `${left}px`)
+    }, insets)
+  }
+
+  const checkEdgeBar = async (expectedHeight: number, expectedWidth: number) => {
+    await expect(page.locator('html')).toHaveAttribute('data-standalone', 'true')
+    const info = await page.evaluate(() => {
+      const bar = document.querySelector('.ios-edge-bar')
+      if (!bar) return null
+      const style = getComputedStyle(bar)
+      const rect = bar.getBoundingClientRect()
+      let hasTransformedAncestor = false
+      let p = bar.parentElement
+      while (p) {
+        if (getComputedStyle(p).transform !== 'none') hasTransformedAncestor = true
+        p = p.parentElement
+      }
+      return {
+        parentTag: bar.parentElement?.tagName,
+        position: style.position,
+        display: style.display,
+        bg: style.backgroundColor,
+        pointerEvents: style.pointerEvents,
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+        hasTransformedAncestor,
+      }
+    })
+    expect(info).not.toBeNull()
+    expect(info!.parentTag).toBe('BODY')
+    expect(info!.position).toBe('fixed')
+    expect(info!.display).not.toBe('none')
+    expect(info!.bg).toBe('rgb(3, 13, 33)')
+    expect(info!.pointerEvents).not.toBe('none')
+    expect(info!.top).toBe(0)
+    expect(info!.left).toBe(0)
+    expect(info!.width).toBeCloseTo(expectedWidth, 0)
+    expect(info!.height).toBeGreaterThanOrEqual(12)
+    expect(info!.height).toBeCloseTo(expectedHeight, 0)
+    expect(info!.hasTransformedAncestor).toBe(false)
+  }
+
+  const profiles = [
+    { name: 'default-status-bar', width: 390, height: 844, insets: { top: 0, right: 0, bottom: 34, left: 0 }, edgeHeight: 12 },
+    { name: 'dynamic-island', width: 393, height: 852, insets: { top: 59, right: 0, bottom: 34, left: 0 }, edgeHeight: 59 },
+  ] as const
+
+  for (const profile of profiles) {
+    await page.setViewportSize({ width: profile.width, height: profile.height })
+    await page.goto(url!, { waitUntil: 'domcontentloaded' })
+    await page.evaluate(() => {
+      localStorage.removeItem('mh-intro-seen')
+      localStorage.removeItem('mh-tutorial-seen')
+      localStorage.removeItem('mh-active-run-v1:guest')
+    })
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await setInsets(profile.insets)
+    await checkEdgeBar(profile.edgeHeight, profile.width)
+
+    // Title screen safe areas
+    const brandBox = await page.locator('.arcade-brand').boundingBox()
+    const accountBox = await page.locator('.arcade-account').boundingBox()
+    expect(brandBox!.y, `${profile.name} brand`).toBeGreaterThanOrEqual(profile.edgeHeight)
+    expect(accountBox!.y + accountBox!.height, `${profile.name} account`).toBeLessThanOrEqual(profile.height - profile.insets.bottom + 1)
+
+    // Story / Intro screen safe areas
+    await page.locator('.arcade-menu button').first().click()
+    const storyHeader = await page.locator('.story > header').boundingBox()
+    const storyNext = await page.locator('.story footer .arcade-key').boundingBox()
+    expect(storyHeader!.y, `${profile.name} story header`).toBeGreaterThanOrEqual(profile.edgeHeight)
+    expect(storyNext!.y + storyNext!.height, `${profile.name} story next`).toBeLessThanOrEqual(profile.height - profile.insets.bottom + 1)
+
+    // Advance through story to GameScreen (first-time tutorial appears)
+    for (let i = 1; i < 6; i++) await page.locator('.story .arcade-key').click()
+    await page.locator('.story .arcade-key').click()
+    await expect(page.locator('#tutorial-net-worth')).toBeVisible()
+    await checkEdgeBar(profile.edgeHeight, profile.width)
+
+    // Game HUD crisp & unblurred, below edge bar; actions above home indicator
+    const hudCheck = await page.evaluate(() => {
+      const hud = document.querySelector('.arcade-hud')!
+      const score = document.querySelector('#tutorial-net-worth')!
+      const actions = document.querySelector('.arcade-actions')!
+      const hudStyle = getComputedStyle(hud)
+      const scoreStyle = getComputedStyle(score)
+      const hRect = hud.getBoundingClientRect()
+      const aRect = actions.getBoundingClientRect()
+      return {
+        hudTop: hRect.top,
+        actionsBottom: aRect.bottom,
+        hudFilter: hudStyle.filter,
+        hudBackdrop: hudStyle.backdropFilter,
+        scoreFilter: scoreStyle.filter,
+        scoreBackdrop: scoreStyle.backdropFilter,
+      }
+    })
+    expect(hudCheck.hudTop, `${profile.name} hud top`).toBeGreaterThanOrEqual(profile.edgeHeight)
+    expect(hudCheck.actionsBottom, `${profile.name} actions bottom`).toBeLessThanOrEqual(profile.height - profile.insets.bottom + 1)
+    expect(hudCheck.hudFilter).toBe('none')
+    expect(hudCheck.hudBackdrop).toBe('none')
+    expect(hudCheck.scoreFilter).toBe('none')
+    expect(hudCheck.scoreBackdrop).toBe('none')
+
+    // Interactive tutorial tooltip stays inside safe areas
+    const tutorialDialog = page.locator('.game-tutorial')
+    await expect(tutorialDialog).toBeVisible()
+    const tutBox = await tutorialDialog.boundingBox()
+    expect(tutBox!.y, `${profile.name} tutorial top`).toBeGreaterThanOrEqual(profile.edgeHeight)
+    expect(tutBox!.y + tutBox!.height, `${profile.name} tutorial bottom`).toBeLessThanOrEqual(profile.height - profile.insets.bottom + 1)
+    await page.getByRole('button', { name: 'Skip Tutorial' }).click()
+
+    // AchievementToast CSS geometry inside TopLayerHost
+    const achBox = await page.evaluate(() => {
+      const layer = document.querySelector('.mh-toasts-layer')!
+      const el = document.createElement('div')
+      el.className = 'fixed left-1/2 -translate-x-1/2 z-[400] play-achievement border-2 border-mh-news px-5 py-3'
+      el.textContent = 'ACHIEVEMENT'
+      layer.appendChild(el)
+      const rect = el.getBoundingClientRect()
+      el.remove()
+      return { top: rect.top, left: rect.left, right: rect.right }
+    })
+    expect(achBox.top, `${profile.name} achievement top`).toBeGreaterThanOrEqual(Math.max(16, profile.edgeHeight))
+    expect(achBox.left).toBeGreaterThanOrEqual(profile.insets.left)
+    expect(achBox.right).toBeLessThanOrEqual(profile.width - profile.insets.right)
+
+    // Trade notification (Sonner toast) in Top Layer, below edge bar and inside horizontal safe areas
+    await page.locator('.arcade-tile').filter({ hasText: 'BTC' }).click()
+    const tradeDialog = page.locator('.play-trade')
+    await expect(tradeDialog).toBeVisible()
+    const tradeBoxPortrait = await tradeDialog.boundingBox()
+    expect(tradeBoxPortrait!.y, `${profile.name} trade top`).toBeGreaterThanOrEqual(profile.edgeHeight)
+    expect(tradeBoxPortrait!.y + tradeBoxPortrait!.height, `${profile.name} trade bottom`).toBeLessThanOrEqual(profile.height - profile.insets.bottom + 1)
+    expect(await tradeDialog.locator('.menu-body').evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true)
+
+    await tradeDialog.getByLabel('Buy 25%').click()
+    await tradeDialog.locator('.trade-buy .arcade-key').click()
+    const toast = page.locator('[data-sonner-toast]').last()
+    await expect(toast).toBeVisible()
+    await expect(toast).toHaveAttribute('data-mounted', 'true')
+    await expect.poll(async () => {
+      const box = await toast.boundingBox()
+      return box?.y ?? -Infinity
+    }).toBeGreaterThanOrEqual(Math.max(12, profile.edgeHeight))
+    const toastBox = await toast.boundingBox()
+    expect(toastBox!.y, `${profile.name} toast top`).toBeGreaterThanOrEqual(Math.max(12, profile.edgeHeight))
+    expect(toastBox!.x, `${profile.name} toast left`).toBeGreaterThanOrEqual(profile.insets.left + 8 - 1)
+    expect(toastBox!.x + toastBox!.width, `${profile.name} toast right`).toBeLessThanOrEqual(profile.width - profile.insets.right - 8 + 1)
+
+    // Portfolio & Settings dialogs stay inside safe areas
+    await page.getByRole('button', { name: /^PORTFOLIO/i }).click()
+    const portfolioBox = await page.locator('.play-portfolio').boundingBox()
+    expect(portfolioBox!.y).toBeGreaterThanOrEqual(profile.edgeHeight)
+    expect(portfolioBox!.y + portfolioBox!.height).toBeLessThanOrEqual(profile.height - profile.insets.bottom + 1)
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: 'Settings' }).click()
+    const settingsBox = await page.locator('.settings-panel').boundingBox()
+    expect(settingsBox!.y).toBeGreaterThanOrEqual(profile.edgeHeight)
+    expect(settingsBox!.y + settingsBox!.height).toBeLessThanOrEqual(profile.height - profile.insets.bottom + 1)
+    await page.keyboard.press('Escape')
+
+    if (profile.name === 'dynamic-island') {
+      // Landscape safe areas (notch on left/right + home indicator)
+      const landW = 852
+      const landH = 393
+      const landInsets = { top: 0, right: 59, bottom: 21, left: 59 }
+      await page.setViewportSize({ width: landW, height: landH })
+      await setInsets(landInsets)
+      await checkEdgeBar(12, landW)
+
+      const landHud = await page.locator('.arcade-hud').boundingBox()
+      const landActions = await page.locator('.arcade-actions').boundingBox()
+      expect(landHud!.y).toBeGreaterThanOrEqual(12)
+      expect(landHud!.x).toBeGreaterThanOrEqual(landInsets.left)
+      expect(landHud!.x + landHud!.width).toBeLessThanOrEqual(landW - landInsets.right + 1)
+      expect(landActions!.y + landActions!.height).toBeLessThanOrEqual(landH - landInsets.bottom + 1)
+
+      await page.locator('.arcade-tile').filter({ hasText: 'BTC' }).click()
+      await expect(tradeDialog).toBeVisible()
+      const landTrade = await tradeDialog.boundingBox()
+      expect(landTrade!.y).toBeGreaterThanOrEqual(12)
+      expect(landTrade!.y + landTrade!.height).toBeLessThanOrEqual(landH - landInsets.bottom + 1)
+      expect(landTrade!.x).toBeGreaterThanOrEqual(landInsets.left)
+      expect(landTrade!.x + landTrade!.width).toBeLessThanOrEqual(landW - landInsets.right + 1)
+      expect(await tradeDialog.locator('.menu-body').evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true)
+      await page.keyboard.press('Escape')
+
+      // Restore portrait for End-Game Results screen check
+      await page.setViewportSize({ width: profile.width, height: profile.height })
+      await setInsets(profile.insets)
+      await page.evaluate(() => {
+        const key = 'mh-active-run-v1:guest'
+        const run = JSON.parse(localStorage.getItem(key)!)
+        run.market.day = 30
+        localStorage.setItem(key, JSON.stringify(run))
+      })
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await setInsets(profile.insets)
+      await page.getByText('RESUME · DAY 30').click()
+      await page.getByText('FINISH', { exact: true }).click()
+      const resultCard = await page.locator('.result-card').boundingBox()
+      expect(resultCard!.y).toBeGreaterThanOrEqual(profile.edgeHeight)
+      expect(resultCard!.y + resultCard!.height).toBeLessThanOrEqual(profile.height - profile.insets.bottom + 1)
+    }
+  }
+
+  await context.close()
 })
