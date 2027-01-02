@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
-import { getAvailableCash } from '@/lib/game/portfolio'
+import { getAvailableCash, getOwnedLifestyleValue } from '@/lib/game/portfolio'
 import { useGame } from '@/hooks/useGame'
 import { PROPERTIES, PRIVATE_EQUITY, LUXURY_ASSETS, RISK_TIER_COLORS, RISK_TIER_LABELS } from '@/lib/game/lifestyleAssets'
 import { AssetSprite } from '../ui/AssetSprite'
@@ -78,6 +78,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
 
   const ownedIds = useMemo(() => new Set(ownedLifestyle.map(o => o.assetId)), [ownedLifestyle])
   const ownedMap = new Map(ownedLifestyle.map(o => [o.assetId, o]))
+  const ownsYacht = ownedLuxury.includes('mega_yacht')
 
   useEffect(() => {
     if (pendingLifestyleAssetId) {
@@ -112,7 +113,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
   }, [pendingLuxuryAssetId, filterCategory, ownedLuxury, setPendingLuxuryAsset])
 
   const handleBuy = (asset: LifestyleAsset) => {
-    const price = lifestylePrices[asset.id] || asset.basePrice
+    const price = lifestylePrices[asset.id] ?? asset.basePrice
     if (cash >= price) {
       buyLifestyle(asset.id)
       setSelectedAsset(null)
@@ -208,12 +209,15 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
       {activeCategory !== 'luxury' && (
       <div className="arcade-catalog">
         {assets.map(asset => {
-          const price = lifestylePrices[asset.id] || asset.basePrice
+          const rawPrice = lifestylePrices[asset.id] ?? asset.basePrice
           const isOwned = ownedIds.has(asset.id)
           const ownedItem = ownedMap.get(asset.id)
+          const isPE = asset.category === 'private_equity'
+          const price = isOwned && ownedItem
+            ? getOwnedLifestyleValue(ownedItem, lifestylePrices, asset.basePrice)
+            : (isPE && ownsYacht ? Math.floor(rawPrice * 0.8) : rawPrice)
           const profitLoss = isOwned && ownedItem ? price - ownedItem.purchasePrice : 0
           const profitLossPct = isOwned && ownedItem ? ((price / ownedItem.purchasePrice) - 1) * 100 : 0
-          const isPE = asset.category === 'private_equity'
 
           return (
             <button
@@ -291,7 +295,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
               </div>
               <div className="flex items-center gap-4 mt-2 flex-wrap">
                 <span className="text-lg font-bold text-mh-text-main">
-                  {formatPrice(lifestylePrices[selectedAsset.id] || selectedAsset.basePrice)}
+                  {formatPrice(lifestylePrices[selectedAsset.id] ?? selectedAsset.basePrice)}
                 </span>
                 <span className={`text-sm md:text-base font-bold ${
                   selectedAsset.dailyReturn > 0 ? 'text-mh-profit-green' : 'text-mh-loss-red'
@@ -322,18 +326,20 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
             </button>
             <button
               onClick={() => handleBuy(selectedAsset)}
-              disabled={cash < (lifestylePrices[selectedAsset.id] || selectedAsset.basePrice)}
+              disabled={cash < (lifestylePrices[selectedAsset.id] ?? selectedAsset.basePrice)}
               className="arcade-key"
             >
-              {cash >= (lifestylePrices[selectedAsset.id] || selectedAsset.basePrice) ? 'BUY' : 'Need cash'}
+              {cash >= (lifestylePrices[selectedAsset.id] ?? selectedAsset.basePrice) ? 'BUY' : 'Need cash'}
             </button>
           </div>
         </GameDialog>
       )}
 
       {sellConfirmAsset && (() => {
-        const price = lifestylePrices[sellConfirmAsset.id] || sellConfirmAsset.basePrice
         const ownedItem = ownedMap.get(sellConfirmAsset.id)
+        const price = ownedItem
+          ? getOwnedLifestyleValue(ownedItem, lifestylePrices, sellConfirmAsset.basePrice)
+          : (lifestylePrices[sellConfirmAsset.id] ?? sellConfirmAsset.basePrice)
         const profitLoss = ownedItem ? price - ownedItem.purchasePrice : 0
         const profitLossPct = ownedItem ? ((price / ownedItem.purchasePrice) - 1) * 100 : 0
 
@@ -484,8 +490,7 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
       })()}
 
       {selectedPEAsset && (() => {
-        const basePrice = lifestylePrices[selectedPEAsset.id] || selectedPEAsset.basePrice
-        const ownsYacht = ownedLuxury.includes('mega_yacht')
+        const basePrice = lifestylePrices[selectedPEAsset.id] ?? selectedPEAsset.basePrice
         const price = ownsYacht ? Math.floor(basePrice * 0.80) : basePrice
 
         return (
@@ -557,8 +562,10 @@ export function LifestyleCatalog({ filterCategory }: LifestyleCatalogProps = {})
       })()}
 
       {sellConfirmPE && (() => {
-        const price = lifestylePrices[sellConfirmPE.id] || sellConfirmPE.basePrice
         const ownedItem = ownedMap.get(sellConfirmPE.id)
+        const price = ownedItem
+          ? getOwnedLifestyleValue(ownedItem, lifestylePrices, sellConfirmPE.basePrice)
+          : (lifestylePrices[sellConfirmPE.id] ?? sellConfirmPE.basePrice)
         const profitLoss = ownedItem ? price - ownedItem.purchasePrice : 0
         const profitLossPct = ownedItem ? ((price / ownedItem.purchasePrice) - 1) * 100 : 0
 

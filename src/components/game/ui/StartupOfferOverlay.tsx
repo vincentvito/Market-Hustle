@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { DealDialog } from './DealDialog'
 import { formatBalance, formatCompact } from '@/lib/utils/formatMoney'
-import { getShortCollateral } from '@/lib/game/portfolio'
+import { liquidationOptions } from '@/lib/game/liquidation'
+import { getAvailableCash } from '@/lib/game/portfolio'
 import { roundMoney } from '@/lib/game/trades'
 import { useGame } from '@/hooks/useGame'
 import type { Startup } from '@/lib/game/types'
@@ -16,7 +17,8 @@ function getRiskProfile(startup: Startup, hasPrivateJet: boolean): { failRate: n
 }
 
 export function StartupOfferOverlay() {
-  const { pendingStartupOffer, cash: totalCash, shortPositions, investInStartup, dismissStartupOffer, liquidateForStartup, getNetWorth, ownedLuxury } = useGame()
+  const game = useGame()
+  const { pendingStartupOffer, cash: totalCash, investInStartup, dismissStartupOffer, liquidateForStartup, ownedLuxury } = game
   const [confirmingAmount, setConfirmingAmount] = useState<number | null>(null)
 
   if (!pendingStartupOffer) return null
@@ -25,14 +27,18 @@ export function StartupOfferOverlay() {
   const { failRate, maxMultiplier } = getRiskProfile(pendingStartupOffer, ownedLuxury.includes('private_jet'))
 
   const amounts = tier === 'angel' ? [10000, 20000, 50000] : [100000, 200000, 500000]
-  const netWorth = getNetWorth()
-  const cash = roundMoney(totalCash - getShortCollateral(shortPositions))
-  const cashLabel = shortPositions.length ? 'Available' : 'Cash'
+  const cash = getAvailableCash(game)
+  const cashLabel = cash < totalCash ? 'Available' : 'Cash'
+  const voluntaryProceeds = liquidationOptions(game, true).reduce(
+    (sum, item) => sum + (item.type === 'trading' ? item.currentValue : roundMoney(item.currentValue + (item.collateral ?? 0))),
+    0,
+  )
+  const maxInvestable = roundMoney(cash + voluntaryProceeds)
 
   const handleInvest = (amount: number) => {
     if (amount <= cash) {
       investInStartup(amount)
-    } else if (netWorth >= amount) {
+    } else if (maxInvestable >= amount) {
       setConfirmingAmount(amount)
     }
   }
@@ -71,10 +77,10 @@ export function StartupOfferOverlay() {
                 key={amount}
                 className="arcade-key"
                 onClick={() => handleInvest(amount)}
-                disabled={amount > cash && amount > netWorth}
+                disabled={amount > cash && amount > maxInvestable}
               >
                 {formatCompact(amount)}
-                {amount > cash && amount <= netWorth && <small>Sell &amp; invest</small>}
+                {amount > cash && amount <= maxInvestable && <small>Sell &amp; invest</small>}
               </button>
             ))}
           </div>

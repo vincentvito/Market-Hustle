@@ -133,8 +133,8 @@ interface CasinoRouletteProps {
 }
 
 export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
-  const { cash, shortPositions, applyCasinoResult } = useGame()
-  const availableCash = getAvailableCash({ cash, shortPositions })
+  const { applyCasinoResult } = useGame()
+  const availableCash = useGame(getAvailableCash)
 
   const [step, setStep] = useState<'bet' | 'color' | 'spinning' | 'result'>('bet')
   const [bet, setBet] = useState(0)
@@ -228,7 +228,7 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
           <div className="space-y-2">
             <button
               onClick={handlePlayAgain}
-              disabled={cash < 10000}
+              disabled={availableCash < 10000}
               className="arcade-key"
             >
               SPIN AGAIN
@@ -308,9 +308,9 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
 
         <div className="space-y-2">
           {betOptions.map((option) => {
-            const canAfford = option.value > 0 && option.value <= cash
+            const canAfford = option.value > 0 && option.value <= availableCash
             const displayValue = option.label === 'ALL IN'
-              ? `ALL IN ($${Math.floor(cash).toLocaleString('en-US')})`
+              ? `ALL IN ($${Math.floor(availableCash).toLocaleString('en-US')})`
               : option.label
             return (
               <button
@@ -326,7 +326,7 @@ export function CasinoRoulette({ onBack }: CasinoRouletteProps) {
         </div>
 
         <div className="mt-2 text-center">
-          <div className="text-mh-text-dim text-xs">Available: ${Math.floor(cash).toLocaleString('en-US')}</div>
+          <div className="text-mh-text-dim text-xs">Available: ${Math.floor(availableCash).toLocaleString('en-US')}</div>
         </div>
 
         <div className="mt-4 text-center">

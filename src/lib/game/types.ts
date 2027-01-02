@@ -745,4 +745,5 @@ export interface ShortPosition {
   entryPrice: number
   cashReceived: number    // Cash received = qty × entryPrice
   openDay: number
+  proceedsCredited?: boolean // True when cashReceived has been added to state.cash
 }

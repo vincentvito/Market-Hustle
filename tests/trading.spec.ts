@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { useGame } from '@/hooks/useGame'
+import { activeRunKey, readRun, saveRun } from '@/lib/game/activeRun'
 import { resolveDivorce, resolveSEC } from '@/lib/game/encounters'
-import { getDailyMarketBudget } from '@/lib/game/portfolio'
+import { liquidationOptions } from '@/lib/game/liquidation'
+import { getBalances, getDailyMarketBudget } from '@/lib/game/portfolio'
 import { getScriptedGame } from '@/lib/game/scriptedGames'
 import { ANGEL_STARTUPS } from '@/lib/game/startups'
+import { maxAffordableTicks, tradeValue } from '@/lib/game/trades'
 
 const game = useGame.getState
 
@@ -60,14 +63,14 @@ test('daily net worth starts at the last close, before encounters and interest',
 
 test('portfolio includes net open positions and owned items, separate from cash, trust and card debt', () => {
   useGame.setState({
-    cash: 30000, creditCardDebt: 50000, trustFundBalance: 1500,
+    cash: 34000, creditCardDebt: 50000, trustFundBalance: 1500,
     prices: { ...game().prices, btc: 40000, oil: 70, gold: 1980 },
     holdings: { btc: 0.125 },
     leveragedPositions: [
       { id: 'm', assetId: 'oil', qty: 10, entryPrice: 100, leverage: 5, debtAmount: 800, purchaseDay: 1 },
     ],
     shortPositions: [
-      { id: 's', assetId: 'gold', qty: 2, entryPrice: 2000, cashReceived: 4000, openDay: 1 },
+      { id: 's', assetId: 'gold', qty: 2, entryPrice: 2000, cashReceived: 4000, openDay: 1, proceedsCredited: true },
     ],
     activeInvestments: [
       { startupId: 'test', startupName: 'Test', amount: 10000, investedDay: 1, resolvesDay: 5, hintShown: false, outcome: null },
@@ -76,19 +79,21 @@ test('portfolio includes net open positions and owned items, separate from cash,
     lifestylePrices: { miami_condo: 460000 },
     ownedLuxury: ['private_jet'],
   })
-  const portfolio = 5000 - 100 + 40 + 10000 + 460000 + 15000000
+  const portfolio = 5000 - 100 - 3960 + 10000 + 460000 + 15000000
   expect(game().getPortfolioValue()).toBe(portfolio)
-  expect(game().getNetWorth()).toBe(portfolio + 30000 + 1500 - 50000)
+  expect(game().getNetWorth()).toBe(portfolio + 34000 + 1500 - 50000)
 })
 
-test('recap opens for a short even when the portfolio value is zero and stops once covered', () => {
+test('recap opens for a short even when net worth is zero and stops once covered', () => {
   game().shortSell('oil', 1)
   useGame.setState({ showPortfolioBeforeAdvance: true })
-  expect(game().getPortfolioValue()).toBe(0)
+  expect(game().getNetWorth()).toBe(0)
+  expect(game().getPortfolioValue()).toBe(-game().prices.oil)
   game().triggerNextDay()
   expect(game().portfolioAdvancePending).toBe(true)
   game().setShowPortfolio(false)
   game().coverShort(game().shortPositions[0].id)
+  expect(game().getPortfolioValue()).toBe(0)
   game().triggerNextDay()
   expect(game().showPortfolio).toBe(false)
   expect(game().day).toBe(2)
@@ -217,16 +222,23 @@ test('mega yacht discounted PE cannot be flipped for same-day arbitrage', () => 
   expect(game().cash).toBe(before)
 })
 
-test('short collateral blocks double-spending while preserving zero portfolio value', () => {
-  const oilPrice = game().prices.oil
-  const maxQty = Math.floor(50_000 / oilPrice)
-  game().shortSell('oil', maxQty)
-  expect(game().getPortfolioValue()).toBe(0)
-  const cashBefore = game().cash
-  game().buy('btc', 0.1)
-  expect(game().cash).toBe(cashBefore)
-  expect(game().holdings.btc ?? 0).toBe(0)
-  expect(game().activeErrorMessage).toBe('NOT ENOUGH CASH')
+test('short proceeds fund leveraged longs while blocking chained shorts past collateral', () => {
+  useGame.setState({ prices: { ...game().prices, oil: 50, btc: 50000 } })
+  game().shortSell('oil', 1000)
+  expect(game().cash).toBe(100_000)
+  expect(game().getNetWorth()).toBe(0)
+  expect(game().getPortfolioValue()).toBe(-50_000)
+  expect(game().shortPositions[0].proceedsCredited).toBe(true)
+
+  game().shortSell('oil', 1)
+  expect(game().shortPositions).toHaveLength(1)
+  expect(game().activeErrorMessage).toBe('NOT ENOUGH COLLATERAL FOR SHORT')
+
+  game().buyWithLeverage('btc', 20, 10)
+  expect(game().cash).toBe(0)
+  expect(game().leveragedPositions).toHaveLength(1)
+  expect(game().leveragedPositions[0].debtAmount).toBe(900_000)
+  expect(game().getNetWorth()).toBe(0)
 })
 
 test('forced liquidation with funds locked in angel startup rolls shortfall into debt without soft-locking', () => {
@@ -316,9 +328,10 @@ test('flat trades, including fractional and half-cent amounts, never change the 
       expect(game().activeSellToast?.profitLossPct).toBe(0)
     }
     game().shortSell(asset, qty)
-    expect(game().getPortfolioValue()).toBe(0)
+    expect(game().getNetWorth()).toBe(0)
     game().coverShort(game().shortPositions[0].id)
     expect(game().cash).toBe(50000)
+    expect(game().getPortfolioValue()).toBe(0)
     expect(game().tradeLog.at(-1)?.profitLoss).toBe(0)
   }
 })
@@ -362,9 +375,11 @@ test('an adverse short move is a signed loss in the close receipt, log and score
   useGame.setState({ prices: { ...game().prices, gold: 1900.05 } })
   game().shortSell('gold', 0.1)
   useGame.setState({ prices: { ...game().prices, gold: 2101.55 } })
-  expect(game().getPortfolioValue()).toBe(-20.15)
+  expect(game().getPortfolioValue()).toBe(-210.16)
+  expect(game().getNetWorth()).toBe(-20.15)
   game().coverShort(game().shortPositions[0].id)
   expect(game().getNetWorth()).toBe(-20.15)
+  expect(game().getPortfolioValue()).toBe(0)
   expect(game().tradeLog.at(-1)?.profitLoss).toBe(-20.15)
   expect(game().activeSellToast?.message).toContain('−$20.15 loss')
 })
@@ -396,15 +411,117 @@ test('liquidation pays only margin equity even when a selection is stale or subm
   expect(game().getNetWorth()).toBe(1500)
 })
 
-test('repaying a card cannot spend short collateral or clear more debt than the cash paid', () => {
+test('repaying a card or depositing to trust cannot spend short collateral, while trading cash funds leveraged longs', () => {
   useGame.setState({ prices: { ...game().prices, tesla: 100 } })
   game().shortSell('tesla', 400)
+  expect(game().cash).toBe(90000)
   game().setCreditCardDebt(0)
-  expect(game().cash).toBe(40000)
+  expect(game().cash).toBe(80000)
   expect(game().creditCardDebt).toBe(40000)
   expect(game().getNetWorth()).toBe(0)
-  game().buyWithLeverage('tesla', 1, 10)
-  expect(game().leveragedPositions).toHaveLength(0)
+  game().setCreditCardDebt(0)
+  expect(game().cash).toBe(80000)
+  expect(game().creditCardDebt).toBe(40000)
+  game().depositToTrust(1000)
+  expect(game().trustFundBalance).toBe(0)
+  game().shortSell('tesla', 1)
+  expect(game().shortPositions).toHaveLength(1)
+  game().buyWithLeverage('tesla', 100, 10)
+  expect(game().leveragedPositions).toHaveLength(1)
+  expect(game().cash).toBe(79000)
+})
+
+test('long/short pair trade blocks covering before closing longs and reconciles final profit', () => {
+  useGame.setState({ prices: { ...game().prices, oil: 50, btc: 50000 } })
+  game().shortSell('oil', 1000)
+  game().buyWithLeverage('btc', 20, 10)
+  useGame.setState({ prices: { ...game().prices, oil: 40, btc: 55000 } })
+  expect(game().getNetWorth()).toBe(110_000)
+  game().coverShort(game().shortPositions[0].id)
+  expect(game().shortPositions).toHaveLength(1)
+  expect(game().activeErrorMessage).toBe('SELL HOLDINGS TO RAISE CASH TO COVER')
+  game().closeLeveragedPosition(game().leveragedPositions[0].id)
+  expect(game().cash).toBe(200_000)
+  game().coverShort(game().shortPositions[0].id)
+  expect(game().cash).toBe(160_000)
+  expect(game().getNetWorth()).toBe(110_000)
+})
+
+test('underwater short cover settles excess loss onto credit card instead of soft-locking', () => {
+  useGame.setState({ prices: { ...game().prices, tesla: 100 } })
+  game().shortSell('tesla', 500)
+  expect(game().cash).toBe(100_000)
+  useGame.setState({ prices: { ...game().prices, tesla: 250 } })
+  expect(game().getNetWorth()).toBe(-75_000)
+  game().coverShort(game().shortPositions[0].id)
+  expect(game().shortPositions).toHaveLength(0)
+  expect(game().cash).toBe(0)
+  expect(game().creditCardDebt).toBe(75_000)
+  expect(game().getNetWorth()).toBe(-75_000)
+  expect(game().activeSellToast?.message).toContain('$25,000 added to card')
+})
+
+test('readRun migrates legacy uncredited short positions without changing net worth', () => {
+  const storage = new Map<string, string>()
+  const prevStorage = globalThis.localStorage
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    },
+  })
+  try {
+    useGame.setState({
+      cash: 50000,
+      creditCardDebt: 50000,
+      prices: { ...game().prices, tesla: 100 },
+      shortPositions: [{ id: 'legacy-short', assetId: 'tesla', qty: 200, entryPrice: 100, cashReceived: 20000, openDay: 1 }],
+    })
+    const key = activeRunKey()
+    saveRun(key, game())
+    const loaded = readRun(key)!
+    expect(loaded.market.cash).toBe(70000)
+    expect(loaded.market.shortPositions[0].proceedsCredited).toBe(true)
+    expect(getBalances(loaded.market).netWorth).toBe(0)
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: prevStorage })
+  }
+})
+
+test('BigInt trade sizing avoids 1-cent overflow above $100B', () => {
+  const remaining = 117_883_689_651.44
+  const price = 43123.47
+  expect(tradeValue(2_733_631.817, price)).toBe(remaining)
+  const ticks = maxAffordableTicks(remaining, remaining, price, 1000)
+  const qty = ticks / 1000
+  expect(qty).toBe(2_733_631.816)
+  useGame.setState({
+    cash: remaining,
+    creditCardDebt: 0,
+    activeErrorMessage: null,
+    prices: { ...game().prices, btc: price },
+  })
+  game().buy('btc', 2_733_631.817)
+  expect(game().holdings.btc).toBe(2_733_631.817)
+  expect(game().activeErrorMessage).toBeNull()
+})
+
+test('offshore trust balance prevents false day-2 bankruptcy', () => {
+  game().depositToTrust(50000)
+  expect(game().cash).toBe(0)
+  expect(game().trustFundBalance).toBe(50000)
+  game().nextDay()
+  expect(game().creditCardDebt).toBe(50875)
+  expect(game().getNetWorth()).toBe(-875)
+  expect(game().pendingGameOver).toBeNull()
+})
+
+test('voluntary liquidation values luxury assets at 80% resale', () => {
+  useGame.setState({ ownedLuxury: ['private_jet'] })
+  expect(liquidationOptions(game(), true).find(a => a.id === 'private_jet')?.currentValue).toBe(12_000_000)
+  expect(liquidationOptions(game(), false).find(a => a.id === 'private_jet')?.currentValue).toBe(15_000_000)
 })
 
 test('selling to invest releases short collateral once and realizes the exact loss', () => {

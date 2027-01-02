@@ -1,6 +1,7 @@
 import type { GameStore } from '@/hooks/useGame'
 import type { GameState } from './types'
 import { ASSETS } from './assets'
+import { roundMoney } from './trades'
 
 export function activeRunKey(userId?: string) {
   return 'mh-active-run-v1:' + (userId ?? 'guest')
@@ -64,6 +65,15 @@ export function readRun(key: string): ActiveRun | null {
         !Array.isArray(market.todayNews) || !Array.isArray(market.tradeLog) ||
         (activeScript && (!Array.isArray(activeScript.days) || activeScript.days.length !== gameDuration)) ||
         ASSETS.some(({ id }) => !Number.isFinite(prices[id]) || !Array.isArray(priceHistory[id]))) return null
+    let uncreditedShortCash = 0
+    market.shortPositions = market.shortPositions.map(pos => {
+      if (pos.proceedsCredited) return pos
+      uncreditedShortCash = roundMoney(uncreditedShortCash + (Number(pos.cashReceived) || 0))
+      return { ...pos, proceedsCredited: true }
+    })
+    if (uncreditedShortCash > 0) {
+      market.cash = roundMoney(market.cash + uncreditedShortCash)
+    }
     return { runId, market: marketData(market), guestPlaysLeft }
   } catch {
     return null

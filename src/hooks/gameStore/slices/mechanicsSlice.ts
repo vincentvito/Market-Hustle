@@ -4,7 +4,7 @@ import { liquidationOptions } from "@/lib/game/liquidation";
 import { quoteMargin, quotePurchase, quoteSale, quoteShort, roundMoney, settleMargin, tradeValue, validOrder } from "@/lib/game/trades";
 import { formatTradeAmount, formatTradeResult, formatTradeReturn } from "@/lib/utils/formatMoney";
 import { ECONOMIC_CATASTROPHE_LOSS } from "@/lib/game/endGameMessages";
-import { getAvailableCash, getBalances, getCardInterest, getDailyMarketBudget, getOwnedLifestyleValue, hasPositions } from "@/lib/game/portfolio";
+import { getAvailableCash, getBalances, getCardInterest, getDailyMarketBudget, getOwnedLifestyleValue, getTradingCash, hasPositions, hasSellablePositions } from "@/lib/game/portfolio";
 import {
   EVENTS,
   CATEGORY_WEIGHTS,
@@ -2722,14 +2722,23 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
     // A cash balance of zero can still leave positive equity to sell.
     const { netWorth: finalNetWorth, liquidAssets } = getBalances(get());
-    if (finalNetWorth < 0 && liquidAssets <= 0 && !get().pendingGameOver) {
+    if (finalNetWorth < 0 && roundMoney(liquidAssets + get().trustFundBalance) <= 0 && !get().pendingGameOver) {
       let gameOverReason = "BANKRUPT";
+      const currentPrices = get().prices;
+      const shortLoss = shortPositions.reduce(
+        (sum, pos) => sum + Math.max(0, -quoteShort(pos, currentPrices[pos.assetId] ?? pos.entryPrice).profitLoss),
+        0,
+      );
+      const marginLoss = leveragedPositions.reduce(
+        (sum, pos) => sum + Math.max(0, -quoteMargin(pos, currentPrices[pos.assetId] ?? pos.entryPrice).profitLoss),
+        0,
+      );
 
       if (finalNetWorth <= -ECONOMIC_CATASTROPHE_LOSS) {
         gameOverReason = "ECONOMIC_CATASTROPHE";
       } else if (
-        shortPositions.length > 0 &&
-        shortPositions.length > leveragedPositions.length
+        shortLoss > marginLoss ||
+        (shortLoss === marginLoss && shortPositions.length > leveragedPositions.length)
       ) {
         gameOverReason = "SHORT_SQUEEZED";
       } else if (leveragedPositions.length > 0 || shortPositions.length > 0) {
@@ -2777,12 +2786,12 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
   buy: (assetId: string, qty: number) => {
     if (get().pendingGameOver) return;
     const { cash, prices, holdings, costBasis } = get();
-    const availableCash = getAvailableCash(get());
+    const tradingCash = getTradingCash(get());
     const price = prices[assetId];
     if (!validOrder(assetId, qty, price)) return;
     const { value: cost } = quotePurchase(qty, price, 1, holdings[assetId]);
 
-    if (cost > availableCash) {
+    if (cost > tradingCash) {
       set({ activeErrorMessage: "NOT ENOUGH CASH" });
       return;
     }
@@ -2804,7 +2813,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     };
 
     set({
-      cash: Math.round((cash - cost) * 100) / 100,
+      cash: roundMoney(cash - cost),
       holdings: { ...holdings, [assetId]: newQty },
       costBasis: newCostBasis,
       activeBuyMessage: `BOUGHT ${qty} ${asset?.name}`,
@@ -2897,12 +2906,12 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     }
 
     const { cash, prices, leveragedPositions, day } = get();
-    const availableCash = getAvailableCash(get());
+    const tradingCash = getTradingCash(get());
     const price = prices[assetId];
     if (!validOrder(assetId, qty, price) || ![2, 5, 10].includes(leverage)) return;
     const { value: totalCost, downPayment, debtAmount } = quotePurchase(qty, price, leverage);
 
-    if (downPayment > availableCash) {
+    if (downPayment > tradingCash) {
       set({ activeErrorMessage: "NOT ENOUGH CASH FOR MARGIN" });
       return;
     }
@@ -2924,7 +2933,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     };
 
     set({
-      cash: Math.round((cash - downPayment) * 100) / 100,
+      cash: roundMoney(cash - downPayment),
       leveragedPositions: [...leveragedPositions, newPosition],
       activeBuyMessage: `BOUGHT ${qty} ${asset?.name} @ ${leverage}x LEVERAGE`,
     });
@@ -2943,7 +2952,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
   shortSell: (assetId: string, qty: number) => {
     if (get().pendingGameOver) return;
-    const { prices, shortPositions, day } = get();
+    const { cash, prices, shortPositions, day } = get();
     const price = prices[assetId];
     if (!validOrder(assetId, qty, price)) return;
     const cashReceived = tradeValue(qty, price);
@@ -2965,9 +2974,11 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
       entryPrice: price,
       cashReceived,
       openDay: day,
+      proceedsCredited: true,
     };
 
     set({
+      cash: roundMoney(cash + cashReceived),
       shortPositions: [...shortPositions, newPosition],
       activeBuyMessage: `SHORTED ${qty} ${asset?.name} @ $${price.toLocaleString("en-US")}`,
     });
@@ -2985,18 +2996,21 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
   coverShort: (positionId: string) => {
     if (get().pendingGameOver) return;
-    const { cash, prices, shortPositions } = get();
+    const { cash, creditCardDebt, prices, shortPositions } = get();
     const position = shortPositions.find((p) => p.id === positionId);
     if (!position) return;
 
     const currentPrice = prices[position.assetId];
     if (currentPrice == null) return;
     const { value: coverCost, profitLoss, profitLossPct } = quoteShort(position, currentPrice);
+    const principalRequired = Math.min(coverCost, roundMoney(position.cashReceived));
 
-    if (profitLoss < 0 && Math.abs(profitLoss) > cash) {
-      set({ activeErrorMessage: "NOT ENOUGH CASH TO COVER LOSSES" });
+    if (cash < principalRequired && hasSellablePositions(get())) {
+      set({ activeErrorMessage: "SELL HOLDINGS TO RAISE CASH TO COVER" });
       return;
     }
+
+    const { cashAfter, addedDebt } = settleMargin(cash, -coverCost);
 
     if (profitLoss < 0) {
       const { fbiHeat } = get();
@@ -3005,12 +3019,14 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     }
 
     const asset = ASSETS.find((a) => a.id === position.assetId);
-    const tradeMessage = `COVERED ${position.qty} ${asset?.name}: ${formatTradeResult(profitLoss)} (${formatTradeReturn(profitLossPct)})`;
+    const warning = addedDebt > 0 ? ` · ${formatTradeAmount(addedDebt)} added to card` : "";
+    const tradeMessage = `COVERED ${position.qty} ${asset?.name}: ${formatTradeResult(profitLoss)} (${formatTradeReturn(profitLossPct)})${warning}`;
 
     const newShortPositions = shortPositions.filter((p) => p.id !== positionId);
 
     set({
-      cash: Math.round((cash + profitLoss) * 100) / 100,
+      cash: cashAfter,
+      creditCardDebt: roundMoney(creditCardDebt + addedDebt),
       shortPositions: newShortPositions,
       activeSellToast: {
         message: tradeMessage,
@@ -3635,7 +3651,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
     if (pendingEncounter?.skipNextDayOnResolve) {
       // SEC penalty may have caused bankruptcy; nextDay() won't run to check
       const { netWorth: nw, liquidAssets } = getBalances(get());
-      if (nw < 0 && liquidAssets <= 0 && !get().pendingGameOver) {
+      if (nw < 0 && roundMoney(liquidAssets + get().trustFundBalance) <= 0 && !get().pendingGameOver) {
         set({ pendingGameOver: { reason: "BANKRUPT", netWorth: nw } });
       }
       return;
@@ -3733,7 +3749,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
     const cashAfterSale = roundMoney(cash + totalLiquidated);
     if (pendingLiquidation.reason === "startup_investment") {
-      if (getAvailableCash({ cash: cashAfterSale, shortPositions: newShortPositions }) < amountNeeded) return;
+      if (cashAfterSale < 0 || getAvailableCash({ cash: cashAfterSale, shortPositions: newShortPositions, prices }) < amountNeeded) return;
       set({
         cash: cashAfterSale,
         holdings: newHoldings,
@@ -3774,7 +3790,7 @@ export const createMechanicsSlice: MechanicsSliceCreator = (set, get) => ({
 
       if (pendingLiquidation.skipNextDayOnResolve) {
         const { netWorth: nw, liquidAssets } = getBalances(get());
-        if (nw < 0 && liquidAssets <= 0 && !get().pendingGameOver) {
+        if (nw < 0 && roundMoney(liquidAssets + get().trustFundBalance) <= 0 && !get().pendingGameOver) {
           set({ pendingGameOver: { reason: "BANKRUPT", netWorth: nw } });
         }
         return;

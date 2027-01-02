@@ -26,7 +26,10 @@ export function liquidationOptions(state: GameState, voluntary: boolean): Select
   const options: SelectableAsset[] = []
   for (const id of ownedLuxury) {
     const asset = getLuxuryAsset(id)
-    if (asset) options.push({ type: 'luxury', id, name: asset.name, currentValue: asset.basePrice, quantity: 1 })
+    if (asset) {
+      const value = voluntary ? Math.floor(asset.basePrice * 0.8) : asset.basePrice
+      options.push({ type: 'luxury', id, name: asset.name, currentValue: value, quantity: 1 })
+    }
   }
   for (const owned of ownedLifestyle) {
     const asset = getLifestyleAsset(owned.assetId)
@@ -42,13 +45,17 @@ export function liquidationOptions(state: GameState, voluntary: boolean): Select
       currentValue: equity, quantity: pos.qty, profitLoss,
     })
   }
-  for (const pos of shortPositions) {
-    const { profitLoss } = quoteShort(pos, prices[pos.assetId])
-    const collateral = voluntary ? pos.cashReceived : 0
-    if (roundMoney(profitLoss + collateral) > 0) options.push({
-      type: 'short', id: pos.id, name: assetName(pos.assetId), assetId: pos.assetId,
-      currentValue: profitLoss, quantity: pos.qty, profitLoss, collateral,
-    })
+  if (voluntary) {
+    for (const pos of shortPositions) {
+      const { value, profitLoss } = quoteShort(pos, prices[pos.assetId])
+      const collateral = roundMoney(2 * pos.cashReceived)
+      if (state.cash >= value && roundMoney(collateral - value) > 0) {
+        options.push({
+          type: 'short', id: pos.id, name: assetName(pos.assetId), assetId: pos.assetId,
+          currentValue: -value, quantity: pos.qty, profitLoss, collateral,
+        })
+      }
+    }
   }
   for (const [id, quantity] of Object.entries(holdings)) {
     if (quantity > 0) options.push({

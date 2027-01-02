@@ -55,8 +55,8 @@ interface CasinoBlackjackProps {
 }
 
 export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
-  const { cash, shortPositions, applyCasinoResult } = useGame()
-  const availableCash = getAvailableCash({ cash, shortPositions })
+  const { applyCasinoResult } = useGame()
+  const availableCash = useGame(getAvailableCash)
 
   const [phase, setPhase] = useState<'betting' | 'playing' | 'dealer_turn' | 'result'>('betting')
   const [deck, setDeck] = useState<Card[]>([])
@@ -250,9 +250,9 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
 
           <div className="space-y-2">
             {betOptions.map((option) => {
-              const canAfford = option.value > 0 && option.value <= cash
+              const canAfford = option.value > 0 && option.value <= availableCash
               const displayValue = option.label === 'ALL IN'
-                ? `ALL IN ($${Math.floor(cash).toLocaleString('en-US')})`
+                ? `ALL IN ($${Math.floor(availableCash).toLocaleString('en-US')})`
                 : option.label
               return (
                 <button
@@ -268,7 +268,7 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
           </div>
 
           <div className="mt-2 text-center">
-            <div className="text-mh-text-dim text-xs">Available: ${Math.floor(cash).toLocaleString('en-US')}</div>
+            <div className="text-mh-text-dim text-xs">Available: ${Math.floor(availableCash).toLocaleString('en-US')}</div>
           </div>
 
           <div className="mt-4 text-center">
@@ -338,7 +338,7 @@ export function CasinoBlackjack({ onBack }: CasinoBlackjackProps) {
           <div className="space-y-2">
             <button
               onClick={handlePlayAgain}
-              disabled={cash < 10000}
+              disabled={availableCash < 10000}
               className="arcade-key"
             >
               DEAL AGAIN

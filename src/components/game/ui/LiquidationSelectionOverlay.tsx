@@ -7,7 +7,7 @@ import { formatBalance, formatTradeResult } from '@/lib/utils/formatMoney'
 import { useGame } from '@/hooks/useGame'
 import { liquidationOptions, type SelectableAsset } from '@/lib/game/liquidation'
 import { tradeScale } from '@/lib/game/assets'
-import { getShortCollateral } from '@/lib/game/portfolio'
+import { getAvailableCash } from '@/lib/game/portfolio'
 import { holdingChange, roundMoney } from '@/lib/game/trades'
 
 interface SelectedEntry {
@@ -30,7 +30,7 @@ function formatQty(qty: number, assetId: string): string {
 
 export function LiquidationSelectionOverlay() {
   const game = useGame()
-  const { pendingLiquidation, cash, prices, shortPositions, confirmLiquidationSelection, cancelStartupLiquidation } = game
+  const { pendingLiquidation, cash, prices, confirmLiquidationSelection, cancelStartupLiquidation } = game
   const [selectedEntries, setSelectedEntries] = useState<SelectedEntry[]>([])
 
   if (!pendingLiquidation) return null
@@ -39,7 +39,7 @@ export function LiquidationSelectionOverlay() {
 
   const isVoluntary = reason === 'startup_investment'
   const selectableAssets = liquidationOptions(game, isVoluntary)
-  const spendable = isVoluntary ? roundMoney(cash - getShortCollateral(shortPositions)) : cash
+  const spendable = isVoluntary ? getAvailableCash(game) : cash
   const shortfall = Math.max(0, roundMoney(amountNeeded - spendable))
   const proceeds = (asset: SelectableAsset, qty: number) => asset.type === 'trading'
     ? -holdingChange(asset.quantity, -qty, prices[asset.id])

@@ -2,8 +2,8 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { tradeScale } from '@/lib/game/assets'
-import { getAvailableCash, getDailyMarketBudget } from '@/lib/game/portfolio'
-import { quoteMargin, quotePurchase, quoteSale, quoteShort, settleMargin, tradeValue } from '@/lib/game/trades'
+import { getAvailableCash, getDailyMarketBudget, getTradingCash, hasSellablePositions } from '@/lib/game/portfolio'
+import { maxAffordableTicks, quoteMargin, quotePurchase, quoteSale, quoteShort, settleMargin, tradeValue } from '@/lib/game/trades'
 import { formatTradeAmount as money, formatTradeResult, formatTradeReturn } from '@/lib/utils/formatMoney'
 import { useGame } from '@/hooks/useGame'
 import { useUserDetails } from '@/hooks/useUserDetails'
@@ -80,12 +80,12 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
   const owned = game.holdings[id] || 0
   const change = game.getPriceChange(id)
   const scale = tradeScale(id)
-  const available = getAvailableCash(game)
+  const tradingCash = getTradingCash(game)
+  const shortableCash = getAvailableCash(game)
   const { remaining } = getDailyMarketBudget(game)
-  const affordable = (budget: number) => price > 0
-    ? Math.floor(Math.round(Math.min(budget, remaining) * 100) * scale / Math.round(price * 100)) : 0
-  const maxBuy = affordable(available * leverage)
-  const maxSell = short ? affordable(available) : Math.round(owned * scale)
+  const affordable = (budget: number) => maxAffordableTicks(budget, remaining, price, scale)
+  const maxBuy = affordable(tradingCash * leverage)
+  const maxSell = short ? affordable(shortableCash) : Math.round(owned * scale)
   const buyQty = Math.min(maxBuy, buyTicks) / scale
   const sellQty = Math.min(maxSell, sellTicks) / scale
   const purchase = quotePurchase(buyQty, price, leverage, owned)
@@ -100,14 +100,14 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
     if (!buyQty) return
     if (leverage > 1) game.buyWithLeverage(id, buyQty, leverage)
     else game.buy(id, buyQty)
-    onClose()
+    if (!useGame.getState().activeErrorMessage) onClose()
   }
 
   function handleSell() {
     if (!sellQty) return
     if (short) game.shortSell(id, sellQty)
     else game.sell(id, sellQty)
-    onClose()
+    if (!useGame.getState().activeErrorMessage) onClose()
   }
 
   // Keep the position and its exit action together, even with many lots of one asset.
@@ -115,9 +115,14 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
   const index = Math.max(0, positions.findIndex(pos => pos.id === activeId))
   const position = positions[index]
   const loan = position && 'leverage' in position ? quoteMargin(position, price) : null
-  const result = position && 'cashReceived' in position ? quoteShort(position, price) : loan
+  const shortQuote = position && 'cashReceived' in position ? quoteShort(position, price) : null
+  const result = shortQuote ?? loan
   const settlement = loan && loan.equity < 0 ? settleMargin(game.cash, loan.equity) : null
-  const cannotCover = !!result && !loan && result.profitLoss < -game.cash
+  const principalRequired = shortQuote && position && 'cashReceived' in position
+    ? Math.min(shortQuote.value, position.cashReceived) : 0
+  const cannotCover = !!shortQuote && game.cash < principalRequired && hasSellablePositions(game)
+  const shortSettlement = shortQuote && !cannotCover && shortQuote.value > game.cash
+    ? settleMargin(game.cash, -shortQuote.value) : null
   const selectedPosition = useRef<HTMLLIElement>(null)
   useLayoutEffect(() => {
     if (positionId) selectedPosition.current?.focus({ preventScroll: true })
@@ -160,7 +165,10 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
                     {settlement.addedDebt > 0 && <div>{money(settlement.addedDebt)} goes on card</div>}
                   </div>
                 )}
-                {cannotCover && <div className="play-danger">Insufficient cash to cover</div>}
+                {shortSettlement && shortSettlement.addedDebt > 0 && (
+                  <div className="play-danger">{money(shortSettlement.addedDebt)} goes on card</div>
+                )}
+                {cannotCover && <div className="play-danger">Sell holdings to cover</div>}
               </div>
               <div className="trade-exit">
                 {positions.length > 1 && (
@@ -184,7 +192,7 @@ export function TradeSheet({ asset, positionId, onClose }: TradeSheetProps) {
           <section className="trade-order trade-buy">
             <div className="play-split">
               <span className="menu-label">Buy</span>
-              <span>{available < game.cash ? 'Available' : 'Cash'} {money(available)} · Max&nbsp;{maxBuy / scale}</span>
+              <span>{tradingCash < game.cash ? 'Available' : 'Cash'} {money(tradingCash)} · Max&nbsp;{maxBuy / scale}</span>
             </div>
             <div className="trade-modes" role="group" aria-label="Leverage">
               <span>Margin</span>

@@ -11,9 +11,23 @@ export function roundMoney(amount: number) {
   return Math.round(amount * 100) / 100 || 0
 }
 
+const ZERO = BigInt(0)
+const HALF_SCALE = BigInt(500)
+const QTY_SCALE = BigInt(1000)
+
 // Prices have cents and quantities have at most three decimals.
 export function tradeValue(qty: number, price: number) {
-  return Math.round(Math.round(qty * 1000) * Math.round(price * 100) / 1000) / 100
+  const product = BigInt(Math.round(qty * 1000)) * BigInt(Math.round(price * 100))
+  const cents = product >= ZERO ? (product + HALF_SCALE) / QTY_SCALE : -((-product + HALF_SCALE) / QTY_SCALE)
+  return Number(cents) / 100 || 0
+}
+
+export function maxAffordableTicks(budget: number, remaining: number, price: number, scale: number) {
+  if (!(price > 0)) return 0
+  const capCents = BigInt(Math.max(0, Math.round(Math.min(budget, remaining) * 100)))
+  const priceCents = BigInt(Math.round(price * 100))
+  if (capCents <= ZERO || priceCents <= ZERO) return 0
+  return Number((capCents * BigInt(scale)) / priceCents)
 }
 
 // Regular shares pool into one holding. Settle the difference between its

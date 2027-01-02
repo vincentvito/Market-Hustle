@@ -17,8 +17,45 @@ export function getShortCollateral(shortPositions: GameState['shortPositions']):
   return roundMoney(shortPositions.reduce((sum, pos) => sum + pos.cashReceived, 0))
 }
 
-export function getAvailableCash(state: Pick<GameState, 'cash' | 'shortPositions'>): number {
-  return Math.max(0, roundMoney(state.cash - getShortCollateral(state.shortPositions)))
+export function getShortLiability(
+  shortPositions: GameState['shortPositions'],
+  prices?: GameState['prices'],
+): number {
+  return roundMoney(shortPositions.reduce(
+    (sum, pos) => sum + quoteShort(pos, prices?.[pos.assetId] ?? pos.entryPrice).value,
+    0,
+  ))
+}
+
+// Stock and leveraged-long buying power: short-sale proceeds in state.cash are
+// spendable for longs, minus only any unrealized loss on open shorts.
+export function getTradingCash(
+  state: Pick<GameState, 'cash' | 'shortPositions'> & { prices?: GameState['prices'] },
+): number {
+  const proceeds = getShortCollateral(state.shortPositions)
+  const liability = getShortLiability(state.shortPositions, state.prices)
+  const unrealizedLoss = Math.max(0, roundMoney(liability - proceeds))
+  return Math.max(0, roundMoney(state.cash - unrealizedLoss))
+}
+
+// Unencumbered cash for non-stock withdrawals (debt repayment, trust, casino,
+// luxury, startups) and collateral for opening additional shorts.
+export function getAvailableCash(
+  state: Pick<GameState, 'cash' | 'shortPositions'> & { prices?: GameState['prices'] },
+): number {
+  const proceeds = getShortCollateral(state.shortPositions)
+  const liability = getShortLiability(state.shortPositions, state.prices)
+  const reserve = Math.max(roundMoney(2 * proceeds), liability)
+  return Math.max(0, roundMoney(state.cash - reserve))
+}
+
+export function hasSellablePositions(
+  state: Pick<GameState, 'holdings' | 'leveragedPositions' | 'ownedLifestyle' | 'ownedLuxury' | 'prices'>,
+): boolean {
+  return Object.values(state.holdings).some(qty => qty > 0) ||
+    state.ownedLifestyle.length > 0 ||
+    state.ownedLuxury.length > 0 ||
+    state.leveragedPositions.some(pos => quoteMargin(pos, state.prices[pos.assetId] ?? pos.entryPrice).equity > 0)
 }
 
 export const BASE_DAILY_MARKET_LIMIT = 10_000_000_000
@@ -57,15 +94,15 @@ export function getBalances(state: Pick<GameState, 'prices' | 'lifestylePrices' 
   const margin = state.leveragedPositions.reduce(
     (sum, pos) => sum + quoteMargin(pos, prices[pos.assetId] ?? 0).equity, 0,
   )
-  const shorts = state.shortPositions.reduce(
-    (sum, pos) => sum + quoteShort(pos, prices[pos.assetId] ?? 0).profitLoss, 0,
+  const shortLiability = state.shortPositions.reduce(
+    (sum, pos) => sum + quoteShort(pos, prices[pos.assetId] ?? 0).value, 0,
   )
   const startups = state.activeInvestments.reduce((sum, inv) => sum + inv.amount, 0)
   const lifestyle = state.ownedLifestyle.reduce((sum, item) => sum + getOwnedLifestyleValue(item, lifestylePrices), 0)
   const luxury = state.ownedLuxury.reduce((sum, id) => sum + (getLuxuryAsset(id)?.basePrice || 0), 0)
 
-  const portfolio = roundMoney(market + margin + startups + lifestyle + luxury + shorts)
+  const portfolio = roundMoney(market + margin + startups + lifestyle + luxury - shortLiability)
   const netWorth = roundMoney(cash + portfolio + trustFundBalance - creditCardDebt)
-  const liquidAssets = roundMoney(cash + market + margin + shorts + lifestyle + luxury)
+  const liquidAssets = roundMoney(cash + market + margin - shortLiability + lifestyle + luxury)
   return { portfolio, netWorth, liquidAssets }
 }

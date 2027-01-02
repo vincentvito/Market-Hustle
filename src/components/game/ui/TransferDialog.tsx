@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from 'react'
 import { getAvailableCash, getCardInterest } from '@/lib/game/portfolio'
+import { roundMoney } from '@/lib/game/trades'
 import { useGame } from '@/hooks/useGame'
 import { GameDialog } from './ArcadePanel'
 
@@ -23,9 +24,9 @@ export function TransferDialog({ account, onClose }: { account: 'vault' | 'credi
   const step = max >= 10000 ? 100 : max >= 1000 ? 10 : max >= 1 ? 1 : .01
   const ticks = Math.ceil(max / step)
   const value = Math.min(amount, max)
-  const cashAfter = cash + (outflow ? -value : value)
-  const debtAfter = creditCardDebt + (outflow ? -value : value)
-  const trustAfter = trustFundBalance + (outflow ? value : -value)
+  const cashAfter = roundMoney(cash + (outflow ? -value : value))
+  const debtAfter = roundMoney(creditCardDebt + (outflow ? -value : value))
+  const trustAfter = roundMoney(trustFundBalance + (outflow ? value : -value))
 
   function confirm() {
     if (value <= 0) return
